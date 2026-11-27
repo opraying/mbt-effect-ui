@@ -1,0 +1,11 @@
+// Minimal synchronous @effect/ui application bundled for both Node and Hermes VM.
+
+import {
+  "opraying/effect/Effect",
+  "opraying/ui/Ui",
+  "opraying/ui/UiKit",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"

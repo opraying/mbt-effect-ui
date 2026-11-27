@@ -1,0 +1,18 @@
+// Binding package Ui generated from tsrs semantic IR.
+
+import {
+  "opraying/effect/Effect",
+  "opraying/effect/Process",
+  "opraying/effect/Schema",
+  "opraying/effect/Socket",
+  "opraying/effect/State",
+  "opraying/effect/Stream",
+  "opraying/ui/internal/ffi",
+}
+
+import {
+  "moonbitlang/async",
+  "opraying/effect/Async",
+} for "test"
+
+supported_targets = "js"

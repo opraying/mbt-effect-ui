@@ -1,0 +1,546 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/internal/ffi"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn ffi_acquire_release(Js, (Js) -> Js) -> Js
+
+pub fn ffi_add_finalizer((Js) -> Js) -> Js
+
+pub fn ffi_all(FixedArray[Js], Js) -> Js
+
+pub fn ffi_and_then(Js, Js) -> Js
+
+pub fn ffi_as(Js, Js) -> Js
+
+pub fn ffi_as_void(Js) -> Js
+
+pub fn ffi_byte_size_from_input_unsafe(Js) -> Js
+
+pub fn ffi_catch(Js, (Js) -> Js) -> Js
+
+pub fn ffi_catch_cause(Js, (Js) -> Js) -> Js
+
+pub fn ffi_catch_defect(Js, (Js) -> Js) -> Js
+
+pub fn ffi_catch_if(Js, (Js) -> Bool, (Js) -> Js) -> Js
+
+pub fn ffi_catch_reason(Js, String, String, (Js) -> Js) -> Js
+
+pub fn ffi_catch_tag(Js, String, (Js) -> Js) -> Js
+
+pub fn ffi_catch_tags(Js, Js) -> Js
+
+pub fn ffi_cause_attach(Js, Js) -> Unit
+
+pub fn ffi_cause_die(Js) -> Js
+
+pub fn ffi_cause_fail(Js) -> Js
+
+pub fn ffi_cause_get_attached(Js) -> Js
+
+pub fn ffi_cause_interrupt() -> Js
+
+pub fn ffi_cause_kind(Js) -> Int32
+
+pub fn ffi_cause_map(Js, (Js) -> Js) -> Js
+
+pub fn ffi_cause_payload(Js) -> Js
+
+pub fn ffi_cause_pretty(Js) -> String
+
+pub fn ffi_cause_reason_kind(Js) -> Int32
+
+pub fn ffi_cause_reason_payload(Js) -> Js
+
+pub fn ffi_cause_reasons(Js) -> FixedArray[Js]
+
+pub fn ffi_concurrency(Int32) -> Js
+
+pub fn ffi_context_get(Js, Js) -> Js
+
+pub fn ffi_context_get_option(Js, Js) -> Js
+
+pub fn ffi_date_from_utc(Js) -> Js
+
+pub fn ffi_date_time_parts(Js, Js, Js, Js, Js, Js, Js) -> Js
+
+pub fn ffi_deferred_await(Js) -> Js
+
+pub fn ffi_deferred_fail(Js, Js) -> Js
+
+pub fn ffi_deferred_is_done(Js) -> Js
+
+pub fn ffi_deferred_make() -> Js
+
+pub fn ffi_deferred_succeed(Js, Js) -> Js
+
+pub fn ffi_delay(Js, Js) -> Js
+
+pub fn ffi_die(Js) -> Js
+
+pub fn ffi_duration_days(Double) -> Js
+
+pub fn ffi_duration_equals(Js, Js) -> Bool
+
+pub fn ffi_duration_format(Js) -> String
+
+pub fn ffi_duration_format_iso(Js, (Js) -> Js) -> String?
+
+pub fn ffi_duration_format_iso_raw(Js) -> Js
+
+pub fn ffi_duration_from_input(Js) -> Js
+
+pub fn ffi_duration_from_input_unsafe(Js) -> Js
+
+pub fn ffi_duration_from_iso(String) -> Js
+
+pub fn ffi_duration_from_millis(Double) -> Js
+
+pub fn ffi_duration_hours(Double) -> Js
+
+pub fn ffi_duration_is_finite(Js) -> Bool
+
+pub fn ffi_duration_is_zero(Js) -> Bool
+
+pub fn ffi_duration_less_than(Js, Js) -> Bool
+
+pub fn ffi_duration_max(Js, Js) -> Js
+
+pub fn ffi_duration_micros_js(Js) -> Js
+
+pub fn ffi_duration_millis(Js) -> Double
+
+pub fn ffi_duration_min(Js, Js) -> Js
+
+pub fn ffi_duration_minutes(Double) -> Js
+
+pub fn ffi_duration_nanos_js(Js) -> Js
+
+pub fn ffi_duration_seconds(Double) -> Js
+
+pub fn ffi_duration_subtract(Js, Js) -> Js
+
+pub fn ffi_duration_sum(Js, Js) -> Js
+
+pub fn ffi_duration_times(Js, Double) -> Js
+
+pub fn ffi_duration_to_days(Js) -> Double
+
+pub fn ffi_duration_to_hours(Js) -> Double
+
+pub fn ffi_duration_to_minutes(Js) -> Double
+
+pub fn ffi_duration_to_seconds(Js) -> Double
+
+pub fn ffi_duration_weeks(Double) -> Js
+
+pub fn ffi_effect_context() -> Js
+
+pub fn ffi_effect_sandbox(Js) -> Js
+
+pub fn ffi_effect_with_span(Js, String) -> Js
+
+pub fn ffi_ensuring(Js, Js) -> Js
+
+pub fn ffi_error_message(Js) -> String
+
+pub fn ffi_error_tag(Js) -> String?
+
+pub fn ffi_exit(Js) -> Js
+
+pub fn ffi_exit_cause(Js) -> Js
+
+pub fn ffi_exit_kind(Js) -> Int32
+
+pub fn ffi_exit_payload(Js) -> Js
+
+pub fn ffi_fail(Js) -> Js
+
+pub fn ffi_fail_cause(Js) -> Js
+
+pub fn ffi_fiber_interrupt(Js) -> Js
+
+pub fn ffi_fiber_join(Js) -> Js
+
+pub fn ffi_fiber_scheduler(Js) -> Js
+
+pub fn ffi_flat_map(Js, (Js) -> Js) -> Js
+
+pub fn ffi_flip(Js) -> Js
+
+pub fn ffi_for_each(FixedArray[Js], (Js) -> Js, Js) -> Js
+
+pub fn ffi_for_each_options(Int32, Bool) -> Js
+
+pub fn ffi_forever(Js) -> Js
+
+pub fn ffi_fork_child(Js) -> Js
+
+pub fn ffi_fork_scoped(Js) -> Js
+
+pub fn ffi_get(Js, String) -> Js
+
+pub fn ffi_i64_out(Int64) -> Js
+
+pub fn ffi_ignore(Js) -> Js
+
+pub fn ffi_ignore_cause(Js) -> Js
+
+pub fn ffi_is_done(Js) -> Bool
+
+pub fn ffi_is_mbt_error(Js) -> Bool
+
+pub fn ffi_is_nullish(Js) -> Bool
+
+pub fn ffi_is_undefined(Js) -> Bool
+
+pub fn ffi_js_to_json(Js) -> @json.Json
+
+pub fn ffi_js_value_kind(Js) -> String
+
+pub fn ffi_json_to_js(@json.Json) -> Js
+
+pub fn ffi_layer_build_with_memo_map(Js, Js, Js) -> Js
+
+pub fn ffi_layer_catch(Js, (Js) -> Js) -> Js
+
+pub fn ffi_layer_catch_cause(Js, (Js) -> Js) -> Js
+
+pub fn ffi_layer_catch_tag(Js, String, (Js) -> Js) -> Js
+
+pub fn ffi_layer_effect(Js, Js) -> Js
+
+pub fn ffi_layer_effect_discard(Js) -> Js
+
+pub fn ffi_layer_fork_memo_map(Js) -> Js
+
+pub fn ffi_layer_fresh(Js) -> Js
+
+pub fn ffi_layer_from_build_memo((Js, Js) -> Js) -> Js
+
+pub fn ffi_layer_launch(Js) -> Js
+
+pub fn ffi_layer_make_memo_map_unsafe() -> Js
+
+pub fn ffi_layer_merge2(Js, Js) -> Js
+
+pub fn ffi_layer_merge3(Js, Js, Js) -> Js
+
+pub fn ffi_layer_merge4(Js, Js, Js, Js) -> Js
+
+pub fn ffi_layer_merge5(Js, Js, Js, Js, Js) -> Js
+
+pub fn ffi_layer_mock(Js, Js) -> Js
+
+pub fn ffi_layer_or_die(Js) -> Js
+
+pub fn ffi_layer_provide(Js, Js) -> Js
+
+pub fn ffi_layer_provide_merge(Js, Js) -> Js
+
+pub fn ffi_layer_succeed(Js, Js) -> Js
+
+pub fn ffi_layer_tap(Js, (Js) -> Js) -> Js
+
+pub fn ffi_layer_tap_cause(Js, (Js) -> Js) -> Js
+
+pub fn ffi_layer_tap_error(Js, (Js) -> Js) -> Js
+
+pub fn ffi_layer_unwrap(Js) -> Js
+
+pub fn ffi_make_tag_handlers(FixedArray[String], FixedArray[(Js) -> Js]) -> Js
+
+pub fn ffi_map(Js, (Js) -> Js) -> Js
+
+pub fn ffi_map_error(Js, (Js) -> Js) -> Js
+
+pub fn[V] ffi_map_to_record(Map[String, V], (V) -> Js) -> Js
+
+pub fn ffi_match(Js, Js) -> Js
+
+pub fn ffi_match_cause(Js, Js) -> Js
+
+pub fn ffi_match_cause_effect(Js, Js) -> Js
+
+pub fn ffi_match_effect(Js, Js) -> Js
+
+pub fn ffi_match_handlers((Js) -> Js, (Js) -> Js) -> Js
+
+pub fn ffi_metadata_input(Js) -> Js
+
+pub fn ffi_metadata_output(Js) -> Js
+
+pub fn ffi_new_error(String) -> Js
+
+pub fn ffi_null() -> Js
+
+pub fn ffi_obj_new() -> Js
+
+pub fn ffi_obj_set(Js, String, Js) -> Unit
+
+pub fn ffi_on_interrupt(Js, (Js) -> Js) -> Js
+
+pub fn ffi_option(Js) -> Js
+
+pub fn ffi_option_is_some(Js) -> Bool
+
+pub fn ffi_option_none() -> Js
+
+pub fn ffi_option_some(Js) -> Js
+
+pub fn ffi_option_value(Js) -> Js
+
+pub fn ffi_or_else_succeed(Js, () -> Js) -> Js
+
+pub fn ffi_pair(Js, Js) -> Js
+
+pub fn ffi_pos_infinity() -> Double
+
+pub fn ffi_promise(() -> Js) -> Js
+
+pub fn ffi_provide_layer(Js, Js) -> Js
+
+pub fn ffi_provide_service(Js, Js, Js) -> Js
+
+pub fn ffi_queue_bounded(Int32) -> Js
+
+pub fn ffi_queue_end(Js) -> Js
+
+pub fn ffi_queue_offer(Js, Js) -> Js
+
+pub fn ffi_queue_size(Js) -> Js
+
+pub fn ffi_queue_take(Js) -> Js
+
+pub fn ffi_queue_unbounded() -> Js
+
+pub fn ffi_race(Js, Js) -> Js
+
+pub fn ffi_race_all(FixedArray[Js]) -> Js
+
+pub fn ffi_raw_cause(Js) -> Js
+
+pub fn ffi_raw_get(Js, String) -> Js
+
+pub fn ffi_reason_tag(Js) -> String?
+
+pub fn ffi_reason_value(Js) -> Js
+
+pub fn ffi_record_from_entries(FixedArray[String], FixedArray[Js]) -> Js
+
+pub fn ffi_record_get(Js, String) -> Js
+
+pub fn ffi_record_keys(Js) -> FixedArray[String]
+
+pub fn[V] ffi_record_to_map(Js, (Js) -> V) -> Map[String, V]
+
+pub fn ffi_ref_get(Js) -> Js
+
+pub fn ffi_ref_get_and_set(Js, Js) -> Js
+
+pub fn ffi_ref_make(Js) -> Js
+
+pub fn ffi_ref_modify(Js, (Js) -> Js) -> Js
+
+pub fn ffi_ref_set(Js, Js) -> Js
+
+pub fn ffi_ref_update(Js, (Js) -> Js) -> Js
+
+pub fn ffi_ref_update_and_get(Js, (Js) -> Js) -> Js
+
+pub fn ffi_reference_key(String, Js) -> Js
+
+pub fn ffi_reference_key_cache(String, () -> Js, (String, Js) -> Js, (() -> Js) -> Js) -> Js
+
+pub fn ffi_reference_key_cached(String, () -> Js) -> Js
+
+pub fn ffi_reference_options(() -> Js) -> Js
+
+pub fn ffi_repeat(Js, Js) -> Js
+
+pub fn ffi_repeat_n(Js, Int32) -> Js
+
+pub fn ffi_result(Js) -> Js
+
+pub fn ffi_result_err(Js) -> Js
+
+pub fn ffi_result_fail(Js) -> Js
+
+pub fn ffi_result_is_ok(Js) -> Bool
+
+pub fn ffi_result_ok(Js) -> Js
+
+pub fn ffi_result_succeed(Js) -> Js
+
+pub fn ffi_retry(Js, Js) -> Js
+
+pub fn ffi_retry_options(Int32, Js) -> Js
+
+pub fn ffi_run_fork(Js) -> Js
+
+pub fn ffi_run_sync_exit(Js) -> Js
+
+pub fn ffi_runtime_context_effect(Js) -> Js
+
+pub fn ffi_runtime_dispose_effect(Js) -> Js
+
+pub fn ffi_runtime_make(Js) -> Js
+
+pub fn ffi_runtime_run_fork(Js, Js) -> Js
+
+pub fn ffi_runtime_run_sync_exit(Js, Js) -> Js
+
+pub fn ffi_same(Js, Js) -> Bool
+
+pub fn ffi_schedule_exponential(Js, Double) -> Js
+
+pub fn ffi_schedule_fixed(Js) -> Js
+
+pub fn ffi_schedule_jittered(Js) -> Js
+
+pub fn ffi_schedule_max(FixedArray[Js]) -> Js
+
+pub fn ffi_schedule_min(FixedArray[Js]) -> Js
+
+pub fn ffi_schedule_recurs(Int32) -> Js
+
+pub fn ffi_schedule_spaced(Js) -> Js
+
+pub fn ffi_schedule_while(Js, (Js) -> Bool) -> Js
+
+pub fn ffi_scheduler_new_from_default(Js, String) -> Js
+
+pub fn ffi_scoped(Js) -> Js
+
+pub fn ffi_service(Js) -> Js
+
+pub fn ffi_service_key(String) -> Js
+
+pub fn ffi_service_key_cache(String, (String) -> Js) -> Js
+
+pub fn ffi_service_key_cached(String) -> Js
+
+pub fn ffi_set_from_array(FixedArray[Js]) -> Js
+
+pub fn ffi_sink_for_each_array((FixedArray[Bytes]) -> Js) -> Js
+
+pub fn ffi_sink_map(Js, (Js) -> Js) -> Js
+
+pub fn ffi_sink_map_error(Js, (Js) -> Js) -> Js
+
+pub fn ffi_sink_unwrap(Js) -> Js
+
+pub fn ffi_sleep(Js) -> Js
+
+pub fn ffi_stream_concat(Js, Js) -> Js
+
+pub fn ffi_stream_ensuring(Js, Js) -> Js
+
+pub fn ffi_stream_fail(Js) -> Js
+
+pub fn ffi_stream_filter(Js, (Js) -> Bool) -> Js
+
+pub fn ffi_stream_flat_map(Js, (Js) -> Js) -> Js
+
+pub fn ffi_stream_from_array(FixedArray[Js]) -> Js
+
+pub fn ffi_stream_from_effect(Js) -> Js
+
+pub fn ffi_stream_from_queue(Js) -> Js
+
+pub fn ffi_stream_map(Js, (Js) -> Js) -> Js
+
+pub fn ffi_stream_map_effect(Js, (Js) -> Js, Js) -> Js
+
+pub fn ffi_stream_map_error(Js, (Js) -> Js) -> Js
+
+pub fn ffi_stream_run_collect(Js) -> Js
+
+pub fn ffi_stream_run_drain(Js) -> Js
+
+pub fn ffi_stream_run_fold(Js, () -> Js, (Js, Js) -> Js) -> Js
+
+pub fn ffi_stream_run_for_each(Js, (Js) -> Js) -> Js
+
+pub fn ffi_stream_take(Js, Int32) -> Js
+
+pub fn ffi_stream_to_pull(Js) -> Js
+
+pub fn ffi_stream_unfold(Js, (Js) -> Js) -> Js
+
+pub fn ffi_stream_unwrap(Js) -> Js
+
+pub fn ffi_succeed(Js) -> Js
+
+pub fn ffi_suspend(() -> Js) -> Js
+
+pub fn ffi_sync(() -> Js) -> Js
+
+pub fn ffi_tag_error(Js, String, FixedArray[String], Bool) -> Js
+
+pub fn ffi_tap(Js, (Js) -> Js) -> Js
+
+pub fn ffi_tap_cause(Js, (Js) -> Js) -> Js
+
+pub fn ffi_tap_defect(Js, (Js) -> Js) -> Js
+
+pub fn ffi_tap_error(Js, (Js) -> Js) -> Js
+
+pub fn ffi_tap_error_tag(Js, String, (Js) -> Js) -> Js
+
+pub fn ffi_then(Js, (Js) -> Unit, (Js) -> Unit) -> Unit
+
+pub fn ffi_timed(Js) -> Js
+
+pub fn ffi_timeout_option(Js, Js) -> Js
+
+pub fn ffi_timeout_or_else(Js, Js) -> Js
+
+pub fn ffi_timeout_or_else_opts(Js, () -> Js) -> Js
+
+pub fn ffi_to_bool(Js) -> Bool
+
+pub fn ffi_to_int32(Js) -> Int32
+
+pub fn ffi_to_string(Js) -> String
+
+pub fn ffi_to_u32(Js) -> UInt32
+
+pub fn ffi_tuple_at(Js, Int32) -> Js
+
+pub fn ffi_tx(Js) -> Js
+
+pub fn ffi_tx_retry() -> Js
+
+pub fn ffi_u32_out(UInt32) -> Js
+
+pub fn ffi_undefined() -> Js
+
+pub fn ffi_unwrap_reason(Js, String) -> Js
+
+pub fn ffi_url_from_string(String) -> Js
+
+pub fn ffi_url_to_string(Js) -> String
+
+pub fn ffi_utc_from_date(Js) -> Js
+
+pub fn ffi_with_fiber_succeed((Js) -> Js) -> Js
+
+pub fn ffi_zip(Js, Js) -> Js
+
+pub fn[A] js(A) -> Js
+
+// Errors
+
+// Types and methods
+#external
+pub type Js
+pub fn[A] Js::cast(Self) -> A
+
+// Type aliases
+
+// Traits

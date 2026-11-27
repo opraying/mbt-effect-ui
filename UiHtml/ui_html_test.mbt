@@ -1,0 +1,60 @@
+///|
+enum HtmlMsg {
+  Tick
+}
+
+///|
+async test "Html component renders SSR HTML, safe serialized state, and formatted document" {
+  let page_comp : @Ui.UiComp[Unit, Int32, HtmlMsg, @Effect.NoEnv] = @UiHtml.html_component(
+    "CounterPage",
+    init=fn(ctx) { ctx.set(42) },
+    update=fn(ctx, msg) {
+      match msg {
+        Tick => ctx.set(ctx.model() + 1)
+      }
+    },
+    view=fn(h, count) {
+      @UiHtml.html_div(h)
+      .id("counter-box")
+      .class_name(@UiHtml.join_class_names(["panel", "", "active"]))
+      .children([
+        @UiHtml.html_h1(h).text_child("Count"),
+        @UiHtml.html_button(h).on("click", Tick).text_child(count.to_string()),
+      ])
+    },
+  )
+  let ssr_eff : @Effect.Effect[
+    @UiHtml.SsrResult[Int32],
+    @Effect.NoError,
+    @Effect.NoEnv,
+  ] = @UiHtml.render_to_html(page_comp, ())
+  let ssr = @Async.wait(ssr_eff)
+  let html = ssr.html()
+  let state_json = ssr.serialize_state()
+  assert_true(html.contains("<div id=\"counter-box\""))
+  assert_true(html.contains("<button>42</button>"))
+  assert_eq(ssr.model(), Some(42))
+  assert_true(state_json.contains("42"))
+  let full_doc = ssr.format_document(
+    "<!doctype html><html><head></head><body><div id=\"app\"><!--app-html--></div></body></html>",
+  )
+  assert_true(full_doc.contains("id=\"state\""))
+  assert_true(full_doc.contains("42"))
+}
+
+///|
+async test "HtmlFiles reads WebBlob text and bytes and validates Markdown URLs" {
+  let blob = @UiHtml.WebBlob::from_text("hello MoonBit UI")
+  let text = @Async.wait(@UiHtml.html_files_read_as_text(blob))
+  assert_eq(text, "hello MoonBit UI")
+  let bytes_blob = @UiHtml.WebBlob::from_bytes(b"abc")
+  let bytes = @Async.wait(@UiHtml.html_files_read_as_bytes(bytes_blob))
+  assert_eq(bytes, b"abc")
+
+  let doc = @UiHtml.markdown_parser_parse_markdown(
+    "# Title\n\nHello **Effect**.",
+  )
+  ignore(doc)
+  assert_true(@UiHtml.markdown_is_allowed_url("https://effect.website"))
+  assert_false(@UiHtml.markdown_is_allowed_url("javascript:alert(1)"))
+}

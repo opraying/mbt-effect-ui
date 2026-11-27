@@ -1,0 +1,521 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/UiKit"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Effect",
+  "opraying/effect/Schema",
+  "opraying/effect/Stream",
+  "opraying/ui/Ui",
+  "opraying/ui/UiHtml",
+}
+
+// Values
+pub fn accordion(HelperBase, options? : AccordionOptionsHandle) -> Child
+
+pub fn accordion_item(HelperBase, options? : AccordionOptionsHandle) -> Child
+
+pub fn alert_dialog(Helper, options? : AlertDialogOptionsHandle) -> Child
+
+pub fn autocomplete(HelperBase, options? : AutocompleteOptionsHandle) -> Child
+
+pub fn autocomplete_make_autocomplete_filter(locale? : String) -> AutocompleteFilter
+
+pub fn avatar(HelperBase, options? : AvatarOptionsHandle) -> Child
+
+pub fn button(ButtonH, on_press? : @Schema.Unknown) -> ButtonElement
+
+pub fn calendar(HelperBase, options? : CalendarOptionsHandle) -> Child
+
+pub fn checkbox(HelperBase, options? : CheckboxOptionsHandle) -> Child
+
+pub fn checkbox_group(HelperBase, options? : CheckboxGroupOptionsHandle) -> Child
+
+pub fn collapsible(HelperBase, options? : CollapsibleOptionsHandle) -> Child
+
+pub fn combobox(HelperBase, options? : ComboboxOptionsHandle) -> Child
+
+pub fn combobox_make_combobox(value~ : @Schema.Schema[String, String]) -> Headless
+
+pub fn combobox_make_combobox_filter(locale? : String) -> ComboboxFilter
+
+pub fn context_menu(Helper, options? : ContextMenuOptionsHandle) -> Child
+
+pub fn date_field(HelperBase, options? : DateFieldOptionsHandle) -> Child
+
+pub fn date_picker(HelperBase, options? : DatePickerOptionsHandle) -> Child
+
+pub fn dialog(HelperBase, options? : DialogOptionsHandle) -> Child
+
+pub fn dialog_trigger(DialogH, options? : DialogOptions) -> DialogTriggerElement
+
+pub fn direction_provider(HelperBase, options? : DirectionProviderOptionsHandle) -> Child
+
+pub fn drawer(HelperBase, options? : DrawerOptionsHandle) -> Child
+
+pub fn drawer_provider(HelperBase, options? : DrawerOptionsHandle) -> Child
+
+pub fn field(HelperBase, options? : FieldOptionsHandle) -> Child
+
+pub fn field_validation_props(Field) -> FieldFieldValidationPropsOut
+
+pub fn fieldset(HelperBase, options? : FieldsetOptionsHandle) -> Child
+
+pub fn file_drop(HelperBase, options? : FileDropOptionsHandle) -> Child
+
+pub fn form(HelperBase, options? : FormOptionsHandle) -> Child
+
+pub fn input(InputH, options? : InputOptions) -> InputElement
+
+pub fn[Props, Msg, R] kit_button_view(@Ui.ViewCtx[Props], String, on_press? : Msg, disabled? : Bool) -> @Ui.ViewNode[Msg, R]
+
+pub fn list_navigation_arrow_keys(String, rtl? : Bool) -> ArrowKeys
+
+pub fn list_navigation_available(disabled? : Bool) -> Bool
+
+pub fn list_navigation_is_key(KeyEvent, orientation? : String) -> Bool
+
+pub fn list_navigation_step(Double, Double, Int32, loop_? : String) -> Double
+
+pub fn list_navigation_target(String, TargetOptions) -> Double?
+
+pub fn menu(HelperBase, options? : MenuOptionsHandle) -> Child
+
+pub fn menu_filter(usage? : String, locale_matcher? : String, numeric? : Bool, case_first? : String, sensitivity? : String, collation? : String, ignore_punctuation? : Bool, locale? : String) -> MenuFilter
+
+pub fn menu_trigger(MenuH, options? : MenuOptions) -> MenuTriggerElement
+
+pub fn menubar(HelperBase, options? : MenubarOptionsHandle) -> Child
+
+pub fn meter(HelperBase, options? : MeterOptionsHandle) -> Child
+
+pub fn navigation_menu(HelperBase, options? : NavigationMenuOptionsHandle) -> Child
+
+pub fn number_field(HelperBase, options? : NumberFieldOptionsHandle) -> Child
+
+pub fn otp_field(HelperBase, options? : OTPFieldOptionsHandle) -> Child
+
+pub fn popover(HelperBase, options? : PopoverOptionsHandle) -> Child
+
+pub fn popover_trigger(PopoverH, options? : PopoverOptions) -> DialogTriggerElement
+
+pub fn positioning_arrow_style(String) -> String
+
+pub fn positioning_place(PlaceInput) -> PlaceResult
+
+pub fn positioning_positioner_style(String) -> String
+
+pub fn positioning_resolve_options(side? : String, align? : String, side_offset? : Double, align_offset? : Double, collision_padding? : Double, sticky? : Bool, arrow_padding? : Double, position_method? : String, disable_anchor_tracking? : Bool, top_layer? : Bool, defaults? : PositioningDefaults) -> PositioningResolveOptionsOut
+
+pub fn positioning_track_args(side? : String, align? : String, side_offset? : Double, align_offset? : Double, collision_padding? : Double, sticky? : Bool, arrow_padding? : Double, position_method? : String, disable_anchor_tracking? : Bool, top_layer? : Bool, popup? : PositioningPopup) -> PositioningTrackArgsOut
+
+pub fn[E, R] positioning_track_position(@UiHtml.DomElement, args? : PositioningArgs, changes? : @Stream.Stream[PositioningChanges, @Effect.NoError, @Effect.NoEnv]) -> @Stream.Stream[PositioningTrackPositionElem, E, R]
+
+pub fn preview_card(HelperBase, options? : PreviewCardOptionsHandle) -> Child
+
+pub fn preview_card_trigger(PreviewCardH, options? : PreviewCardOptions) -> PreviewCardTriggerElement
+
+pub fn progress(HelperBase, options? : ProgressOptionsHandle) -> Child
+
+pub fn radio_group(HelperBase, options? : RadioGroupOptionsHandle) -> Child
+
+pub fn radio_group_make_radio_group(value~ : @Schema.Schema[String, String]) -> Headless
+
+pub fn range_calendar(HelperBase, options? : RangeCalendarOptionsHandle) -> Child
+
+pub fn scroll_area(HelperBase, options? : ScrollAreaOptionsHandle) -> Child
+
+pub fn select(HelperBase, options? : SelectOptionsHandle) -> Child
+
+pub fn select_make_select(value~ : @Schema.Schema[String, String]) -> Headless
+
+pub fn separator(SeparatorH, options? : SeparatorOptions) -> SeparatorElement
+
+pub fn slider(HelperBase, options? : SliderOptionsHandle) -> Child
+
+pub fn sortable_list(HelperBase, options? : SortableListOptionsHandle) -> Child
+
+pub fn switch_(Helper, options? : SwitchOptionsHandle) -> @Schema.Unknown
+
+pub fn tabs(HelperBase, options? : TabsOptionsHandle) -> Child
+
+pub fn tabs_make_tabs(value~ : @Schema.Schema[String, String]) -> Headless
+
+pub fn toast_provider(HelperBase, options? : ToastOptionsHandle) -> Child
+
+pub fn toggle(ToggleH, options? : ToggleOptions) -> ToggleElement
+
+pub fn toggle_group(HelperBase, options? : ToggleGroupOptionsHandle) -> Child
+
+pub fn toggle_group_make_toggle_group(value~ : @Schema.Schema[String, String]) -> Headless
+
+pub fn toolbar(HelperBase, options? : ToolbarOptionsHandle) -> Child
+
+pub fn tooltip(HelperBase, options? : TooltipOptionsHandle) -> Child
+
+pub fn tooltip_provider(HelperBase, options? : TooltipOptionsHandle) -> Child
+
+pub fn typeahead_advance((String, Double, Double), String, ArrayView[Item], from? : Double) -> ((String, Double, Double), Int32)
+
+pub fn typeahead_initial() -> (String, Double, Double)
+
+pub fn typeahead_is_printable(KeyEvent) -> Bool
+
+pub fn typeahead_is_typing(typed~ : String, typed_from~ : Double, matched~ : Double) -> Bool
+
+pub fn typeahead_item(String, String, disabled? : Bool) -> Item
+
+pub fn typeahead_reset(typed~ : String, typed_from~ : Double, matched~ : Double) -> TypeaheadResetOut
+
+pub fn typeahead_step(typed~ : String, typed_from~ : Double, matched~ : Double, String, ArrayView[Item], from? : Double) -> Step
+
+pub fn[T] typeahead_wait_reset(() -> T, delay? : Double) -> Issued
+
+pub fn virtual_keyboard_initial_state(layout_width~ : Double, layout_height~ : Double) -> UiKitState
+
+pub fn virtual_keyboard_step(UiKitState, Sample) -> Step
+
+pub fn virtual_keyboard_text_field_of(EventTarget?) -> @UiHtml.DomElement?
+
+pub fn[E, R] virtual_keyboard_watch(Node) -> @Stream.Stream[VirtualKeyboardWatchElem?, E, R]
+
+pub fn virtual_list(HelperBase, options? : VirtualListOptionsHandle) -> Child
+
+pub fn virtual_list_window(Int32, Double, Double, Double, overscan? : Int32) -> (Int32, Int32)
+
+// Errors
+
+// Types and methods
+#external
+pub type AccordionOptionsHandle
+
+#external
+pub type AlertDialogOptionsHandle
+
+#external
+pub type ArrowKeys
+pub fn ArrowKeys::next(Self) -> String
+pub fn ArrowKeys::previous(Self) -> String
+
+#external
+pub type AutocompleteFilter
+
+#external
+pub type AutocompleteOptionsHandle
+
+#external
+pub type AvatarOptionsHandle
+
+#external
+pub type ButtonElement
+
+#external
+pub type ButtonH
+
+#external
+pub type CalendarOptionsHandle
+
+#external
+pub type CheckboxGroupOptionsHandle
+
+#external
+pub type CheckboxOptionsHandle
+
+#external
+pub type Child
+
+#external
+pub type CollapsibleOptionsHandle
+
+#external
+pub type ComboboxFilter
+
+#external
+pub type ComboboxOptionsHandle
+
+#external
+pub type ContextMenuOptionsHandle
+
+#external
+pub type DateFieldOptionsHandle
+
+#external
+pub type DatePickerOptionsHandle
+
+#external
+pub type DialogH
+
+#external
+pub type DialogOptions
+pub fn DialogOptions::from_json(@json.Json) -> Self
+
+#external
+pub type DialogOptionsHandle
+
+#external
+pub type DialogTriggerElement
+
+#external
+pub type DirectionProviderOptionsHandle
+
+#external
+pub type DrawerOptionsHandle
+
+#external
+pub type EventTarget
+
+#external
+pub type Field
+
+#external
+pub type FieldFieldValidationPropsOut
+pub fn FieldFieldValidationPropsOut::filled(Self) -> Bool
+pub fn FieldFieldValidationPropsOut::invalid(Self) -> Bool?
+
+#external
+pub type FieldOptionsHandle
+
+#external
+pub type FieldsetOptionsHandle
+
+#external
+pub type FileDropOptionsHandle
+
+#external
+pub type FormOptionsHandle
+
+#external
+pub type Headless
+
+#external
+pub type Helper
+
+#external
+pub type HelperBase
+
+#external
+pub type InputElement
+
+#external
+pub type InputH
+
+#external
+pub type InputOptions
+pub fn InputOptions::from_json(@json.Json) -> Self
+
+#external
+pub type Issued
+
+#external
+pub type Item
+
+#external
+pub type KeyEvent
+pub fn KeyEvent::from_json(@json.Json) -> Self
+
+#external
+pub type MenuFilter
+
+#external
+pub type MenuH
+
+#external
+pub type MenuOptions
+pub fn MenuOptions::from_json(@json.Json) -> Self
+
+#external
+pub type MenuOptionsHandle
+
+#external
+pub type MenuTriggerElement
+
+#external
+pub type MenubarOptionsHandle
+
+#external
+pub type MeterOptionsHandle
+
+#external
+pub type NavigationMenuOptionsHandle
+
+#external
+pub type Node
+
+#external
+pub type NumberFieldOptionsHandle
+
+#external
+pub type OTPFieldOptionsHandle
+
+#external
+pub type PlaceInput
+pub fn PlaceInput::from_json(@json.Json) -> Self
+
+#external
+pub type PlaceResult
+pub fn PlaceResult::align(Self) -> String
+pub fn PlaceResult::anchor_hidden(Self) -> Bool
+pub fn PlaceResult::available_height(Self) -> Double
+pub fn PlaceResult::available_width(Self) -> Double
+pub fn PlaceResult::side(Self) -> String
+pub fn PlaceResult::transform_origin(Self) -> String
+pub fn PlaceResult::x(Self) -> Double
+pub fn PlaceResult::y(Self) -> Double
+
+#external
+pub type PopoverH
+
+#external
+pub type PopoverOptions
+pub fn PopoverOptions::from_json(@json.Json) -> Self
+
+#external
+pub type PopoverOptionsHandle
+
+#external
+pub type PositioningArgs
+pub fn PositioningArgs::from_json(@json.Json) -> Self
+
+#external
+pub type PositioningChanges
+
+#external
+pub type PositioningDefaults
+pub fn PositioningDefaults::from_json(@json.Json) -> Self
+
+#external
+pub type PositioningPopup
+pub fn PositioningPopup::from_json(@json.Json) -> Self
+
+#external
+pub type PositioningResolveOptionsOut
+pub fn PositioningResolveOptionsOut::align(Self) -> String
+pub fn PositioningResolveOptionsOut::align_offset(Self) -> Double
+pub fn PositioningResolveOptionsOut::arrow_padding(Self) -> Double
+pub fn PositioningResolveOptionsOut::shift_cross_axis(Self) -> Bool
+pub fn PositioningResolveOptionsOut::side(Self) -> String
+pub fn PositioningResolveOptionsOut::side_offset(Self) -> Double
+pub fn PositioningResolveOptionsOut::sticky(Self) -> Bool
+
+#external
+pub type PositioningTrackArgsOut
+pub fn PositioningTrackArgsOut::anchor_selector(Self) -> String
+pub fn PositioningTrackArgsOut::arrow_id(Self) -> String?
+pub fn PositioningTrackArgsOut::disable_anchor_tracking(Self) -> Bool
+pub fn PositioningTrackArgsOut::inline_(Self) -> Bool?
+pub fn PositioningTrackArgsOut::leave_coordinates(Self) -> Bool?
+pub fn PositioningTrackArgsOut::offset_as_padding(Self) -> Bool
+pub fn PositioningTrackArgsOut::position_method(Self) -> String
+pub fn PositioningTrackArgsOut::top_layer(Self) -> Bool?
+
+#external
+pub type PositioningTrackPositionElem
+pub fn PositioningTrackPositionElem::align(Self) -> String
+pub fn PositioningTrackPositionElem::anchor_hidden(Self) -> Bool
+pub fn PositioningTrackPositionElem::arrow_uncentered(Self) -> Bool
+pub fn PositioningTrackPositionElem::side(Self) -> String
+
+#external
+pub type PreviewCardH
+
+#external
+pub type PreviewCardOptions
+pub fn PreviewCardOptions::from_json(@json.Json) -> Self
+
+#external
+pub type PreviewCardOptionsHandle
+
+#external
+pub type PreviewCardTriggerElement
+
+#external
+pub type ProgressOptionsHandle
+
+#external
+pub type RadioGroupOptionsHandle
+
+#external
+pub type RangeCalendarOptionsHandle
+
+#external
+pub type Sample
+pub fn Sample::from_json(@json.Json) -> Self
+
+#external
+pub type ScrollAreaOptionsHandle
+
+#external
+pub type SelectOptionsHandle
+
+#external
+pub type SeparatorElement
+
+#external
+pub type SeparatorH
+
+#external
+pub type SeparatorOptions
+pub fn SeparatorOptions::from_json(@json.Json) -> Self
+
+#external
+pub type SliderOptionsHandle
+
+#external
+pub type SortableListOptionsHandle
+
+#external
+pub type Step
+
+#external
+pub type SwitchOptionsHandle
+
+#external
+pub type TabsOptionsHandle
+
+#external
+pub type TargetOptions
+pub fn TargetOptions::from_json(@json.Json) -> Self
+
+#external
+pub type ToastOptionsHandle
+
+#external
+pub type ToggleElement
+
+#external
+pub type ToggleGroupOptionsHandle
+
+#external
+pub type ToggleH
+
+#external
+pub type ToggleOptions
+pub fn ToggleOptions::from_json(@json.Json) -> Self
+
+#external
+pub type ToolbarOptionsHandle
+
+#external
+pub type TooltipOptionsHandle
+
+#external
+pub type TypeaheadResetOut
+pub fn TypeaheadResetOut::matched(Self) -> Double
+pub fn TypeaheadResetOut::typed(Self) -> String
+pub fn TypeaheadResetOut::typed_from(Self) -> Double
+
+#external
+pub type UiKitState
+pub fn UiKitState::keyboard_height(Self) -> Double?
+pub fn UiKitState::layout_width(Self) -> Double
+pub fn UiKitState::tallest_layout_height(Self) -> Double
+
+#external
+pub type VirtualKeyboardWatchElem
+
+#external
+pub type VirtualListOptionsHandle
+
+// Type aliases
+
+// Traits

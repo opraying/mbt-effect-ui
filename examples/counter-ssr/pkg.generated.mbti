@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/examples/counter-ssr"
+
+// Values
+
+// Errors
+
+// Types and methods
+type CounterHostEnv
+
+type CounterMsg
+
+// Type aliases
+
+// Traits

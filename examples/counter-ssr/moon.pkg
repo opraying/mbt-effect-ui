@@ -1,0 +1,14 @@
+// Server-side HTML rendering + interactive TestHost counter example.
+
+import {
+  "opraying/effect/Async",
+  "opraying/effect/Effect",
+  "opraying/ui/Ui",
+  "opraying/ui/UiHtml",
+  "opraying/ui/UiKit",
+  "opraying/ui/UiTesting",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"

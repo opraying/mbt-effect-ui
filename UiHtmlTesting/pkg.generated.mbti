@@ -1,0 +1,231 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/UiHtmlTesting"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Effect",
+  "opraying/effect/Schema",
+  "opraying/ui/Ui",
+  "opraying/ui/UiHtml",
+  "opraying/ui/UiTesting",
+}
+
+// Values
+pub fn[V] html_locator_checked(V) -> Bool?
+
+pub fn html_locator_click(Element) -> Unit
+
+pub fn[V] html_locator_dialog_state(V) -> String
+
+pub fn html_locator_get_by_role(Node, String, name? : String, checked? : Bool, level? : Double, hidden? : Bool) -> @UiHtml.DomElement
+
+pub fn html_locator_keydown(Element, String, shift? : Bool, ctrl? : Bool, alt? : Bool, meta? : Bool) -> Unit
+
+pub fn html_locator_label(String, exact? : Bool) -> Locator
+
+pub fn html_locator_name_of(Node, Node) -> String
+
+pub fn html_locator_placeholder(String) -> Locator
+
+pub fn[V] html_locator_popover_state(V) -> String
+
+pub fn html_locator_query_all_by_role(Node, String, name? : String, checked? : Bool, level? : Double, hidden? : Bool) -> Array[@UiHtml.DomElement]
+
+pub fn html_locator_role(String, name? : String, checked? : Bool, level? : Double, hidden? : Bool) -> Locator
+
+pub fn html_locator_role_of(Node, Node) -> String?
+
+pub fn html_locator_submit(Element) -> Unit
+
+pub fn html_locator_type_(Element, String) -> Unit
+
+pub fn[V] html_locator_value(V) -> String?
+
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] html_play_make(Members, HtmlPlayProps) -> @Effect.Effect[HtmlPlay, Error, R]
+
+pub fn[C, E, R : @Effect.HasScope] html_scene_make(C, Props) -> @Effect.Effect[Steps, E, R]
+
+pub fn[C] html_scene_start(C, Props) -> Steps
+
+pub fn[E, R : @Effect.HasScope] open_happy_dom(url? : String) -> @Effect.Effect[HappyDomWindow, E, R]
+
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, static_? : Bool, log_size? : Double) -> @Effect.Effect[Ssr, @Effect.UpstreamError, R]
+
+pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, RC], Props) -> @Effect.Effect[Ssr, @Effect.UpstreamError, R]
+
+pub fn[E, R : HasTestAnimationFrames] test_animation_frames() -> @Effect.Effect[TestAnimationFrames, E, R]
+
+pub fn[E, R : HasTestAnimationFrames] test_animation_frames_fire(delta? : Double) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, RIn] test_animation_frames_layer() -> @Effect.Layer[@Effect.Provided[TestAnimationFrames], E, RIn]
+
+pub fn test_animation_frames_make() -> TestAnimationFramesMakeOut
+
+pub fn[E, R : HasTestFiles] test_files() -> @Effect.Effect[TestFiles, E, R]
+
+pub fn[E, R : HasTestFiles] test_files_choose(ArrayView[@UiHtml.WebFile]) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, RIn] test_files_layer() -> @Effect.Layer[@Effect.Provided[TestFiles], E, RIn]
+
+pub fn test_files_make() -> TestFilesMakeOut
+
+pub fn[E, R : HasTestGlobalEvents] test_global_events() -> @Effect.Effect[TestGlobalEvents, E, R]
+
+pub fn[T, K, E, R : HasTestGlobalEvents] test_global_events_fire(T, K, payload? : TestGlobalEventsPayload) -> @Effect.Effect[Bool, E, R]
+
+pub fn[E, R : HasTestGlobalEvents] test_global_events_fire_custom_event(String, default_prevented? : Bool, time_stamp? : Double, detail? : @Schema.Unknown) -> @Effect.Effect[Bool, E, R]
+
+pub fn[E, RIn] test_global_events_layer() -> @Effect.Layer[@Effect.Provided[TestGlobalEvents], E, RIn]
+
+pub fn test_global_events_make() -> TestGlobalEventsMakeOut
+
+pub fn[E, R : HasTestImages] test_images() -> @Effect.Effect[TestImages, E, R]
+
+pub fn[E, R : HasTestImages] test_images_fail(ImageSource) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, RIn] test_images_layer() -> @Effect.Layer[@Effect.Provided[TestImages], E, RIn]
+
+pub fn[E, R : HasTestImages] test_images_load(ImageSource) -> @Effect.Effect[Unit, E, R]
+
+pub fn test_images_make() -> TestImagesMakeOut
+
+pub fn[E, R : HasTestMediaQueries] test_media_queries() -> @Effect.Effect[TestMediaQueries, E, R]
+
+pub fn[E, RIn] test_media_queries_layer() -> @Effect.Layer[@Effect.Provided[TestMediaQueries], E, RIn]
+
+pub fn test_media_queries_make() -> TestMediaQueriesMakeOut
+
+pub fn[E, R : HasTestMediaQueries] test_media_queries_set(String, Bool) -> @Effect.Effect[Unit, E, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type Element
+
+#external
+pub type HappyDomWindow
+pub fn HappyDomWindow::document(Self) -> @UiHtml.DomDocument
+pub fn HappyDomWindow::mount_root(Self, String, initial_html? : String) -> @UiHtml.DomElement
+
+#external
+pub type HtmlPlay
+
+#external
+pub type HtmlPlayProps
+
+#external
+pub type ImageSource
+pub fn ImageSource::from_json(@json.Json) -> Self
+
+#external
+pub type Locator
+
+#external
+pub type Members
+
+#external
+pub type Node
+
+#external
+pub type PickOptions
+pub fn PickOptions::accept(Self) -> Array[String]?
+pub fn PickOptions::capture(Self) -> String?
+pub fn PickOptions::multiple(Self) -> Bool?
+
+#external
+pub type Picked
+
+#external
+pub type Props
+
+#external
+pub type Ssr
+pub fn Ssr::adopted(Self) -> Array[String]
+pub fn Ssr::container(Self) -> Element
+pub fn Ssr::document(Self) -> @UiHtml.DomDocument
+pub fn Ssr::html(Self) -> String
+
+#external
+pub type SsrProps
+
+#external
+pub type Steps
+
+#external
+pub type TestAnimationFrames
+pub fn TestAnimationFrames::fire(Self, delta? : Double) -> Unit
+pub fn TestAnimationFrames::service_id() -> String
+pub impl @Effect.ServiceTag for TestAnimationFrames
+
+#external
+pub type TestAnimationFramesMakeOut
+
+#external
+pub type TestFiles
+pub fn TestFiles::pending(Self) -> Array[PickOptions]
+pub fn TestFiles::service_id() -> String
+pub fn TestFiles::settle(Self, Picked) -> Unit
+pub impl @Effect.ServiceTag for TestFiles
+
+#external
+pub type TestFilesMakeOut
+
+#external
+pub type TestGlobalEvents
+pub fn[T, K] TestGlobalEvents::fire(Self, T, K, payload? : TestGlobalEventsPayload) -> Bool
+pub fn TestGlobalEvents::fire_custom_event(Self, String, default_prevented? : Bool, time_stamp? : Double, detail? : @Schema.Unknown) -> Bool
+pub fn TestGlobalEvents::service_id() -> String
+pub impl @Effect.ServiceTag for TestGlobalEvents
+
+#external
+pub type TestGlobalEventsMakeOut
+
+#external
+pub type TestGlobalEventsPayload
+
+#external
+pub type TestImages
+pub fn TestImages::service_id() -> String
+pub fn TestImages::settle(Self, ImageSource, String) -> Unit
+pub impl @Effect.ServiceTag for TestImages
+
+#external
+pub type TestImagesMakeOut
+
+#external
+pub type TestMediaQueries
+pub fn TestMediaQueries::service_id() -> String
+pub fn TestMediaQueries::set(Self, String, Bool) -> Unit
+pub impl @Effect.ServiceTag for TestMediaQueries
+
+#external
+pub type TestMediaQueriesMakeOut
+
+// Type aliases
+
+// Traits
+pub(open) trait HasTestAnimationFrames {
+  fn test_animation_frames_cap(Self) -> @Effect.Provided[TestAnimationFrames]
+}
+pub impl HasTestAnimationFrames for @Effect.Provided[TestAnimationFrames]
+
+pub(open) trait HasTestFiles {
+  fn test_files_cap(Self) -> @Effect.Provided[TestFiles]
+}
+pub impl HasTestFiles for @Effect.Provided[TestFiles]
+
+pub(open) trait HasTestGlobalEvents {
+  fn test_global_events_cap(Self) -> @Effect.Provided[TestGlobalEvents]
+}
+pub impl HasTestGlobalEvents for @Effect.Provided[TestGlobalEvents]
+
+pub(open) trait HasTestImages {
+  fn test_images_cap(Self) -> @Effect.Provided[TestImages]
+}
+pub impl HasTestImages for @Effect.Provided[TestImages]
+
+pub(open) trait HasTestMediaQueries {
+  fn test_media_queries_cap(Self) -> @Effect.Provided[TestMediaQueries]
+}
+pub impl HasTestMediaQueries for @Effect.Provided[TestMediaQueries]

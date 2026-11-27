@@ -1,0 +1,275 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/UiTesting"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Effect",
+  "opraying/effect/Schema",
+  "opraying/ui/Ui",
+}
+
+// Values
+pub fn[N] locator_all(N, Locator) -> Array[N]
+
+pub fn locator_attr(String, value? : String) -> Locator
+
+pub fn[N] locator_elements(N) -> Array[N]
+
+pub fn[V] locator_fire(Firable, String, V) -> Unit
+
+pub fn[N] locator_get(N, Locator) -> N
+
+pub fn locator_inside(Locator, Locator) -> Locator
+
+pub fn[N] locator_query(N, Locator) -> N?
+
+pub fn locator_tag(String) -> Locator
+
+pub fn locator_test_id(String) -> Locator
+
+pub fn locator_text(String, exact? : Bool) -> Locator
+
+pub fn locator_text_of(Node) -> String
+
+pub fn[Props, Model, Msg, RC, E, R : @Effect.HasScope + HasTestHost] mount_test_root(@Ui.UiComp[Props, Model, Msg, RC], Props) -> @Effect.Effect[TestRoot[Model, Msg], E, R]
+
+pub fn[R : @Effect.HasScope + HasTestHost] play_make(Members, PlayProps) -> @Effect.Effect[Play, Error, R]
+
+pub fn scene_children(Node, component? : SceneComponent) -> Array[Child]
+
+pub fn scene_fallback(Node, UiTestingAny, UiTestingFailure) -> Node?
+
+pub fn[C, E, R : @Effect.HasScope] scene_make(C, Props) -> @Effect.Effect[Steps, E, R]
+
+pub fn[C] scene_start(C, Props) -> Steps
+
+pub fn[C, E, R] story_check(C, Props, runs? : Double, concurrency? : Double, size? : Double, max_discards? : Double, max_shrinks? : Double, replay? : String) -> @Effect.Effect[Unit, E, R]
+
+pub fn[C] story_from_log(C, entries? : ArrayView[StoryEntriesItem], path? : String) -> Replay
+
+pub fn[C, E, R : @Effect.HasScope] story_make(C, Props) -> @Effect.Effect[Steps, E, R]
+
+pub fn[Props, Model, Msg, RIn, E, R : @Effect.HasScope] story_open(@Ui.UiComp[Props, Model, Msg, RIn], Props) -> @Effect.Effect[StoryCursor[Model, Msg], E, R]
+
+pub fn story_parts(Headless, StoryRecord) -> @Schema.Unknown
+
+pub fn[C] story_start(C, Props) -> Steps
+
+pub fn[E, R : HasTestHost] test_host() -> @Effect.Effect[TestHost, E, R]
+
+pub fn[E, R : HasTestHost] test_host_expect_problem(String) -> @Effect.Effect[Array[TestHostExpectProblemResultItem], E, R]
+
+pub fn test_host_format_log(ArrayView[Entry]) -> String
+
+pub fn test_host_format_timeline(ArrayView[Entry]) -> String
+
+pub fn[E, RIn] test_host_layer(budget? : Double, log_size? : Double) -> @Effect.Layer[TestHostProvided, E, RIn]
+
+pub fn test_host_make_host() -> TestHostMakeHostOut
+
+pub fn[E, R : @Effect.HasScope + HasTestHost] test_host_mount(Members, TestHostProps, options? : TestHostOptions) -> @Effect.Effect[UiTestingTestRoot, E, R]
+
+pub fn[E, R : HasTestHost] test_host_set_online(Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R : HasTestHost] test_host_set_visible(Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[R : HasTestHost] test_host_settle(budget? : Int32) -> @Effect.Effect[Unit, Error, R]
+
+pub fn test_host_stub(Service) -> Stub
+
+pub fn[E, R : HasTestQuery] test_query() -> @Effect.Effect[TestQuery, E, R]
+
+pub fn[E, R : HasTestQuery] test_query_entry(R, Args) -> @Effect.Effect[Entry?, E, R]
+
+pub fn[E, R : HasTestQuery] test_query_expect_problem(String) -> @Effect.Effect[Array[TestQueryExpectProblemResultItem], E, R]
+
+pub fn[E, RIn] test_query_layer(idle_time_to_live? : @Effect.Duration) -> @Effect.Layer[TestQueryProvided, E, RIn]
+
+pub fn[E, R : HasTestQuery] test_query_set_online(Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R : HasTestQuery] test_query_set_visible(Bool) -> @Effect.Effect[Unit, E, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type Args
+
+#external
+pub type Child
+
+#external
+pub type Clock
+
+#external
+pub type Component
+
+#external
+pub type Entry
+
+#external
+pub type Fetch
+pub fn Fetch::log_key(Self) -> String
+pub fn Fetch::page(Self) -> Double?
+pub fn Fetch::query(Self) -> String
+pub fn Fetch::restart(Self) -> Bool
+pub fn Fetch::stored(Self) -> Bool
+pub fn Fetch::trigger(Self) -> String
+
+#external
+pub type Firable
+
+#external
+pub type Headless
+
+#external
+pub type Locator
+
+#external
+pub type Members
+
+#external
+pub type Node
+
+#external
+pub type Pending
+
+#external
+pub type Play
+
+#external
+pub type PlayCursor
+
+#external
+pub type PlayProps
+
+#external
+pub type Props
+
+#external
+pub type ReadonlySet
+
+#external
+pub type Replay
+
+#external
+pub type SceneComponent
+
+#external
+pub type Service
+
+#external
+pub type Steps
+
+#external
+pub type StoryCursor[Model, Msg]
+pub fn[Model, Msg] StoryCursor::expect_none(Self[Model, Msg]) -> Self[Model, Msg]
+pub fn[Model, Msg] StoryCursor::model(Self[Model, Msg]) -> Model
+pub fn[Args, A, RCmd, Model, Msg] StoryCursor::resolve_cmd(Self[Model, Msg], @Ui.CmdDef[Args, A, RCmd], A) -> Self[Model, Msg]
+pub fn[Model, Msg] StoryCursor::send(Self[Model, Msg], Msg) -> Self[Model, Msg]
+
+#external
+pub type StoryEntriesItem
+
+#external
+pub type StoryRecord
+
+#external
+pub type Stub
+
+#external
+pub type TestHost
+pub fn TestHost::busy(Self) -> Bool
+pub fn TestHost::drain(Self, Double) -> Bool
+pub fn TestHost::draining_clock(Self, Clock, @Effect.Context) -> Clock
+pub fn TestHost::expect_problem(Self, String) -> Array[UiTestingAny]
+pub fn TestHost::pending(Self) -> Array[Pending]
+pub fn TestHost::problems(Self) -> Array[UiTestingAny]
+pub fn TestHost::register(Self, Tree) -> TestHostRegisterOut
+pub fn TestHost::report(Self, UiTestingAny) -> Unit
+pub fn TestHost::service_id() -> String
+pub fn TestHost::trees(Self) -> ReadonlySet
+pub impl @Effect.ServiceTag for TestHost
+
+#external
+pub type TestHostExpectProblemResultItem
+
+#external
+pub type TestHostMakeHostOut
+
+#external
+pub type TestHostOptions
+pub fn TestHostOptions::from_json(@json.Json) -> Self
+
+#external
+pub type TestHostProps
+
+pub struct TestHostProvided {
+  renderer : @Effect.Provided[@Ui.Renderer]
+  test_host : @Effect.Provided[TestHost]
+}
+pub impl @Ui.HasRenderer for TestHostProvided
+pub impl HasTestHost for TestHostProvided
+
+#external
+pub type TestHostRegisterOut
+
+#external
+pub type TestQuery
+pub fn[R] TestQuery::entry(Self, R, Args) -> Entry?
+pub fn TestQuery::expect_problem(Self, String) -> Array[TestQueryExpectProblemOutItem]
+pub fn TestQuery::fetches(Self) -> Array[Fetch]
+pub fn TestQuery::problems(Self) -> Array[UiTestingAny]
+pub fn TestQuery::service_id() -> String
+pub fn TestQuery::set_online(Self, Bool) -> Unit
+pub fn TestQuery::set_visible(Self, Bool) -> Unit
+pub impl @Effect.ServiceTag for TestQuery
+
+#external
+pub type TestQueryExpectProblemOutItem
+
+#external
+pub type TestQueryExpectProblemResultItem
+
+pub struct TestQueryProvided {
+  cache : @Effect.Provided[@Ui.Cache]
+  test_query : @Effect.Provided[TestQuery]
+}
+pub impl @Ui.HasCache for TestQueryProvided
+pub impl HasTestQuery for TestQueryProvided
+
+#external
+pub type TestRoot[Model, Msg]
+pub fn[Model, Msg] TestRoot::click_text(Self[Model, Msg], String) -> Unit
+pub fn[Model, Msg] TestRoot::fire(Self[Model, Msg], Locator, String) -> Unit
+pub fn[Model, Msg] TestRoot::log_count(Self[Model, Msg]) -> Int32
+pub fn[Model, Msg] TestRoot::model(Self[Model, Msg]) -> Model
+pub fn[Model, Msg] TestRoot::send(Self[Model, Msg], Msg) -> Unit
+pub fn[Model, Msg] TestRoot::text(Self[Model, Msg]) -> String
+
+#external
+pub type Tree
+
+#external
+pub type UiTestingAny
+pub fn UiTestingAny::message(Self) -> String
+pub fn UiTestingAny::tag(Self) -> String
+
+#external
+pub type UiTestingFailure
+
+#external
+pub type UiTestingTestRoot
+
+// Type aliases
+
+// Traits
+pub(open) trait HasTestHost {
+  fn test_host_cap(Self) -> @Effect.Provided[TestHost]
+}
+pub impl HasTestHost for @Effect.Provided[TestHost]
+
+pub(open) trait HasTestQuery {
+  fn test_query_cap(Self) -> @Effect.Provided[TestQuery]
+}
+pub impl HasTestQuery for @Effect.Provided[TestQuery]

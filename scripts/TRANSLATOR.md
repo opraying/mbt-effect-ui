@@ -1,0 +1,30 @@
+# Translator contract (`opraying/ui`)
+
+`scripts/gen-ui.mjs` emits MoonBit bindings for `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, and `@effect/ui-opentui` from `scripts/tsrs-ir.mjs` semantic IR, reusing `scripts/effect-manifest.mjs` (`opraying/effect@0.3.13`) and the JS ABI rules in `scripts/abi.mjs`.
+
+No generator writes `.ts` or `.js` files into the repository.
+
+## Source of truth
+
+| Concern | Input |
+| --- | --- |
+| Public modules | `package.json` `exports` subpaths expanded via `tsrs-ir.mjs` (`dist/*.d.ts` wildcards; `#dev`/`#hot` internal subpaths skipped) |
+| Exclusions | Vite plugins (`HtmlServerVite`, `MarkdownVite`, `DevToolsVite`), ambient virtual `.d.ts` (`MarkdownContent`, `HtmlServerViteDocument`), barrel `index.d.ts` (`scripts/ui-manifest.mjs`) |
+| IR | `scripts/tsrs-ir.mjs`, cache `_build/tsrs-ir.json` |
+| Package map | `scripts/ui-manifest.mjs` (`Ui`, `UiTesting`, `UiHtml`, `UiHtmlTesting`, `UiKit`, `UiOpenTui`, `UiOpenTuiTesting`, `UiDevTools`) |
+| Effect types | `scripts/effect-manifest.mjs` + `opraying/effect@0.3.13` |
+| ABI & idioms | `scripts/abi.mjs`, `internal/ffi/ffi.mbt`, `scripts/check-extern-abi.mjs`, `scripts/check-mbt-idioms.mjs` |
+
+## Can / Cannot / Excluded
+
+| Bucket | Status | Details |
+| --- | --- | --- |
+| Callable exports, Effect services, layers, references | Can | Static `#module("<export-subpath>")` for functions; constant values/layers use lazy `import()` (`check-service-keys.mjs` verifies all 32 tag `.key` strings at runtime). |
+| `Effect` / `Layer` / `Schema` / `Stream` | Can | Mapped to `opraying/effect`, never re-emitted. |
+| DOM (`Document`, `Element`, `HTMLElement`, `Blob`, `File`) | Can | Mapped to `#external` handles in `UiHtml/dom_handles.mbt`; zero `opraying/js` dependency. |
+| Builder / Elm-Architecture factories (`Component.define`, `Html.component`, `OpenTui.component`, `Query.Service`, `Route.make`) | Hand-written overlays | Exposed with phantom `Props`/`Model`/`Msg`/`R` types in package overlay files (`/// - **Extension**:`). Non-`curated.mbt` overlays use `- **Extension**:` so generated low-level APIs are preserved. |
+| Vite plugins & ambient virtual modules | Excluded | Build-time Vite middleware / virtual asset declarations (`SKIP_UI_SPECS`). |
+
+## Write-if-changed
+
+`gen-ui.mjs` formats with `moonfmt` and skips writes when formatted content is unchanged.

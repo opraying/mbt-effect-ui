@@ -1,0 +1,2 @@
+ssr-has-10=true
+after-clicks: model=12 text=count=12 +

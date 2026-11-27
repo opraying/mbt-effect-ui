@@ -1,0 +1,1 @@
+ui: route=Item:42->/items/42 text=mbt-ui:Run window=2..6

@@ -1,0 +1,16 @@
+import {
+  "opraying/effect/Effect",
+  "opraying/effect/Schema",
+  "opraying/effect/Stream",
+  "opraying/ui/Ui",
+  "opraying/ui/UiHtml",
+  "opraying/ui/internal/ffi",
+}
+
+import {
+  "moonbitlang/async",
+  "opraying/effect/Async",
+  "opraying/ui/UiTesting",
+} for "test"
+
+supported_targets = "js"

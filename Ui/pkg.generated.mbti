@@ -1,0 +1,698 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/Ui"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Effect",
+  "opraying/effect/Process",
+  "opraying/effect/Schema",
+  "opraying/effect/Socket",
+  "opraying/effect/State",
+  "opraying/effect/Stream",
+}
+
+// Values
+pub fn[E, R : HasBack] back() -> @Effect.Effect[Back, E, R]
+
+pub fn[E, R : HasCache] cache() -> @Effect.Effect[Cache, E, R]
+
+pub fn[Msg, R] cmd_from_effect(String, @Effect.Effect[Msg, @Effect.NoError, R]) -> IssuedCmd[Msg, R]
+
+pub fn[Args, A, Msg, R] cmd_interrupt(CmdDef[Args, A, R], group_key? : String) -> IssuedCmd[Msg, R]
+
+pub fn[Msg, R] cmd_succeed(Msg) -> IssuedCmd[Msg, R]
+
+pub fn[D : @Effect.ToDuration] command_after_refetch(CommandSelf, D) -> @Schema.Unknown
+
+pub fn[C, B] command_as_(C, B) -> Mapped
+
+pub fn[C] command_as_noop(C) -> Mapped
+
+pub fn[A] command_is_command(A) -> Bool
+
+pub fn[A] command_is_definition(A) -> Bool
+
+pub fn[A] command_is_unmatched(A) -> Bool
+
+pub fn[A] command_make(String, mode? : String, group? : ArrayView[@Schema.Unknown], (View) -> @Effect.Effect[A, @Effect.NoError, @Schema.Unknown]) -> Factory
+
+pub fn[C, B] command_map(C, (Message) -> B) -> Mapped
+
+pub fn[A, B, E, C] command_match_(Unmatched, on_success~ : (A) -> B, on_failure~ : (E) -> C) -> Issued
+
+pub fn command_name_of(UiAny) -> String
+
+pub fn command_service() -> CommandServiceOut
+
+pub fn[A] component_is_component(A) -> Bool
+
+pub fn[A] component_is_headless(A) -> Bool
+
+pub fn[A] component_is_lazy(A) -> Bool
+
+pub fn[A] component_is_noop(A) -> Bool
+
+pub fn[A] component_is_step(A) -> Bool
+
+pub fn component_lazy_(String, ComponentLoad) -> Lazy
+
+pub fn component_with_elements(Vocabulary) -> Define
+
+pub fn[E, R] connectivity_override() -> @Effect.Effect[Connectivity?, E, R]
+
+pub fn[A] feature_is_service(A) -> Bool
+
+pub fn feature_service() -> FeatureServiceOut
+
+pub fn[E, R : HasForward] forward() -> @Effect.Effect[Forward, E, R]
+
+pub fn head_conflict(String, ArrayView[String]) -> Conflict
+
+pub fn head_get_title(Head) -> String?
+
+pub fn head_merge(Tree, on_conflict? : (Conflict) -> Unit) -> Head
+
+pub fn head_reduce((Head) -> Head) -> Reduce
+
+pub fn head_resolve_title(node? : HeadNode, below? : String) -> String?
+
+pub fn head_title(String) -> Title
+
+pub fn head_title_template((String) -> String) -> TitleTemplate
+
+pub fn[E, R : HasLoad] load() -> @Effect.Effect[Load, E, R]
+
+pub fn message_log_encode_command(@Process.Command) -> MessageLogEncodeCommandOut
+
+pub fn message_log_encode_send(Send) -> MessageLogEncodeSendOut
+
+pub fn[T, RIn] message_log_fanout(T) -> @Effect.Layer[@Effect.NoEnv, Error, RIn]
+
+pub fn message_log_fanout_all(ArrayView[MessageLog]) -> MessageLog
+
+pub fn[A] message_log_is_placeholder(A) -> Bool
+
+pub fn[E, R : @Effect.HasScope] message_log_make_encoded((Array[WireEntry]) -> @Effect.Effect[Unit, @Effect.NoError, @Effect.NoEnv], max_entry_bytes? : Double) -> @Effect.Effect[MessageLog, E, R]
+
+pub fn message_log_make_encoder(max_entry_bytes? : Double) -> Encoder
+
+pub fn message_log_make_memory(size? : Double) -> Memory
+
+pub fn[E, RIn] message_log_memory(size? : Double) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[E, R] message_log_override() -> @Effect.Effect[MessageLog?, E, R]
+
+pub fn[E, RIn : @Socket.HasWebSocketConstructor] message_log_socket(String, buffer? : Double, max_entry_bytes? : Double, host? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[V] message_log_structural(V, seen? : ArrayView[@Schema.Unknown]) -> UiJson?
+
+pub fn[A] mount_is_definition(A) -> Bool
+
+pub fn[A] mount_is_mount(A) -> Bool
+
+pub fn mount_make(String, MountOptionsHandle, MountRun) -> Factory
+
+pub fn mount_make_stream(String, MountOptionsHandle, MountRun) -> Factory
+
+pub fn[A, B] mount_map(Issued, (A) -> B) -> Issued
+
+pub fn[E, R : HasPatchSearch] patch_search() -> @Effect.Effect[PatchSearch, E, R]
+
+pub fn[E, R] problems_override() -> @Effect.Effect[Problems?, E, R]
+
+pub fn[E, R : HasPush] push() -> @Effect.Effect[Push, E, R]
+
+pub fn[R] query_apply_patches(ArrayView[Patch], R, Args, Success) -> Success
+
+pub fn query_cache_layer() -> @Effect.Layer[@Effect.Provided[Cache], Error, @Effect.NoEnv]
+
+pub fn query_infinite_service() -> QueryInfiniteServiceOut
+
+pub fn[R] query_invalidates_entry(run? : QueryRun, R, Args) -> Bool
+
+pub fn query_tag(String) -> Tag
+
+pub fn[E, R : HasRefs] refs() -> @Effect.Effect[Refs, E, R]
+
+pub fn[E, R : HasRenderer] renderer() -> @Effect.Effect[Renderer, E, R]
+
+pub fn[E, RIn] renderer_layer(Host) -> @Effect.Layer[@Effect.Provided[Renderer], E, RIn]
+
+pub fn[V, E, R : HasRenderer + @Effect.HasScope] renderer_mount(Members, RendererProps, V, key? : String, head? : Bool) -> @Effect.Effect[Root, E, R]
+
+pub fn[E, R] renderer_prerender(Members, RendererProps, budget? : @Effect.Duration, key? : String, static_? : Bool) -> @Effect.Effect[Prerendered, E, R]
+
+pub fn renderer_ref_(String) -> @State.Ref[@Schema.Unknown]
+
+pub fn[E, R : HasReplace] replace() -> @Effect.Effect[Replace, E, R]
+
+pub fn route_redirect(String, RouteTo) -> Redirect
+
+pub fn[E, R : HasRouter] router() -> @Effect.Effect[Router, E, R]
+
+pub fn[Msg] router_blocked_sub(String) -> SubItem[Msg, @Effect.Provided[Router]]
+
+pub fn[E, R : HasRouter] router_current(UiRoutes) -> @Effect.Effect[MatchedRoute, E, R]
+
+pub fn[E, RIn] router_make(RouterOptionsHandle) -> @Effect.Layer[RouterProvided, E, RIn]
+
+pub fn router_memory_history(url? : String) -> RouterMemoryHistoryOut
+
+pub fn[E, RIn] router_memory_layer(UiRoutes, initial_url? : String) -> @Effect.Layer[RouterProvided, E, RIn]
+
+pub fn[U, R] router_patch_search(U, R, SearchPatch, history? : String, scroll? : Bool) -> Issued
+
+pub fn[U, M] router_prefetch(U, M) -> @State.Subscription[Unit]
+
+pub fn[U, E, R : HasRouter] router_props(U) -> @Effect.Effect[RouterPropsResult, E, R]
+
+pub fn router_push_route(MatchedRoute) -> IssuedCmd[String, @Effect.Provided[Push]]
+
+pub fn[U] router_replace(U, RouterRoute) -> Issued
+
+pub fn[E, RIn] router_static_(RouterOptionsHandle) -> @Effect.Layer[RouterProvided, E, RIn]
+
+pub fn[U, T] router_subscription(U, RouterHeld, RouterF) -> @State.Subscription[T]
+
+pub fn schema_tagged_enum(UiSchemaCasesByTag) -> TaggedEnum
+
+pub fn[S] struct_evolve(S, EvolveFields) -> S
+
+pub fn[T] subscription_direct(String, deps? : Deps, T, SubscriptionAttach) -> @State.Subscription[@Schema.Unknown]
+
+pub fn subscription_key_of(String, deps? : Deps) -> String
+
+pub fn validation_make(ValidationFields, mode? : String, errors? : String) -> Validation
+
+pub fn[C] view_build(ElementBuilder, C) -> Element
+
+pub fn view_children(ArrayView[Input]) -> Array[Node]
+
+pub fn[A] view_is_element_builder(A) -> Bool
+
+pub fn view_nodes(Node) -> Generator
+
+pub fn[B] view_shorthand(B) -> Shorthand
+
+pub fn[B] view_with_content(B, ArrayView[Input]) -> B
+
+pub fn[B] view_with_fields(B, ViewFields) -> B
+
+pub fn[B] view_with_no_text_content(B, ArrayView[Input], ViewVocabulary) -> B
+
+pub fn[P, F] view_wrap_part(P, F) -> ViewWrapPartOut
+
+pub fn[E, R] visibility_override() -> @Effect.Effect[Visibility?, E, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type Args
+
+#external
+pub type Back
+pub fn Back::service_id() -> String
+pub impl @Effect.ServiceTag for Back
+
+#external
+pub type Cache
+pub fn Cache::service_id() -> String
+pub impl @Effect.ServiceTag for Cache
+
+#external
+pub type CmdDef[Args, A, R]
+pub fn[Args, A, R] CmdDef::issue(Self[Args, A, R], Args) -> IssuedCmd[A, R]
+pub fn[Args, A, R] CmdDef::make(String, (Args) -> @Effect.Effect[A, @Effect.NoError, R], mode? : String) -> Self[Args, A, R]
+
+#external
+pub type CommandSelf
+
+#external
+pub type CommandServiceOut
+
+#external
+pub type ComponentLoad
+
+#external
+pub type Conflict
+pub fn Conflict::message(Self) -> String
+pub fn Conflict::paths(Self) -> Array[String]
+pub fn Conflict::slot(Self) -> String
+pub fn Conflict::tag(Self) -> String
+
+#external
+pub type Connectivity
+pub fn Connectivity::from_raw_ref_value(@Effect.RawRefValue) -> Self?
+pub fn Connectivity::reference_id() -> String
+pub fn Connectivity::to_raw_ref_value(Self) -> @Effect.RawRefValue
+pub impl @Effect.UpstreamReference for Connectivity
+
+#external
+pub type Define
+
+#external
+pub type Deps
+
+#external
+pub type DomEventPayload
+pub fn DomEventPayload::checked(Self) -> Bool
+pub fn DomEventPayload::key(Self) -> String
+pub fn DomEventPayload::value(Self) -> String
+
+#external
+pub type Element
+pub fn Element::element_key(Self) -> String?
+pub fn Element::ref_key(Self) -> String?
+pub fn Element::tag(Self) -> String
+
+#external
+pub type ElementBuilder
+
+#external
+pub type Encoder
+
+#external
+pub type EvolveFields
+
+#external
+pub type Factory
+
+#external
+pub type FeatureServiceOut
+
+#external
+pub type Forward
+pub fn Forward::service_id() -> String
+pub impl @Effect.ServiceTag for Forward
+
+#external
+pub type Generator
+
+#external
+pub type Head
+pub fn Head::title(Self) -> String?
+
+#external
+pub type HeadNode
+pub fn HeadNode::from_json(@json.Json) -> Self
+
+#external
+pub type Host
+
+#external
+pub type InitCtx[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] InitCtx::props(Self[Props, Model, Msg, R]) -> Props
+pub fn[Props, Model, Msg, R] InitCtx::set(Self[Props, Model, Msg, R], Model) -> UpdateStep[Model, Msg, R]
+
+#external
+pub type Input
+
+#external
+pub type Issued
+pub fn Issued::name(Self) -> String
+
+#external
+pub type IssuedCmd[Msg, R]
+pub fn[A, B, R] IssuedCmd::map(Self[A, R], (A) -> B) -> Self[B, R]
+pub fn[Msg, R] IssuedCmd::to_raw(Self[Msg, R]) -> Issued
+
+#external
+pub type Lazy
+
+#external
+pub type Load
+pub fn Load::service_id() -> String
+pub impl @Effect.ServiceTag for Load
+
+#external
+pub type Location
+pub fn Location::action(Self) -> String
+pub fn Location::hash(Self) -> String
+pub fn Location::seq(Self) -> Double
+pub fn Location::url(Self) -> String
+
+#external
+pub type Mapped
+
+#external
+pub type MatchedRoute
+pub fn MatchedRoute::param(Self, String) -> String?
+pub fn MatchedRoute::tag(Self) -> String
+
+#external
+pub type Members
+
+#external
+pub type Memory
+
+#external
+pub type Message
+
+#external
+pub type MessageLog
+pub fn MessageLog::from_raw_ref_value(@Effect.RawRefValue) -> Self?
+pub fn MessageLog::reference_id() -> String
+pub fn MessageLog::to_raw_ref_value(Self) -> @Effect.RawRefValue
+pub impl @Effect.UpstreamReference for MessageLog
+
+#external
+pub type MessageLogEncodeCommandOut
+pub fn MessageLogEncodeCommandOut::args(Self) -> UiJson?
+pub fn MessageLogEncodeCommandOut::group(Self) -> String?
+pub fn MessageLogEncodeCommandOut::name(Self) -> String
+pub fn MessageLogEncodeCommandOut::tag(Self) -> String
+
+#external
+pub type MessageLogEncodeSendOut
+pub fn MessageLogEncodeSendOut::message(Self) -> UiJson?
+pub fn MessageLogEncodeSendOut::owner(Self) -> String
+
+#external
+pub type MountOptionsHandle
+
+#external
+pub type MountRun
+
+#external
+pub type Node
+
+#external
+pub type Patch
+
+#external
+pub type PatchSearch
+pub fn PatchSearch::service_id() -> String
+pub impl @Effect.ServiceTag for PatchSearch
+
+#external
+pub type Prerendered
+
+#external
+pub type Problems
+pub fn Problems::from_raw_ref_value(@Effect.RawRefValue) -> Self?
+pub fn Problems::reference_id() -> String
+pub fn Problems::to_raw_ref_value(Self) -> @Effect.RawRefValue
+pub impl @Effect.UpstreamReference for Problems
+
+#external
+pub type Push
+pub fn Push::service_id() -> String
+pub impl @Effect.ServiceTag for Push
+
+#external
+pub type QueryInfiniteServiceOut
+
+#external
+pub type QueryKey[Args, A, E, R]
+pub fn[Args, A, E, RC, R : HasCache] QueryKey::get(Self[Args, A, E, RC], Args) -> @Effect.Effect[A, Error, R]
+pub fn[Args, A, E, R] QueryKey::invalidate(Self[Args, A, E, R], args? : Args) -> @Effect.Effect[Unit, Error, @Effect.Provided[Cache]]
+pub fn[Args, A, E, R] QueryKey::make(String, stale_time? : String) -> Self[Args, A, E, R]
+pub fn[Args, A, E, R] QueryKey::to_layer(Self[Args, A, E, R], (Args) -> @Effect.Effect[A, E, R]) -> @Effect.Layer[@Effect.NoEnv, Error, R]
+
+#external
+pub type QueryRun
+
+#external
+pub type Redirect
+
+#external
+pub type Reduce
+
+#external
+pub type Refs
+pub fn[A, E, R] Refs::lookup(Self, @State.Ref[A]) -> @Effect.Effect[A?, E, R]
+pub fn Refs::service_id() -> String
+pub impl @Effect.ServiceTag for Refs
+
+#external
+pub type Renderer
+pub fn Renderer::service_id() -> String
+pub impl @Effect.ServiceTag for Renderer
+
+#external
+pub type RendererProps
+
+#external
+pub type Replace
+pub fn Replace::service_id() -> String
+pub impl @Effect.ServiceTag for Replace
+
+#external
+pub type Root
+
+#external
+pub type RouteTo
+
+#external
+pub type Router
+pub fn[E, R : @Effect.HasScope] Router::block(Self, String) -> @Effect.Effect[Unit, E, R]
+pub fn Router::blocked(Self) -> Bool
+pub fn[E, R] Router::intent(Self, String) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] Router::load(Self, String) -> @Effect.Effect[String, E, R]
+pub fn Router::location(Self) -> Location
+pub fn[E, R] Router::navigate(Self, String, replace? : Bool) -> @Effect.Effect[String, E, R]
+pub fn[E, R] Router::patch_search(Self, tag~ : String, RouterPatch, history? : String, scroll? : Bool) -> @Effect.Effect[String, E, R]
+pub fn[E, R] Router::push(Self, tag~ : String) -> @Effect.Effect[String, E, R]
+pub fn[E, R] Router::replace(Self, tag~ : String) -> @Effect.Effect[String, E, R]
+pub fn Router::service_id() -> String
+pub impl @Effect.ServiceTag for Router
+
+#external
+pub type RouterF
+
+#external
+pub type RouterHeld
+
+#external
+pub type RouterMemoryHistoryOut
+
+#external
+pub type RouterOptionsHandle
+
+#external
+pub type RouterPatch
+
+#external
+pub type RouterPropsResult
+
+pub struct RouterProvided {
+  router : @Effect.Provided[Router]
+  push : @Effect.Provided[Push]
+  replace : @Effect.Provided[Replace]
+  patch_search : @Effect.Provided[PatchSearch]
+  back : @Effect.Provided[Back]
+  forward : @Effect.Provided[Forward]
+  load : @Effect.Provided[Load]
+}
+pub impl HasBack for RouterProvided
+pub impl HasForward for RouterProvided
+pub impl HasLoad for RouterProvided
+pub impl HasPatchSearch for RouterProvided
+pub impl HasPush for RouterProvided
+pub impl HasReplace for RouterProvided
+pub impl HasRouter for RouterProvided
+
+#external
+pub type RouterRoute
+
+#external
+pub type SearchPatch
+
+#external
+pub type Send
+
+#external
+pub type Shorthand
+
+#external
+pub type SubItem[Msg, R]
+pub fn[Msg, R] SubItem::from_stream(String, @Stream.Stream[Msg, @Effect.NoError, R], dep_key? : String) -> Self[Msg, R]
+pub fn[Msg, R] SubItem::to_raw(Self[Msg, R]) -> UiAny
+
+#external
+pub type SubscriptionAttach
+
+#external
+pub type Success
+
+#external
+pub type Tag
+pub fn Tag::name(Self) -> String
+pub fn Tag::tag(Self) -> String
+
+#external
+pub type TaggedEnum
+
+#external
+pub type Title
+pub fn Title::tag(Self) -> String
+pub fn Title::text(Self) -> String
+
+#external
+pub type TitleTemplate
+
+#external
+pub type Tree
+
+#external
+pub type UiAny
+
+#external
+pub type UiComp[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] UiComp::from_raw(Members) -> Self[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] UiComp::make(String, init~ : (InitCtx[Props, Model, Msg, R]) -> UpdateStep[Model, Msg, R], update~ : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[Model, Msg, R], view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]]) -> Self[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, ROut, RRemain, RIn] UiComp::provide(Self[Props, Model, Msg, ROut], @Effect.Layer[ROut, Error, RIn]) -> Self[Props, Model, Msg, RRemain]
+pub fn[Props, Model, Msg, R] UiComp::to_raw(Self[Props, Model, Msg, R]) -> Members
+
+#external
+pub type UiJson
+
+#external
+pub type UiRoute
+pub fn UiRoute::make(String, param_names? : ArrayView[String]) -> Self
+
+#external
+pub type UiRoutes
+pub fn UiRoutes::parse(Self, String) -> MatchedRoute?
+pub fn UiRoutes::print(Self, MatchedRoute) -> String
+pub fn UiRoutes::union(ArrayView[(String, UiRoute)]) -> Self
+
+#external
+pub type UiSchemaCasesByTag
+
+#external
+pub type Unmatched
+
+#external
+pub type UpdateCtx[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] UpdateCtx::model(Self[Props, Model, Msg, R]) -> Model
+pub fn[Props, Model, Msg, R] UpdateCtx::props(Self[Props, Model, Msg, R]) -> Props
+pub fn[Props, Model, Msg, R] UpdateCtx::run(Self[Props, Model, Msg, R], ArrayView[IssuedCmd[Msg, R]]) -> UpdateStep[Model, Msg, R]
+pub fn[Props, Model, Msg, R] UpdateCtx::set(Self[Props, Model, Msg, R], Model) -> UpdateStep[Model, Msg, R]
+
+#external
+pub type UpdateStep[Model, Msg, R]
+pub fn[Model, Msg, R] UpdateStep::run(Self[Model, Msg, R], ArrayView[IssuedCmd[Msg, R]]) -> Self[Model, Msg, R]
+pub fn[Model, Msg, R] UpdateStep::run_one(Self[Model, Msg, R], IssuedCmd[Msg, R]) -> Self[Model, Msg, R]
+pub fn[Model, Msg, R] UpdateStep::set(Self[Model, Msg, R], Model) -> Self[Model, Msg, R]
+
+#external
+pub type Validation
+
+#external
+pub type ValidationFields
+
+#external
+pub type View
+
+#external
+pub type ViewBuilder[Msg, R]
+pub fn[Msg, R] ViewBuilder::attr(Self[Msg, R], String, String) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::bool_attr(Self[Msg, R], String, Bool) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::children(Self[Msg, R], ArrayView[ViewNode[Msg, R]]) -> ViewNode[Msg, R]
+pub fn[Msg, R] ViewBuilder::class_name(Self[Msg, R], String) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::id(Self[Msg, R], String) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::key(Self[Msg, R], String) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on(Self[Msg, R], String, Msg) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on_with(Self[Msg, R], String, (DomEventPayload) -> Msg?, prevent_default? : Bool) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::prop_bool(Self[Msg, R], String, Bool) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::prop_num(Self[Msg, R], String, Double) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::prop_str(Self[Msg, R], String, String) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::style(Self[Msg, R], String) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::text_child(Self[Msg, R], String) -> ViewNode[Msg, R]
+pub fn[Msg, R] ViewBuilder::to_node(Self[Msg, R]) -> ViewNode[Msg, R]
+
+#external
+pub type ViewCtx[Props]
+pub fn[Props, Msg, R] ViewCtx::el(Self[Props], String) -> ViewBuilder[Msg, R]
+pub fn[Props] ViewCtx::id(Self[Props], String, key? : String) -> String
+pub fn[Props, Args, A, R] ViewCtx::is_running(Self[Props], CmdDef[Args, A, R], group_key? : String) -> Bool
+pub fn[Props] ViewCtx::make(Props) -> Self[Props]
+pub fn[Props] ViewCtx::props(Self[Props]) -> Props
+pub fn[Props, Msg, R] ViewCtx::text(Self[Props], String) -> ViewNode[Msg, R]
+
+#external
+pub type ViewFields
+pub fn ViewFields::from_json(@json.Json) -> Self
+
+#external
+pub type ViewNode[Msg, R]
+pub fn[Msg, R] ViewNode::empty() -> Self[Msg, R]
+pub fn[Msg, R] ViewNode::from_raw(Node) -> Self[Msg, R]
+pub fn[Msg, R] ViewNode::text(String) -> Self[Msg, R]
+pub fn[Msg, R] ViewNode::text_of(Self[Msg, R]) -> String
+pub fn[Msg, R] ViewNode::to_raw(Self[Msg, R]) -> Node
+
+#external
+pub type ViewVocabulary
+pub fn ViewVocabulary::from_json(@json.Json) -> Self
+
+#external
+pub type ViewWrapPartOut
+
+#external
+pub type Visibility
+pub fn Visibility::from_raw_ref_value(@Effect.RawRefValue) -> Self?
+pub fn Visibility::reference_id() -> String
+pub fn Visibility::to_raw_ref_value(Self) -> @Effect.RawRefValue
+pub impl @Effect.UpstreamReference for Visibility
+
+#external
+pub type Vocabulary
+
+#external
+pub type WireEntry
+
+// Type aliases
+
+// Traits
+pub(open) trait HasBack {
+  fn back_cap(Self) -> @Effect.Provided[Back]
+}
+pub impl HasBack for @Effect.Provided[Back]
+
+pub(open) trait HasCache {
+  fn cache_cap(Self) -> @Effect.Provided[Cache]
+}
+pub impl HasCache for @Effect.Provided[Cache]
+
+pub(open) trait HasForward {
+  fn forward_cap(Self) -> @Effect.Provided[Forward]
+}
+pub impl HasForward for @Effect.Provided[Forward]
+
+pub(open) trait HasLoad {
+  fn load_cap(Self) -> @Effect.Provided[Load]
+}
+pub impl HasLoad for @Effect.Provided[Load]
+
+pub(open) trait HasPatchSearch {
+  fn patch_search_cap(Self) -> @Effect.Provided[PatchSearch]
+}
+pub impl HasPatchSearch for @Effect.Provided[PatchSearch]
+
+pub(open) trait HasPush {
+  fn push_cap(Self) -> @Effect.Provided[Push]
+}
+pub impl HasPush for @Effect.Provided[Push]
+
+pub(open) trait HasRefs {
+  fn refs_cap(Self) -> @Effect.Provided[Refs]
+}
+pub impl HasRefs for @Effect.Provided[Refs]
+
+pub(open) trait HasRenderer {
+  fn renderer_cap(Self) -> @Effect.Provided[Renderer]
+}
+pub impl HasRenderer for @Effect.Provided[Renderer]
+
+pub(open) trait HasReplace {
+  fn replace_cap(Self) -> @Effect.Provided[Replace]
+}
+pub impl HasReplace for @Effect.Provided[Replace]
+
+pub(open) trait HasRouter {
+  fn router_cap(Self) -> @Effect.Provided[Router]
+}
+pub impl HasRouter for @Effect.Provided[Router]

@@ -1,0 +1,109 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/UiOpenTuiTesting"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Effect",
+  "opraying/ui/Ui",
+  "opraying/ui/UiOpenTui",
+}
+
+// Values
+pub fn[E, RIn] open_tui_test_layer(options? : TestOptions) -> @Effect.Layer[OpenTuiTestProvided, E, RIn]
+
+pub fn[E, R : @Effect.HasScope] open_tui_test_mount(Members, OpenTuiTestProps, options? : TestOptions) -> @Effect.Effect[MountedApp, E, R]
+
+pub fn[E, RIn] opentui_test_layer(width? : Int32, height? : Int32) -> @Effect.Layer[OpenTuiTestProvided, E, RIn]
+
+pub fn[Props, Model, Msg, RC, E, R : @Effect.HasScope] opentui_test_mount_typed(@Ui.UiComp[Props, Model, Msg, RC], Props, width? : Int32, height? : Int32) -> @Effect.Effect[MountedApp, E, R]
+
+pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events() -> @Effect.Effect[TestOpenTuiEvents, E, R]
+
+pub fn[E, RIn] test_open_tui_events_layer() -> @Effect.Layer[TestOpenTuiEventsProvided, E, RIn]
+
+pub fn test_open_tui_events_make() -> TestOpenTuiEventsMakeOut
+
+pub fn test_open_tui_events_make_host_recorder(initial_rect? : Rect) -> TestOpenTuiEventsMakeHostRecorderOut
+
+pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events_paste(String) -> @Effect.Effect[Bool, E, R]
+
+pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events_press_key(String, sequence? : String, ctrl? : Bool, shift? : Bool, meta? : Bool, option? : Bool, repeat? : Bool, event_type? : String, editable? : Bool) -> @Effect.Effect[Bool, E, R]
+
+pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events_resize(Double, Double) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R : HasTestOpenTuiHost] test_open_tui_host() -> @Effect.Effect[TestOpenTuiHost, E, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type Members
+
+#external
+pub type MountedApp
+
+#external
+pub type OpenTuiTestProps
+
+pub struct OpenTuiTestProvided {
+  host : @Effect.Provided[@UiOpenTui.Host]
+  renderer : @Effect.Provided[@Ui.Renderer]
+}
+pub impl @Ui.HasRenderer for OpenTuiTestProvided
+pub impl @UiOpenTui.HasHost for OpenTuiTestProvided
+
+#external
+pub type Rect
+pub fn Rect::from_json(@json.Json) -> Self
+
+#external
+pub type TestOpenTuiEvents
+pub fn[K] TestOpenTuiEvents::fire(Self, K, TestOpenTuiEventsPayload) -> Bool
+pub fn TestOpenTuiEvents::paste(Self, String) -> Bool
+pub fn TestOpenTuiEvents::press_key(Self, String, sequence? : String, ctrl? : Bool, shift? : Bool, meta? : Bool, option? : Bool, repeat? : Bool, event_type? : String, editable? : Bool) -> Bool
+pub fn TestOpenTuiEvents::release_key(Self, String, sequence? : String, ctrl? : Bool, shift? : Bool, meta? : Bool, option? : Bool, repeat? : Bool, event_type? : String, editable? : Bool) -> Bool
+pub fn TestOpenTuiEvents::resize(Self, Double, Double) -> Unit
+pub fn TestOpenTuiEvents::service_id() -> String
+pub impl @Effect.ServiceTag for TestOpenTuiEvents
+
+#external
+pub type TestOpenTuiEventsMakeHostRecorderOut
+
+#external
+pub type TestOpenTuiEventsMakeOut
+
+#external
+pub type TestOpenTuiEventsPayload
+
+pub struct TestOpenTuiEventsProvided {
+  host : @Effect.Provided[@UiOpenTui.Host]
+  test_open_tui_events : @Effect.Provided[TestOpenTuiEvents]
+  test_open_tui_host : @Effect.Provided[TestOpenTuiHost]
+}
+pub impl @UiOpenTui.HasHost for TestOpenTuiEventsProvided
+pub impl HasTestOpenTuiEvents for TestOpenTuiEventsProvided
+pub impl HasTestOpenTuiHost for TestOpenTuiEventsProvided
+
+#external
+pub type TestOpenTuiHost
+pub fn TestOpenTuiHost::clear(Self) -> Unit
+pub fn TestOpenTuiHost::rect(Self, Rect) -> Unit
+pub fn TestOpenTuiHost::service_id() -> String
+pub impl @Effect.ServiceTag for TestOpenTuiHost
+
+#external
+pub type TestOptions
+pub fn TestOptions::from_json(@json.Json) -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait HasTestOpenTuiEvents {
+  fn test_open_tui_events_cap(Self) -> @Effect.Provided[TestOpenTuiEvents]
+}
+pub impl HasTestOpenTuiEvents for @Effect.Provided[TestOpenTuiEvents]
+
+pub(open) trait HasTestOpenTuiHost {
+  fn test_open_tui_host_cap(Self) -> @Effect.Provided[TestOpenTuiHost]
+}
+pub impl HasTestOpenTuiHost for @Effect.Provided[TestOpenTuiHost]

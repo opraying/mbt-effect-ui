@@ -1,0 +1,153 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/UiOpenTui"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Effect",
+  "opraying/effect/Schema",
+  "opraying/effect/State",
+  "opraying/ui/Ui",
+}
+
+// Values
+pub fn[E, R] global_events_override() -> @Effect.Effect[GlobalEvents?, E, R]
+
+pub fn[E, R : HasHost] host() -> @Effect.Effect[Host, E, R]
+
+pub fn[N, T] open_tui_command_blur(@State.Ref[N], (Found) -> T) -> Issued
+
+pub fn[N, T] open_tui_command_focus(@State.Ref[N], (Found) -> T) -> Issued
+
+pub fn[N, T] open_tui_command_measure(@State.Ref[N], (Rect?) -> T) -> Issued
+
+pub fn open_tui_command_quit() -> Issued
+
+pub fn[N, T] open_tui_command_scroll_by(@State.Ref[N], ScrollPosition, (Found) -> T) -> Issued
+
+pub fn[N, T] open_tui_command_scroll_to(@State.Ref[N], ScrollPosition, (Found) -> T) -> Issued
+
+pub fn[E, RIn] open_tui_host_layer(config? : LayerConfig) -> @Effect.Layer[OpenTuiHostProvided, E, RIn]
+
+pub fn[E, RIn] open_tui_host_layer_from_renderer(CliRenderer, on_title? : (String) -> Unit) -> @Effect.Layer[OpenTuiHostProvided, E, RIn]
+
+pub fn[E, R] open_tui_host_make_host(CliRenderer, on_title? : (String) -> Unit) -> @Effect.Effect[Host, E, R]
+
+pub fn[E, RIn] open_tui_host_mount(Members, OpenTuiHostProps, head? : Bool) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[E, R : @Effect.HasScope] open_tui_host_mount_effect(Members, OpenTuiHostProps, head? : Bool) -> @Effect.Effect[Root, E, R]
+
+pub fn[E, R] open_tui_host_run(Members, OpenTuiHostProps, head? : Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[T] open_tui_keyboard_shortcuts(T) -> OpenTuiKeyboardShortcutsOut?
+
+pub fn[K] open_tui_ref_(String, K) -> @State.Ref[OpenTuiRefOut]
+
+pub fn open_tui_subscription_on_key_press(Handler, options? : EventOptions) -> @State.Subscription[@Schema.Unknown]
+
+pub fn open_tui_subscription_on_key_release(Handler, options? : EventOptions) -> @State.Subscription[@Schema.Unknown]
+
+pub fn open_tui_subscription_on_paste(Handler, options? : EventOptions) -> @State.Subscription[@Schema.Unknown]
+
+pub fn open_tui_subscription_on_resize(Handler) -> @State.Subscription[@Schema.Unknown]
+
+pub fn[T] open_tui_subscription_shortcuts(T, options? : EventOptions) -> @State.Subscription[OpenTuiSubscriptionShortcutsOut]
+
+pub fn[Props, Model, Msg, R] opentui_make_component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]]) -> @Ui.UiComp[Props, Model, Msg, R]
+
+pub fn[Props, Msg, R] ot_box(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] ot_input(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] ot_scrollbox(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] ot_text(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type CliRenderer
+
+#external
+pub type EventOptions
+pub fn EventOptions::from_json(@json.Json) -> Self
+
+#external
+pub type Found
+
+#external
+pub type GlobalEvents
+pub fn GlobalEvents::from_raw_ref_value(@Effect.RawRefValue) -> Self?
+pub fn GlobalEvents::reference_id() -> String
+pub fn GlobalEvents::to_raw_ref_value(Self) -> @Effect.RawRefValue
+pub impl @Effect.UpstreamReference for GlobalEvents
+
+#external
+pub type Handler
+
+#external
+pub type Host
+pub fn Host::blur(Self, Renderable) -> Unit
+pub fn Host::focus(Self, Renderable) -> Unit
+pub fn Host::measure(Self, Renderable) -> Rect
+pub fn Host::quit(Self) -> Unit
+pub fn Host::scroll_by(Self, ScrollBoxRenderable, ScrollPosition) -> Unit
+pub fn Host::scroll_to(Self, ScrollBoxRenderable, ScrollPosition) -> Unit
+pub fn Host::service_id() -> String
+pub impl @Effect.ServiceTag for Host
+
+#external
+pub type Issued
+
+#external
+pub type LayerConfig
+pub fn LayerConfig::from_json(@json.Json) -> Self
+
+#external
+pub type Members
+
+#external
+pub type OpenTuiHostProps
+
+pub struct OpenTuiHostProvided {
+  host : @Effect.Provided[Host]
+  renderer : @Effect.Provided[@Ui.Renderer]
+}
+pub impl @Ui.HasRenderer for OpenTuiHostProvided
+pub impl HasHost for OpenTuiHostProvided
+
+#external
+pub type OpenTuiKeyboardShortcutsOut
+
+#external
+pub type OpenTuiRefOut
+
+#external
+pub type OpenTuiSubscriptionShortcutsOut
+
+#external
+pub type Rect
+pub fn Rect::height(Self) -> Double
+pub fn Rect::width(Self) -> Double
+pub fn Rect::x(Self) -> Double
+pub fn Rect::y(Self) -> Double
+
+#external
+pub type Renderable
+
+#external
+pub type Root
+
+#external
+pub type ScrollBoxRenderable
+
+#external
+pub type ScrollPosition
+
+// Type aliases
+
+// Traits
+pub(open) trait HasHost {
+  fn host_cap(Self) -> @Effect.Provided[Host]
+}
+pub impl HasHost for @Effect.Provided[Host]

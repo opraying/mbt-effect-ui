@@ -1,0 +1,5 @@
+// Shared FFI of the module: the untyped JavaScript value, casts, and the
+// externs more than one package needs. Importable only inside opraying/ui.
+// Marshaling helpers call the npm `effect` package. They are not a second runtime.
+
+supported_targets = "js"

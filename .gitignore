@@ -1,0 +1,22 @@
+.direnv/
+.DS_Store
+_build/
+_cache/
+_release/
+target/
+.mooncakes/
+node_modules/
+scratchpad/
+
+# `pkg.generated.mbti` is tracked: `moon check` writes the public interface, and
+# the diff is the API review. Do not edit those files by hand.
+# Generated bindings (`*.generated.mbt`) stay out of git. `./scripts/ui-build.sh
+# generate` recreates them. `moon package` uses .moonignore and ships them.
+# The baseline copy also lives in mbt-platforms/api-baselines/ui/<version>.
+**/*.generated.mbt
+
+# Example bundles for TypeScript (`./scripts/ui-build.sh example`).
+/examples/*/dist/
+
+# scripts/check-inference.mjs work area.
+/tests/inference/_gen/

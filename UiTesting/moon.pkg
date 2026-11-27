@@ -1,0 +1,15 @@
+// Binding package UiTesting generated from tsrs semantic IR.
+
+import {
+  "opraying/effect/Effect",
+  "opraying/effect/Schema",
+  "opraying/ui/Ui",
+  "opraying/ui/internal/ffi",
+}
+
+import {
+  "moonbitlang/async",
+  "opraying/effect/Async",
+} for "test"
+
+supported_targets = "js"

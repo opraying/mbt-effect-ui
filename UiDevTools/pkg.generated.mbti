@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/UiDevTools"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Effect",
+}
+
+// Values
+pub fn[E, RIn] dev_tools_headless_layer(server? : String, host? : String, size? : Double) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[E, RIn] dev_tools_layer(position? : String, size? : Double, exclude? : ArrayView[String], server? : String, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[RIn] dev_tools_server_layer(port? : Double, size? : Double, dispatch? : Bool, keep? : Double, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, @Effect.UpstreamError, RIn]
+
+pub fn[E, R] dev_tools_server_url(port? : Double) -> @Effect.Effect[String, E, R]
+
+pub fn diff_models(@json.Json, @json.Json) -> Array[Change]
+
+pub fn inspector_diff(UiDevToolsJson?, UiDevToolsJson?) -> Array[Change]
+
+pub fn inspector_make(size? : Double, exclude? : ArrayView[String]) -> Inspector
+
+pub fn[E, R] server_url(port? : Int32) -> @Effect.Effect[String, E, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type Change
+pub fn Change::after(Self) -> UiDevToolsJson?
+pub fn Change::before(Self) -> UiDevToolsJson?
+pub fn Change::kind(Self) -> String
+
+#external
+pub type Inspector
+
+#external
+pub type UiDevToolsJson
+
+// Type aliases
+
+// Traits

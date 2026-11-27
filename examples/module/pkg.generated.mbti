@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/ui/examples/module"
+
+// Values
+pub fn match_item_id(String) -> String
+
+pub fn render_badge_text(BadgeProps) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct BadgeProps {
+  label : String
+  count : Int32
+}
+
+// Type aliases
+
+// Traits
