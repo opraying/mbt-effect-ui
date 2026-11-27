@@ -1,8 +1,9 @@
 // Binding package Ui generated from tsrs semantic IR.
 
 import {
+  "moonbitlang/core/json",
+  "opraying/effect/Atom",
   "opraying/effect/Effect",
-  "opraying/effect/Process",
   "opraying/effect/Schema",
   "opraying/effect/Socket",
   "opraying/effect/State",

@@ -298,6 +298,8 @@ pub fn ffi_or_else_succeed(Js, () -> Js) -> Js
 
 pub fn ffi_pair(Js, Js) -> Js
 
+pub fn ffi_parse_json_safe(String) -> Js
+
 pub fn ffi_pos_infinity() -> Double
 
 pub fn ffi_promise(() -> Js) -> Js
@@ -413,6 +415,8 @@ pub fn ffi_schedule_spaced(Js) -> Js
 pub fn ffi_schedule_while(Js, (Js) -> Bool) -> Js
 
 pub fn ffi_scheduler_new_from_default(Js, String) -> Js
+
+pub fn ffi_schema_any() -> Js
 
 pub fn ffi_scoped(Js) -> Js
 

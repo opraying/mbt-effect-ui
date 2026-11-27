@@ -53,7 +53,7 @@ async test "QueryKey caches and invalidates values with Query cache layer" {
   let mut calls = 0
   let q : @Ui.QueryKey[String, String, @Effect.NoError, @Effect.NoEnv] = @Ui.QueryKey::make(
     "uiTest/greet",
-    stale_time="5 minutes",
+    stale_time=@Effect.Duration::minutes(5),
   )
   let q_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.Provided[@Ui.Cache]] = q
     .to_layer(fn(name) {
@@ -117,4 +117,184 @@ async test "Router memory layer reads current route and Subscription wraps Strea
   )
   assert_true(@Ui.component_is_component(comp.to_raw()))
   ignore(@Ui.head_title("Dashboard"))
+}
+
+///|
+#derive(Eq, Debug, ToJson, @json.FromJson)
+struct SchemaBox {
+  id : String
+  count : Int32
+}
+
+///|
+#derive(Eq, Debug)
+enum RouteAdt {
+  Home
+  User(String)
+}
+
+///|
+test "schema_from_json validates JSON values and wraps cleanly into AnySchema" {
+  let schema : @Ui.AnySchema[SchemaBox] = @Ui.AnySchema::from(
+    @Ui.schema_from_json(),
+  )
+  let box : SchemaBox = { id: "b1", count: 7, }
+  assert_eq(box.count, 7)
+  ignore(schema)
+}
+
+///|
+async test "QueryKey peek/changes with AsyncResult and BoundQuery cache layer" {
+  let schema : @Ui.AnySchema[SchemaBox] = @Ui.AnySchema::from(
+    @Ui.schema_from_json(),
+  )
+  let bound : @Ui.BoundQuery[String, SchemaBox, @Effect.NoError, @Effect.NoEnv] = @Ui.BoundQuery::make(
+    "uiTest/boundBox",
+    fn(id) { @Effect.succeed({ id, count: 9, }) },
+    stale_time=@Effect.Duration::minutes(2),
+    value_schema=schema,
+  )
+  let layer = bound.into_cache_layer()
+  let prog : @Effect.Effect[
+    (Bool, Int32, Int32),
+    Error,
+    @Effect.Provided[@Ui.Cache],
+  ] = @Effect.gen(g => {
+    let before = bound.peek("alpha").map_error(fn(e) { (e : Error) }).bind(g)
+    let initial_ok = match before.view() {
+      @Atom.Initial => true
+      _ => false
+    }
+    let got = bound.get("alpha").bind(g)
+    let after = bound.peek("alpha").map_error(fn(e) { (e : Error) }).bind(g)
+    let after_cnt = match after.view() {
+      @Atom.Success(v) => v.count
+      _ => -1
+    }
+    let seen = bound
+      .changes("alpha")
+      .take(1)
+      .run_collect()
+      .map_error(fn(e) { (e : Error) })
+      .bind(g)
+    let stream_cnt = match seen[0].view() {
+      @Atom.Success(v) => v.count
+      _ => -1
+    }
+    (
+      initial_ok,
+      got.count,
+      if after_cnt == stream_cnt {
+        after_cnt
+      } else {
+        -1
+      },
+    )
+  })
+  let (initial_ok, got_cnt, both_cnt) = @Async.wait(prog.provide_layer(layer))
+  assert_true(initial_ok)
+  assert_eq(got_cnt, 9)
+  assert_eq(both_cnt, 9)
+}
+
+///|
+test "CmdMode, CmdDef::make_stream, PreventDefault, and TypedRoutes/FormValidator" {
+  assert_eq(Show::to_string(@Ui.CmdMode::Switch), "switch")
+  assert_eq(Show::to_string(@Ui.CmdMode::Queue), "queue")
+  let stream_cmd : @Ui.CmdDef[String, String, @Effect.NoEnv] = @Ui.CmdDef::make_stream(
+    "uiTest/stream",
+    fn(prefix) { @Stream.Stream::from_array([prefix + ":1", prefix + ":2"]) },
+    mode=@Ui.CmdMode::Switch,
+  )
+  ignore(stream_cmd.issue("ok"))
+  assert_eq(Show::to_string(@Ui.PreventDefault::WhenHandled), "WhenHandled")
+
+  let home = @Ui.UiRoute::make("/")
+  let user = @Ui.UiRoute::make("/users/:id", param_names=["id"])
+  let typed = @Ui.TypedRoutes::make(
+    [("Home", home), ("User", user)],
+    decode=fn(m) {
+      match m.tag() {
+        "Home" => Some(Home)
+        "User" =>
+          match m.param("id") {
+            Some(id) => Some(User(id))
+            None => None
+          }
+        _ => None
+      }
+    },
+    encode=fn(r) {
+      match r {
+        Home => @Ui.MatchedRoute::make("Home")
+        User(id) => @Ui.MatchedRoute::make("User", params=[("id", id)])
+      }
+    },
+  )
+  assert_eq(typed.parse("/"), Some(Home))
+  assert_eq(typed.parse("/users/42"), Some(User("42")))
+  assert_eq(typed.print(User("42")), "/users/42")
+
+  let v = @Ui.FormValidator::make_strings(
+    [
+      @Ui.form_field("email", required="Email required", rules=[
+        @Ui.FormRule::email(),
+      ]),
+      @Ui.form_field("code", required="Code required", rules=[
+        @Ui.FormRule::min_length(4),
+      ]),
+    ],
+    mode=@Ui.ValidationMode::OnChange,
+  )
+  let s0 = v.init()
+  match v.field_view(s0, "email") {
+    @Ui.NotValidated(val) => assert_eq(val, "")
+    other => fail("expected NotValidated, got " + Show::to_string(other))
+  }
+  let s1 = v.change(s0, "email", "bad")
+  match v.field_view(s1, "email") {
+    @Ui.Invalid(_, errs) => assert_true(errs.length() >= 1)
+    other => fail("expected Invalid, got " + Show::to_string(other))
+  }
+  let s2 = v.change(s1, "email", "ada@effect.website")
+  match v.field_view(s2, "email") {
+    @Ui.Valid(val) => assert_eq(val, "ada@effect.website")
+    other => fail("expected Valid, got " + Show::to_string(other))
+  }
+  let (s3, ok_bad) = v.submit(s2)
+  assert_false(ok_bad)
+  let (s4, ok_good) = v.submit(v.change(s3, "code", "abcd"))
+  assert_true(ok_good)
+  assert_true(v.is_valid(s4))
+}
+
+///|
+async test "TypedRoutes memory layer reads and decodes current ADT route" {
+  let home = @Ui.UiRoute::make("/")
+  let user = @Ui.UiRoute::make("/users/:id", param_names=["id"])
+  let typed = @Ui.TypedRoutes::make(
+    [("Home", home), ("User", user)],
+    decode=fn(m) {
+      match m.tag() {
+        "Home" => Some(Home)
+        "User" =>
+          match m.param("id") {
+            Some(id) => Some(User(id))
+            None => None
+          }
+        _ => None
+      }
+    },
+    encode=fn(r) {
+      match r {
+        Home => @Ui.MatchedRoute::make("Home")
+        User(id) => @Ui.MatchedRoute::make("User", params=[("id", id)])
+      }
+    },
+  )
+  let r_layer : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = typed.memory_layer(
+    User("99"),
+  )
+  let cur = @Async.wait(typed.current().provide_layer(r_layer))
+  assert_eq(cur, Some(User("99")))
 }

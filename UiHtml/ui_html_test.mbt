@@ -58,3 +58,51 @@ async test "HtmlFiles reads WebBlob text and bytes and validates Markdown URLs" 
   assert_true(@UiHtml.markdown_is_allowed_url("https://effect.website"))
   assert_false(@UiHtml.markdown_is_allowed_url("javascript:alert(1)"))
 }
+
+///|
+#derive(Eq, Debug, ToJson, @json.FromJson)
+enum AdtPageModel {
+  Idle
+  Active(Int32, String)
+}
+
+///|
+enum AdtPageMsg {
+  FocusInput
+  Focused
+}
+
+///|
+async test "UiHtml ElemRef and ADT model with schema_from_json render cleanly to HTML" {
+  let input_ref : @Ui.ElemRef[String] = @Ui.elem_ref("name-input")
+  let comp : @Ui.UiComp[Unit, AdtPageModel, AdtPageMsg, @Effect.NoEnv] = @UiHtml.html_component(
+    "AdtModelPage",
+    init=fn(ctx) { ctx.set(Active(7, "ada")) },
+    update=fn(ctx, msg) {
+      match msg {
+        FocusInput =>
+          ctx.run_one(@UiHtml.html_focus(input_ref, fn(_ok) { Focused }))
+        Focused => ctx.set(Idle)
+      }
+    },
+    view=fn(h, model) {
+      let label = match model {
+        Idle => "idle"
+        Active(n, s) => s + ":" + n.to_string()
+      }
+      @UiHtml.html_div(h).children([
+        @UiHtml.html_input(h).ref_(input_ref).attr("value", label).children([]),
+        @UiHtml.html_button(h).on("click", FocusInput).text_child("Focus"),
+      ])
+    },
+    model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
+  )
+  let ssr_eff : @Effect.Effect[
+    @UiHtml.SsrResult[AdtPageModel],
+    @Effect.NoError,
+    @Effect.NoEnv,
+  ] = @UiHtml.render_to_html(comp, ())
+  let ssr = @Async.wait(ssr_eff)
+  assert_true(ssr.html().contains("ada:7"))
+  assert_eq(ssr.model(), Some(Active(7, "ada")))
+}

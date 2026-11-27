@@ -21,6 +21,50 @@ pub type ViewCtx[Props]
 pub type DomEventPayload
 
 ///|
+/// Typed handle to a rendered element slot (`Renderer.Ref<N>`).
+#external
+pub type ElemRef[N]
+
+///|
+/// Create an element reference slot (`Renderer.ref(name)`).
+///
+/// - **Extension**: Typed `Renderer.Ref` constructor wrapping `@effect/ui/Renderer.ref`.
+pub fn[N] elem_ref(name : String) -> ElemRef[N] {
+  ffi_renderer_ref_make(name).cast()
+}
+
+///|
+#module("@effect/ui/Renderer")
+extern "js" fn ffi_renderer_ref_make(name : String) -> @ffi.Js = "ref"
+
+///|
+/// Key an element reference for repeated list items (`ref.at(key)`).
+///
+/// - **Extension**: Keyed child `ElemRef` helper.
+pub fn[N] ElemRef::at(self : ElemRef[N], key : String) -> ElemRef[N] {
+  ffi_elem_ref_at(@ffi.js(self), key).cast()
+}
+
+///|
+extern "js" fn ffi_elem_ref_at(r : @ffi.Js, key : String) -> @ffi.Js =
+  #| (r, k) => r.at(k)
+
+///|
+/// Attach an `ElemRef[N]` to the rendered element (`b.ref(r)`).
+///
+/// - **Extension**: Fluent ref binding on `ViewBuilder`.
+pub fn[Msg, R, N] ViewBuilder::ref_(
+  self : ViewBuilder[Msg, R],
+  target : ElemRef[N],
+) -> ViewBuilder[Msg, R] {
+  ffi_builder_ref(@ffi.js(self), @ffi.js(target)).cast()
+}
+
+///|
+extern "js" fn ffi_builder_ref(b : @ffi.Js, r : @ffi.Js) -> @ffi.Js =
+  #| (b, r) => b.ref(r)
+
+///|
 /// Construct an empty text node.
 ///
 /// - **Extension**: Typed Elm-Architecture view text node helper wrapping `@effect/ui/View.text`.
@@ -333,6 +377,50 @@ extern "js" fn ffi_builder_on_value(
   #| (b, event, msg) => b.on(event, msg)
 
 ///|
+/// Controls whether a view event calls `preventDefault()`.
+#derive(Eq, Debug)
+pub(all) enum PreventDefault {
+  Never
+  WhenHandled
+  Always
+}
+
+///|
+pub impl Show for PreventDefault with fn output(self, logger) {
+  let label = match self {
+    Never => "Never"
+    WhenHandled => "WhenHandled"
+    Always => "Always"
+  }
+  logger.write_string(label)
+}
+
+///|
+/// Attach an event handler receiving the `DomEventPayload` and optionally returning a message,
+/// with explicit `PreventDefault` policy (`Never`, `WhenHandled`, `Always`).
+///
+/// - **Extension**: Exhaustive event handler with typed `PreventDefault` enum on `ElementBuilder`.
+pub fn[Msg, R] ViewBuilder::on_ex(
+  self : ViewBuilder[Msg, R],
+  event : String,
+  handler : (DomEventPayload) -> Msg?,
+  prevent_default~ : PreventDefault = Never,
+) -> ViewBuilder[Msg, R] {
+  let wrapped = fn(raw : @ffi.Js) -> @ffi.Js {
+    match handler(raw.cast()) {
+      Some(m) => @ffi.js(m)
+      None => @ffi.ffi_undefined()
+    }
+  }
+  let pd_mode = match prevent_default {
+    Never => 0
+    WhenHandled => 1
+    Always => 2
+  }
+  ffi_builder_on_fn_mode(@ffi.js(self), event, wrapped, pd_mode).cast()
+}
+
+///|
 /// Attach an event handler receiving the `DomEventPayload` and optionally returning a message.
 ///
 /// - **Extension**: Fluent dynamic event binding on `ElementBuilder`.
@@ -342,37 +430,73 @@ pub fn[Msg, R] ViewBuilder::on_with(
   handler : (DomEventPayload) -> Msg?,
   prevent_default~ : Bool = false,
 ) -> ViewBuilder[Msg, R] {
-  let wrapped = fn(raw : @ffi.Js) -> @ffi.Js {
-    match handler(raw.cast()) {
-      Some(m) => @ffi.js(m)
-      None => @ffi.ffi_undefined()
-    }
-  }
-  ffi_builder_on_fn(@ffi.js(self), event, wrapped, prevent_default).cast()
+  self.on_ex(
+    event,
+    handler,
+    prevent_default=if prevent_default { WhenHandled } else { Never },
+  )
 }
 
 ///|
-extern "js" fn ffi_builder_on_fn(
+extern "js" fn ffi_builder_on_fn_mode(
   b : @ffi.Js,
   event : String,
   handler : (@ffi.Js) -> @ffi.Js,
-  prevent_default : Bool,
+  pd_mode : Int32,
 ) -> @ffi.Js =
-  #| (b, event, handler, pd) => pd ? b.on(event, handler, { preventDefault: true }) : b.on(event, handler)
+  #| (b, event, handler, pd) => pd === 0 ? b.on(event, handler) : b.on(event, handler, { preventDefault: pd === 2 ? "always" : true })
 
 ///|
 /// Finish building the element with child `ViewNode`s.
+/// Zero-array-allocation fast path for 0, 1, or 2 children.
 ///
 /// - **Extension**: Variadic `children(...)` finalizer accepting `ArrayView[ViewNode]`.
 pub fn[Msg, R] ViewBuilder::children(
   self : ViewBuilder[Msg, R],
   nodes : ArrayView[ViewNode[Msg, R]],
 ) -> ViewNode[Msg, R] {
-  let arr : FixedArray[@ffi.Js] = FixedArray::makei(nodes.length(), fn(i) {
-    @ffi.js(nodes[i])
-  })
-  ffi_view_to_node(ffi_builder_children(@ffi.js(self), arr)).cast()
+  let len = nodes.length()
+  let built = match len {
+    0 => ffi_builder_children0(@ffi.js(self))
+    1 => ffi_builder_children1(@ffi.js(self), @ffi.js(nodes[0]))
+    2 =>
+      ffi_builder_children2(@ffi.js(self), @ffi.js(nodes[0]), @ffi.js(nodes[1]))
+    _ => {
+      let arr : FixedArray[@ffi.Js] = FixedArray::makei(len, fn(i) {
+        @ffi.js(nodes[i])
+      })
+      ffi_builder_children(@ffi.js(self), arr)
+    }
+  }
+  ffi_view_to_node(built).cast()
 }
+
+///|
+/// Zero-copy `FixedArray` child finalizer for pre-allocated child arrays.
+///
+/// - **Extension**: Zero-copy child array finalizer over `ViewBuilder.children`.
+pub fn[Msg, R] ViewBuilder::children_fixed(
+  self : ViewBuilder[Msg, R],
+  nodes : FixedArray[ViewNode[Msg, R]],
+) -> ViewNode[Msg, R] {
+  ffi_view_to_node(ffi_builder_children(@ffi.js(self), @ffi.js(nodes).cast())).cast()
+}
+
+///|
+extern "js" fn ffi_builder_children0(b : @ffi.Js) -> @ffi.Js =
+  #| (b) => typeof b.children === "function" ? b.children() : b
+
+///|
+extern "js" fn ffi_builder_children1(b : @ffi.Js, n0 : @ffi.Js) -> @ffi.Js =
+  #| (b, n0) => b.children(n0)
+
+///|
+extern "js" fn ffi_builder_children2(
+  b : @ffi.Js,
+  n0 : @ffi.Js,
+  n1 : @ffi.Js,
+) -> @ffi.Js =
+  #| (b, n0, n1) => b.children(n0, n1)
 
 ///|
 extern "js" fn ffi_builder_children(

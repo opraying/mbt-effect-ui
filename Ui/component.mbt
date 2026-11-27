@@ -1,6 +1,68 @@
 /// - **Overlay**: higher-order — Strongly-typed Elm-Architecture components (`Component.define(...).make(...)`) with immutable steps and commands.
 
 ///|
+/// Type-erased encoded wrapper for heterogeneous `@Schema.Schema[T, Enc]` codecs (`Props`, `Model`, `Msg`, `Ev`).
+#external
+pub type AnySchema[T]
+
+///|
+/// Wrap any `@Schema.Schema[T, Enc]` regardless of its wire encoding `Enc` into `AnySchema[T]`.
+///
+/// - **Extension**: Zero-cost schema wrapper for heterogeneous MoonBit UI component codecs.
+pub fn[T, Enc] AnySchema::from(schema : @Schema.Schema[T, Enc]) -> AnySchema[T] = "%identity"
+
+///|
+/// Derive a JSON-backed Effect `Schema[T, @Schema.Unknown]` from MoonBit `ToJson + @json.FromJson`.
+/// Validates incoming JSON during decode and converts JSON-encodeable MoonBit ADTs/structs cleanly across SSR/hydration boundaries.
+///
+/// - **Extension**: Native MoonBit JSON trait bridge to `effect/Schema`.
+pub fn[T : @json.FromJson + ToJson] schema_from_json() -> @Schema.Schema[
+  T,
+  @Schema.Unknown,
+] {
+  @Schema.json()
+  .filter(fn(j) {
+    let r : Result[T, Error] = Ok(@json.from_json(j)) catch { err => Err(err) }
+    match r {
+      Ok(_) => None
+      Err(err) => Some(err.to_string())
+    }
+  })
+  .transform(
+    fn(j) {
+      let r : Result[T, Error] = Ok(@json.from_json(j)) catch {
+        err => Err(err)
+      }
+      match r {
+        Ok(v) => v
+        Err(err) => abort(err.to_string())
+      }
+    },
+    fn(v) { ToJson::to_json(v) },
+  )
+}
+
+///|
+/// A compiled UI component with props `Props`, state `Model`, messages `Msg`, emitted events `Ev`, and required services `R`.
+#external
+pub type UiEmitComp[Props, Model, Msg, Ev, R]
+
+///|
+/// Initialization context passed to an event-emitting component's `init` callback.
+#external
+pub type EmitInitCtx[Props, Model, Msg, Ev, R]
+
+///|
+/// Update context passed to an event-emitting component's `update` callback.
+#external
+pub type EmitUpdateCtx[Props, Model, Msg, Ev, R]
+
+///|
+/// Immutable state transition result for an event-emitting component.
+#external
+pub type EmitStep[Model, Msg, Ev, R]
+
+///|
 /// A compiled UI component with props `Props`, state `Model`, messages `Msg`, and required services `R`.
 #external
 pub type UiComp[Props, Model, Msg, R]
@@ -112,15 +174,110 @@ pub fn[Model, Msg, R] UpdateStep::run(
 }
 
 ///|
-/// Attach a single `IssuedCmd` to this transition step.
+/// Attach a single `IssuedCmd` to this transition step without allocating a command array.
 ///
-/// - **Extension**: Single-command ergonomic overload of `UpdateStep::run`.
+/// - **Extension**: Zero-array-allocation single-command overload of `UpdateStep::run`.
 pub fn[Model, Msg, R] UpdateStep::run_one(
   self : UpdateStep[Model, Msg, R],
   cmd : IssuedCmd[Msg, R],
 ) -> UpdateStep[Model, Msg, R] {
-  let arr : FixedArray[@ffi.Js] = [@ffi.js(cmd)]
-  ffi_step_run(@ffi.js(self), arr).cast()
+  ffi_step_run1(@ffi.js(self), @ffi.js(cmd)).cast()
+}
+
+///|
+/// Keep the current `Model` unchanged and run a single Command without array allocation.
+///
+/// - **Extension**: Zero-array-allocation single-command helper on `UpdateCtx`.
+pub fn[Props, Model, Msg, R] UpdateCtx::run_one(
+  self : UpdateCtx[Props, Model, Msg, R],
+  cmd : IssuedCmd[Msg, R],
+) -> UpdateStep[Model, Msg, R] {
+  ffi_step_run1(@ffi.js(self), @ffi.js(cmd)).cast()
+}
+
+///|
+/// Read initial props inside `EmitInitCtx`.
+///
+/// - **Extension**: Typed accessor for `emit-comp init($.props)`.
+pub fn[Props, Model, Msg, Ev, R] EmitInitCtx::props(
+  self : EmitInitCtx[Props, Model, Msg, Ev, R],
+) -> Props {
+  ffi_ctx_props(@ffi.js(self)).cast()
+}
+
+///|
+/// Produce an initial `EmitStep` carrying `model`.
+///
+/// - **Extension**: Typed builder for `emit-comp $.set(model)`.
+pub fn[Props, Model, Msg, Ev, R] EmitInitCtx::set(
+  self : EmitInitCtx[Props, Model, Msg, Ev, R],
+  model : Model,
+) -> EmitStep[Model, Msg, Ev, R] {
+  ffi_init_set(@ffi.js(self), @ffi.js(model)).cast()
+}
+
+///|
+/// Read current `model` inside `EmitUpdateCtx`.
+///
+/// - **Extension**: Typed accessor for `emit-comp $.model`.
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::model(
+  self : EmitUpdateCtx[Props, Model, Msg, Ev, R],
+) -> Model {
+  ffi_ctx_model(@ffi.js(self)).cast()
+}
+
+///|
+/// Read current `props` inside `EmitUpdateCtx`.
+///
+/// - **Extension**: Typed accessor for `emit-comp $.props`.
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::props(
+  self : EmitUpdateCtx[Props, Model, Msg, Ev, R],
+) -> Props {
+  ffi_ctx_props(@ffi.js(self)).cast()
+}
+
+///|
+/// Transition to a new `Model` inside an event-emitting component.
+///
+/// - **Extension**: Typed `$.set(model)` helper on `EmitUpdateCtx`.
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::set(
+  self : EmitUpdateCtx[Props, Model, Msg, Ev, R],
+  model : Model,
+) -> EmitStep[Model, Msg, Ev, R] {
+  ffi_update_set(@ffi.js(self), @ffi.js(model)).cast()
+}
+
+///|
+/// Emit an event `ev` to the enclosing parent component.
+///
+/// - **Extension**: Parent-child event emission on `EmitStep`.
+pub fn[Model, Msg, Ev, R] EmitStep::emit(
+  self : EmitStep[Model, Msg, Ev, R],
+  ev : Ev,
+) -> EmitStep[Model, Msg, Ev, R] {
+  ffi_step_emit(@ffi.js(self), @ffi.js(ev)).cast()
+}
+
+///|
+/// Attach a single `IssuedCmd` to an `EmitStep` without array allocation.
+///
+/// - **Extension**: Zero-array-allocation command runner on `EmitStep`.
+pub fn[Model, Msg, Ev, R] EmitStep::run_one(
+  self : EmitStep[Model, Msg, Ev, R],
+  cmd : IssuedCmd[Msg, R],
+) -> EmitStep[Model, Msg, Ev, R] {
+  ffi_step_run1(@ffi.js(self), @ffi.js(cmd)).cast()
+}
+
+///|
+/// Emit an event `ev` directly from `EmitUpdateCtx` without changing `Model`.
+///
+/// - **Extension**: Direct event emission on `EmitUpdateCtx`.
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::emit(
+  self : EmitUpdateCtx[Props, Model, Msg, Ev, R],
+  ev : Ev,
+) -> EmitStep[Model, Msg, Ev, R] {
+  ffi_step_emit(@ffi.js(self), @ffi.js(ev)).cast()
 }
 
 ///|
@@ -140,31 +297,19 @@ extern "js" fn ffi_update_set(ctx : @ffi.Js, model : @ffi.Js) -> @ffi.Js =
   #| (ctx, model) => ctx.set(model)
 
 ///|
+extern "js" fn ffi_step_run1(ctx : @ffi.Js, cmd : @ffi.Js) -> @ffi.Js =
+  #| (ctx, cmd) => ctx.run(cmd)
+
+///|
+extern "js" fn ffi_step_emit(ctx : @ffi.Js, ev : @ffi.Js) -> @ffi.Js =
+  #| (ctx, ev) => ctx.emit(ev)
+
+///|
 extern "js" fn ffi_step_run(
   ctx : @ffi.Js,
   commands : FixedArray[@ffi.Js],
 ) -> @ffi.Js =
   #| (ctx, cmds) => ctx.run(...cmds)
-
-///|
-#module("effect/SchemaRepresentation")
-extern "js" fn ffi_comp_schema_from_repr(
-  doc : @ffi.Js,
-  rev : @ffi.Js,
-) -> @ffi.Js = "fromRepresentation"
-
-///|
-extern "js" fn ffi_comp_any_doc() -> @ffi.Js =
-  #| () => ({ representation: { _tag: "Any", checks: [] }, references: {} })
-
-///|
-extern "js" fn ffi_comp_revivers() -> @ffi.Js =
-  #| () => ({ revivers: [] })
-
-///|
-fn ffi_comp_schema_any() -> @ffi.Js {
-  ffi_comp_schema_from_repr(ffi_comp_any_doc(), ffi_comp_revivers())
-}
 
 ///|
 #module("@effect/ui/Component")
@@ -176,11 +321,15 @@ extern "js" fn ffi_component_provide(
 ///|
 extern "js" fn ffi_component_def_opts(
   name : String,
-  any_schema : @ffi.Js,
+  props_schema : @ffi.Js,
+  model_schema : @ffi.Js,
+  msg_schema : @ffi.Js,
+  events_schema : @ffi.Js,
   elements : @ffi.Js,
 ) -> @ffi.Js =
-  #| (name, anySchema, elements) => {
-  #|   const defOpts = { name, props: anySchema, model: anySchema, message: anySchema };
+  #| (name, propsSchema, modelSchema, msgSchema, eventsSchema, elements) => {
+  #|   const defOpts = { name, props: propsSchema, model: modelSchema, message: msgSchema };
+  #|   if (eventsSchema !== undefined) defOpts.events = eventsSchema;
   #|   if (elements !== undefined) defOpts.elements = elements;
   #|   return defOpts;
   #| }
@@ -205,6 +354,7 @@ extern "js" fn ffi_component_make(
 
 ///|
 /// Build a strongly-typed Elm-Architecture UI component (`Component.define(...).make(...)`).
+/// Optionally accepts `@Schema` codecs via `AnySchema::from(...)` for typed SSR serialization, DevTools replay, and Story fuzzing.
 ///
 /// - **Extension**: Typed Elm-Architecture component builder over `@effect/ui/Component.define`.
 pub fn[Props, Model, Msg, R] UiComp::make(
@@ -213,6 +363,9 @@ pub fn[Props, Model, Msg, R] UiComp::make(
   update~ : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[Model, Msg, R],
   view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]],
+  props_schema? : AnySchema[Props],
+  model_schema? : AnySchema[Model],
+  msg_schema? : AnySchema[Msg],
 ) -> UiComp[Props, Model, Msg, R] {
   let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
   let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
@@ -232,13 +385,189 @@ pub fn[Props, Model, Msg, R] UiComp::make(
       })
     None => @ffi.ffi_undefined()
   }
+  let any_s = @ffi.ffi_schema_any()
+  let ps = match props_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let ms = match model_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let mgs = match msg_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
   let comp_def = ffi_component_define(
-    ffi_component_def_opts(name, ffi_comp_schema_any(), @ffi.ffi_undefined()),
+    ffi_component_def_opts(
+      name,
+      ps,
+      ms,
+      mgs,
+      @ffi.ffi_undefined(),
+      @ffi.ffi_undefined(),
+    ),
   )
   ffi_component_make(
     comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
   ).cast()
 }
+
+///|
+/// Build an event-emitting child UI component (`UiEmitComp`) that parents mount via `ViewCtx::child_on`.
+///
+/// - **Extension**: Typed Elm-Architecture component with emitted `Events` over `@effect/ui/Component.define`.
+pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(
+  name : String,
+  init~ : (EmitInitCtx[Props, Model, Msg, Ev, R]) -> EmitStep[Model, Msg, Ev, R],
+  update~ : (EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> EmitStep[
+    Model,
+    Msg,
+    Ev,
+    R,
+  ],
+  view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R],
+  subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]],
+  props_schema? : AnySchema[Props],
+  model_schema? : AnySchema[Model],
+  msg_schema? : AnySchema[Msg],
+  events_schema? : AnySchema[Ev],
+) -> UiEmitComp[Props, Model, Msg, Ev, R] {
+  let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
+  let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
+    @ffi.js(update(ctx.cast(), msg.cast()))
+  }
+  let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
+    @ffi.js(view(h.cast(), model.cast()))
+  }
+  let wrapped_subs = match subscriptions {
+    Some(sfn) =>
+      ffi_wrap_subs_fn(fn(
+        model : @ffi.Js,
+        props : @ffi.Js,
+      ) -> FixedArray[@ffi.Js] {
+        let arr = sfn(model.cast(), props.cast())
+        FixedArray::makei(arr.length(), fn(i) { @ffi.js(arr[i]) })
+      })
+    None => @ffi.ffi_undefined()
+  }
+  let any_s = @ffi.ffi_schema_any()
+  let ps = match props_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let ms = match model_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let mgs = match msg_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let es = match events_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let comp_def = ffi_component_define(
+    ffi_component_def_opts(name, ps, ms, mgs, es, @ffi.ffi_undefined()),
+  )
+  ffi_component_make(
+    comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
+  ).cast()
+}
+
+///|
+/// Mount a child `UiComp` inside a parent `ViewCtx`, propagating child requirements `RC`.
+///
+/// - **Extension**: Typed child component composition over `@effect/ui/Component` invocation.
+pub fn[PProps, CProps, CModel, CMsg, RC, Msg] ViewCtx::child(
+  self : ViewCtx[PProps],
+  comp : UiComp[CProps, CModel, CMsg, RC],
+  props : CProps,
+  key? : String,
+) -> ViewNode[Msg, RC] {
+  ffi_view_to_node(
+    ffi_invoke_child_comp(
+      @ffi.js(comp),
+      @ffi.js(self),
+      @ffi.js(props),
+      match key {
+        Some(k) => @ffi.js(k)
+        None => @ffi.ffi_undefined()
+      },
+      @ffi.ffi_undefined(),
+    ),
+  ).cast()
+}
+
+///|
+/// Mount an event-emitting child `UiEmitComp` inside a parent `ViewCtx`, mapping child events into parent `Msg?`.
+///
+/// - **Extension**: Typed parent-child component composition with event mapping.
+pub fn[PProps, CProps, CModel, CMsg, Ev, RC, Msg] ViewCtx::child_on(
+  self : ViewCtx[PProps],
+  comp : UiEmitComp[CProps, CModel, CMsg, Ev, RC],
+  props : CProps,
+  on_emit~ : (Ev) -> Msg?,
+  key? : String,
+) -> ViewNode[Msg, RC] {
+  let cb = fn(ev : @ffi.Js) -> @ffi.Js {
+    match on_emit(ev.cast()) {
+      Some(m) => @ffi.js(m)
+      None => @ffi.ffi_undefined()
+    }
+  }
+  ffi_view_to_node(
+    ffi_invoke_child_comp(
+      @ffi.js(comp),
+      @ffi.js(self),
+      @ffi.js(props),
+      match key {
+        Some(k) => @ffi.js(k)
+        None => @ffi.ffi_undefined()
+      },
+      ffi_wrap_emit_cb(cb),
+    ),
+  ).cast()
+}
+
+///|
+extern "js" fn ffi_wrap_emit_cb(f : (@ffi.Js) -> @ffi.Js) -> @ffi.Js =
+  #| (f) => (ev) => f(ev)
+
+///|
+extern "js" fn ffi_invoke_child_comp(
+  comp : @ffi.Js,
+  h : @ffi.Js,
+  props : @ffi.Js,
+  key : @ffi.Js,
+  on_emit : @ffi.Js,
+) -> @ffi.Js =
+  #| (comp, h, props, key, onEmit) => {
+  #|   const opts = { props };
+  #|   if (key !== undefined) opts.key = key;
+  #|   if (onEmit !== undefined) opts.onEmit = onEmit;
+  #|   return comp(h, opts);
+  #| }
+
+///|
+/// Satisfy an event-emitting component's required services with a Layer.
+///
+/// - **Extension**: Typed capability discharge wrapper over `@effect/ui/Component.provide`.
+pub fn[Props, Model, Msg, Ev, ROut, RRemain, RIn] UiEmitComp::provide(
+  self : UiEmitComp[Props, Model, Msg, Ev, ROut],
+  layer : @Effect.Layer[ROut, Error, RIn],
+) -> UiEmitComp[Props, Model, Msg, Ev, RRemain] {
+  ffi_component_provide(@ffi.js(self), @ffi.js(layer)).cast()
+}
+
+///|
+/// Convert a typed `UiEmitComp` into a raw `Members` handle.
+///
+/// - **Extension**: Zero-cost bridge to generated component APIs.
+pub fn[Props, Model, Msg, Ev, R] UiEmitComp::to_raw(
+  self : UiEmitComp[Props, Model, Msg, Ev, R],
+) -> Members = "%identity"
 
 ///|
 extern "js" fn ffi_wrap_subs_fn(

@@ -112,3 +112,191 @@ async test "TestHost mounts, fires Locator events, settles Commands, and logs en
   assert_true(txt.contains("6"))
   assert_true(logged)
 }
+
+///|
+#derive(Eq)
+enum ChildEv {
+  ChildClicked(Int32)
+}
+
+///|
+#derive(Eq)
+enum ParentMsg {
+  FromChild(ChildEv)
+  SavedOk(String)
+  SavedErr(String)
+}
+
+///|
+#derive(Eq)
+enum SubMsg {
+  FromRef(Int32)
+  FromPub(String)
+  FromAtom(Int32)
+}
+
+///|
+#derive(Eq)
+struct SubModel {
+  ref_v : Int32
+  pub_v : String
+  atom_v : Int32
+}
+
+///|
+#external
+pub type SaveCmdTag
+
+///|
+enum ChildBtnMsg {
+  Bump
+}
+
+///|
+async test "StoryCursor resolve_service/fail_service and UiEmitComp child_on work cleanly" {
+  let save_svc : @Ui.CmdService[
+    String,
+    String,
+    String,
+    @Effect.Provided[SaveCmdTag],
+  ] = @Ui.CmdService::make("uiTestingTest/save")
+  let comp : @Ui.UiComp[Unit, String, ParentMsg, @Effect.Provided[SaveCmdTag]] = @Ui.UiComp::make(
+    "SvcRunner",
+    init=fn(ctx) { ctx.set("idle") },
+    update=fn(ctx, msg) {
+      match msg {
+        FromChild(ChildClicked(n)) =>
+          ctx
+          .set("saving")
+          .run_one(
+            save_svc.issue_match(
+              n.to_string(),
+              on_success=fn(v) { SavedOk(v) },
+              on_failure=fn(e) { SavedErr(e) },
+            ),
+          )
+        SavedOk(s) => ctx.set("ok:" + s)
+        SavedErr(e) => ctx.set("err:" + e)
+      }
+    },
+    view=fn(h, m) { h.text(m) },
+  )
+  let prog : @Effect.Effect[(String, String), Error, @Effect.ScopeOnly] = @Effect.gen(g => {
+      let c0 = @UiTesting.story_open(comp, ()).bind(g)
+      let ok_m = c0
+        .send(FromChild(ChildClicked(1)))
+        .resolve_service(save_svc, "done")
+        .expect_none()
+        .model()
+      let err_m = c0
+        .send(FromChild(ChildClicked(2)))
+        .fail_service(save_svc, "denied")
+        .expect_none()
+        .model()
+      (ok_m, err_m)
+    },
+  )
+  let (ok_m, err_m) = @Async.wait(prog.scoped())
+  assert_eq(ok_m, "ok:done")
+  assert_eq(err_m, "err:denied")
+
+  let child : @Ui.UiEmitComp[Unit, Int32, ChildBtnMsg, ChildEv, @Effect.NoEnv] = @Ui.UiEmitComp::make(
+    "ChildBtn",
+    init=fn(ctx) { ctx.set(0) },
+    update=fn(ctx, _msg) {
+      let next = ctx.model() + 1
+      ctx.set(next).emit(ChildClicked(next))
+    },
+    view=fn(h, m) {
+      h.el("button").on("click", Bump).text_child("ChildClick:" + m.to_string())
+    },
+  )
+  let parent : @Ui.UiComp[Unit, Int32, ChildEv, @Effect.NoEnv] = @Ui.UiComp::make(
+    "ParentHost",
+    init=fn(ctx) { ctx.set(0) },
+    update=fn(ctx, ev) {
+      match ev {
+        ChildClicked(n) => ctx.set(n * 10)
+      }
+    },
+    view=fn(h, m) {
+      h
+      .el("div")
+      .children([
+        h.el("span").text_child("P:" + m.to_string()),
+        h.child_on(child, (), on_emit=fn(ev) { Some(ev) }),
+      ])
+    },
+  )
+  let child_prog : @Effect.Effect[(Int32, String), Error, TestScopeHost] = @Effect.gen(g => {
+      let root = @UiTesting.mount_test_root(parent, ()).bind(g)
+      root.click_text("ChildClick:0")
+      @UiTesting.test_host_settle().bind(g)
+      (root.model(), root.text())
+    },
+  )
+  let wrapped = child_prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let layer : @Effect.Layer[@UiTesting.TestHostProvided, Error, @Effect.NoEnv] = @UiTesting.test_host_layer()
+  let (pm, ptxt) = @Async.wait(
+    wrapped.provide_layer_some(layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_eq(pm, 10)
+  assert_true(ptxt.contains("P:10"))
+}
+
+///|
+async test "SubItem bridges SubscriptionRef, PubSub, and Atom live in TestHost" {
+  let reg = @Atom.Registry::make()
+  let atom = @Atom.state(100)
+  let sub_prog : @Effect.Effect[SubModel, Error, TestScopeHost] = @Effect.gen(g => {
+    let sref = @State.SubscriptionRef::make(1).bind(g)
+    let ps : @State.PubSub[String] = @State.PubSub::unbounded().bind(g)
+    let comp : @Ui.UiComp[Unit, SubModel, SubMsg, @Effect.NoEnv] = @Ui.UiComp::make(
+      "SubBridge",
+      init=fn(ctx) { ctx.set({ ref_v: 0, pub_v: "", atom_v: 0, }) },
+      update=fn(ctx, msg) {
+        let cur = ctx.model()
+        match msg {
+          FromRef(v) => ctx.set({ ..cur, ref_v: v, })
+          FromPub(s) => ctx.set({ ..cur, pub_v: s, })
+          FromAtom(a) => ctx.set({ ..cur, atom_v: a, })
+        }
+      },
+      view=fn(h, m) { h.text(m.atom_v.to_string()) },
+      subscriptions=fn(_m, _p) {
+        [
+          @Ui.SubItem::from_subscription_ref("refSub", sref, fn(v) {
+            FromRef(v)
+          }),
+          @Ui.SubItem::from_pubsub("pubSub", ps, fn(s) { FromPub(s) }),
+          @Ui.SubItem::from_atom(
+            "atomSub",
+            reg,
+            atom,
+            fn(a) { FromAtom(a) },
+            immediate=true,
+          ),
+        ]
+      },
+    )
+    let root = @UiTesting.mount_test_root(comp, ()).bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    sref.set(42).bind(g)
+    ignore(ps.publish("hello-ps").bind(g))
+    reg.set(atom, 250)
+    @UiTesting.test_host_settle().bind(g)
+    root.model()
+  })
+  let wrapped = sub_prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let layer : @Effect.Layer[@UiTesting.TestHostProvided, Error, @Effect.NoEnv] = @UiTesting.test_host_layer()
+  let final_m = @Async.wait(
+    wrapped.provide_layer_some(layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_eq(final_m.ref_v, 42)
+  assert_eq(final_m.pub_v, "hello-ps")
+  assert_eq(final_m.atom_v, 250)
+}

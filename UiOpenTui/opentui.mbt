@@ -14,6 +14,9 @@ pub fn[Props, Model, Msg, R] opentui_make_component(
   ],
   view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]],
+  props_schema? : @Ui.AnySchema[Props],
+  model_schema? : @Ui.AnySchema[Model],
+  msg_schema? : @Ui.AnySchema[Msg],
 ) -> @Ui.UiComp[Props, Model, Msg, R] {
   let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
   let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
@@ -33,36 +36,37 @@ pub fn[Props, Model, Msg, R] opentui_make_component(
       })
     None => @ffi.ffi_undefined()
   }
-  let comp_def = ffi_ot_component(ffi_ot_def_opts(name, ffi_ot_schema_any()))
+  let any_s = @ffi.ffi_schema_any()
+  let ps = match props_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let ms = match model_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let mgs = match msg_schema {
+    Some(s) => @ffi.js(s)
+    None => any_s
+  }
+  let comp_def = ffi_ot_component(ffi_ot_def_opts(name, ps, ms, mgs))
   ffi_make_ot_comp(
     comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
   ).cast()
 }
 
 ///|
-extern "js" fn ffi_ot_def_opts(name : String, any_schema : @ffi.Js) -> @ffi.Js =
-  #| (name, anySchema) => ({ name, props: anySchema, model: anySchema, message: anySchema })
+extern "js" fn ffi_ot_def_opts(
+  name : String,
+  props_schema : @ffi.Js,
+  model_schema : @ffi.Js,
+  msg_schema : @ffi.Js,
+) -> @ffi.Js =
+  #| (name, propsSchema, modelSchema, msgSchema) => ({ name, props: propsSchema, model: modelSchema, message: msgSchema })
 
 ///|
 #module("@effect/ui-opentui/OpenTui")
 extern "js" fn ffi_ot_component(opts : @ffi.Js) -> @ffi.Js = "component"
-
-///|
-#module("effect/SchemaRepresentation")
-extern "js" fn ffi_ot_schema_from_repr(doc : @ffi.Js, rev : @ffi.Js) -> @ffi.Js = "fromRepresentation"
-
-///|
-extern "js" fn ffi_ot_any_doc() -> @ffi.Js =
-  #| () => ({ representation: { _tag: "Any", checks: [] }, references: {} })
-
-///|
-extern "js" fn ffi_ot_empty_rev() -> @ffi.Js =
-  #| () => ({ revivers: [] })
-
-///|
-fn ffi_ot_schema_any() -> @ffi.Js {
-  ffi_ot_schema_from_repr(ffi_ot_any_doc(), ffi_ot_empty_rev())
-}
 
 ///|
 extern "js" fn ffi_ot_wrap_subs(

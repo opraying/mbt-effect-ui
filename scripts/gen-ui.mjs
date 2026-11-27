@@ -75,8 +75,39 @@ import {
 import { UI_NPM_PACKAGES, UI_PACKAGE_NAMES, UI_PACKAGES, resolveUiPkg } from "./ui-manifest.mjs"
 import { loadTsrsIR } from "./tsrs-ir.mjs"
 
+const { Command: _omitProcessCommand, ...BASE_KNOWN_MBT_TYPES } = KNOWN_MBT_TYPES
+const { Path: _omitEffectPath, ...UI_KNOWN_MBT_SERVICES } = KNOWN_MBT_SERVICES
+const UI_INT32_PARAM_TABLE = new Set([
+  ...INT32_PARAM_TABLE,
+  "MessageLog.makeEncoded.maxEntryBytes",
+  "MessageLog.makeEncoder.maxEntryBytes",
+  "MessageLog.makeMemory.size",
+  "MessageLog.memory.size",
+  "MessageLog.socket.buffer",
+  "MessageLog.socket.maxEntryBytes",
+  "Story.check.runs",
+  "Story.check.concurrency",
+  "Story.check.size",
+  "Story.check.maxDiscards",
+  "Story.check.maxShrinks",
+  "TestHost.layer.budget",
+  "TestHost.layer.logSize",
+  "HtmlLocator.getByRole.level",
+  "HtmlLocator.queryAllByRole.level",
+  "HtmlLocator.role.level",
+  "Ssr.ssr.logSize",
+  "DevTools.layer.size",
+  "DevToolsHeadless.layer.size",
+  "DevToolsServer.layer.port",
+  "DevToolsServer.layer.size",
+  "DevToolsServer.layer.keep",
+  "DevToolsServer.url.port",
+  "Inspector.make.size",
+  "Typeahead.waitReset.delay",
+])
+
 const UI_KNOWN_MBT_TYPES = {
-  ...KNOWN_MBT_TYPES,
+  ...BASE_KNOWN_MBT_TYPES,
   Document: { pkg: "UiHtml", local: "DomDocument", type: "@UiHtml.DomDocument", excludePkgs: ["Ui", "UiTesting"] },
   HTMLElement: { pkg: "UiHtml", local: "DomElement", type: "@UiHtml.DomElement", excludePkgs: ["Ui", "UiTesting"] },
   HTMLInputElement: { pkg: "UiHtml", local: "DomElement", type: "@UiHtml.DomElement", excludePkgs: ["Ui", "UiTesting"] },
@@ -112,7 +143,7 @@ const UPSTREAM_TYPE_ALIASES = (() => {
           const members = [...m[2].matchAll(/typeof\s+(?:\w+\.)*([A-Z]\w*)/g)].map((x) => x[1])
           if (members.length > 0) DTS_SCHEMA_UNIONS.set(m[1], members)
         }
-        for (const m of text.matchAll(/^declare const ([A-Z]\w*)_base: new <A extends Record<string, any> = \{\}>[^\n]*\{\n\s*readonly _tag: "([A-Za-z0-9_]+)";\n\}[^\n]*;\n(?:export )?declare class \1 extends \1_base(?:<\{([\s\S]*?)\}>)?/gm)) {
+        for (const m of text.matchAll(/^declare const ([A-Z]\w*)_base: new <A extends Record<string, any> = \{\}>[^\n]*\{\n\s*readonly _tag: "([A-Za-z0-9_]+)";\n\}[^\n]*;(?:\s|\/\*[\s\S]*?\*\/)*(?:export\s+)?declare class \1 extends \1_base(?:<\{([\s\S]*?)\}>)?/gm)) {
           if (DTS_TAGGED_CLASSES.has(m[1])) continue
           const rel = p.split(join("node_modules", ""))[1] ?? p
           const spec = rel.replace(/^[\\/]+/, "").replace(/\/dist\//, "/").replace(/\.d\.mts$|\.d\.ts$/, "").replace(/\\/g, "/")
@@ -726,19 +757,19 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         if (RESERVED_TYPE_NAMES.has(refName) && !(refName === pascal(pkgName) && emittedTypes.has(refName))) {
           refName = refName === pascal(pkgName) ? `${pascal(pkgName)}Ref` : `${pascal(pkgName)}${refName}`
         }
-        if (!emittedTypes.has(refName) && !Object.hasOwn(KNOWN_MBT_SERVICES, refName)) {
+        if (!emittedTypes.has(refName) && !Object.hasOwn(UI_KNOWN_MBT_SERVICES, refName)) {
           localReferences.add(refName)
         }
         continue
       }
       if (exp.kind !== "service") continue
       const rawSvcName = pascal(exp.name === "Service" ? modShort : exp.name)
-      const isOwnKnownSvc = Object.hasOwn(KNOWN_MBT_SERVICES, rawSvcName) && KNOWN_MBT_SERVICES[rawSvcName].pkg === pkgName
+      const isOwnKnownSvc = Object.hasOwn(UI_KNOWN_MBT_SERVICES, rawSvcName) && UI_KNOWN_MBT_SERVICES[rawSvcName].pkg === pkgName
       let svcName = rawSvcName
       if (!isOwnKnownSvc && RESERVED_TYPE_NAMES.has(svcName) && !(svcName === pascal(pkgName) && emittedTypes.has(svcName))) {
         svcName = svcName === pascal(pkgName) ? `${pascal(pkgName)}Service` : `${pascal(pkgName)}${svcName}`
       }
-      const knownSvc = Object.hasOwn(KNOWN_MBT_SERVICES, svcName) ? KNOWN_MBT_SERVICES[svcName] : null
+      const knownSvc = Object.hasOwn(UI_KNOWN_MBT_SERVICES, svcName) ? UI_KNOWN_MBT_SERVICES[svcName] : null
       const knownSvcMbtName = knownSvc ? knownSvc.type.replace(/^@[^.]+\./, "") : null
       if (emittedTypes.has(svcName) || (knownSvc && (knownSvc.pkg !== pkgName || emittedTypes.has(knownSvcMbtName)))) continue
       localServices.set(svcName, {
@@ -823,7 +854,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
       emittedTypes.has(clean) ||
       localServices.has(clean) ||
       localReferences.has(clean) ||
-      Object.hasOwn(KNOWN_MBT_SERVICES, clean) ||
+      Object.hasOwn(UI_KNOWN_MBT_SERVICES, clean) ||
       (ctx?.allowExistingOpaque && opaqueTypes.has(clean))
     ) {
       return { mbt: clean, isOpaqueFallback: false }
@@ -838,8 +869,8 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
   }
 
   const refService = (svcName) => {
-    if (Object.hasOwn(KNOWN_MBT_SERVICES, svcName)) {
-      const info = KNOWN_MBT_SERVICES[svcName]
+    if (Object.hasOwn(UI_KNOWN_MBT_SERVICES, svcName)) {
+      const info = UI_KNOWN_MBT_SERVICES[svcName]
       if (info.pkg === pkgName) {
         return {
           type: info.type.replace(/^@[^.]+\./, ""),
@@ -2223,7 +2254,49 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
       const rM = mapGenericArg(args[3] ?? "never", "env")
       if (oM && iM && eM && rM) return { mbt: `${schedPfx}Schedule[${oM}, ${iM}, ${eM}, ${rM}]` }
     }
-    const mState = /^(?:[\w.]+\.)?(Ref|Queue|PubSub|Subscription|SubscriptionRef|SynchronizedRef|TxRef|Deferred|Pool|FiberSet|Cache|FiberMap)<([\s\S]+)>$/.exec(s)
+    const uiPfx = pkgName === "Ui" ? "" : "@Ui."
+    const mUiRef = /^(?:(?:Renderer|Html|OpenTui)\.|import\("@effect\/ui\/Renderer"\)\.)?Ref<([\s\S]+)>$/.exec(s)
+    if (mUiRef) {
+      const elemM = mapGenericArg(splitTop(mUiRef[1], ",")[0] ?? "unknown", "val")
+      if (elemM) return { mbt: `${uiPfx}ElemRef[${elemM}]` }
+    }
+    const mUiSub = /^(?:(?:Subscription|HtmlSubscription|OpenTuiSubscription)\.|import\("@effect\/ui\/Subscription"\)\.)?Subscription<([\s\S]+)>$/.exec(s)
+    if (mUiSub) {
+      const args = splitTop(mUiSub[1], ",")
+      const msgM = mapGenericArg(args[0] ?? "unknown", "val")
+      const rRaw = normalizeTsType(args[1] ?? "never")
+      let rM = null
+      if (!rRaw || rRaw === "never") {
+        rM = `${effPfx}NoEnv`
+      } else {
+        const cleanR = rRaw.replace(/.*\./, "").replace(/<[\s\S]*>$/, "").trim()
+        const singleSvc =
+          !rRaw.includes("|") && cleanR
+            ? (refService(cleanR) ?? localServices.get(localServicesByRaw.get(cleanR) ?? cleanR) ?? crossRef(cleanR))
+            : null
+        rM = singleSvc ? `${effPfx}Provided[${singleSvc.type}]` : mapGenericArg(rRaw, "env")
+      }
+      if (msgM && rM) return { mbt: `${uiPfx}SubItem[${msgM}, ${rM}]` }
+    }
+    const mUiCmd = /^(?:Command\.|import\("@effect\/ui\/Command"\)\.)?Command<([\s\S]+)>$/.exec(s)
+    if (mUiCmd) {
+      const args = splitTop(mUiCmd[1], ",")
+      const msgM = mapGenericArg(args[0] ?? "unknown", "val")
+      const rRaw = normalizeTsType(args[1] ?? "never")
+      let rM = null
+      if (!rRaw || rRaw === "never") {
+        rM = `${effPfx}NoEnv`
+      } else {
+        const cleanR = rRaw.replace(/.*\./, "").replace(/<[\s\S]*>$/, "").trim()
+        const singleSvc =
+          !rRaw.includes("|") && cleanR
+            ? (refService(cleanR) ?? localServices.get(localServicesByRaw.get(cleanR) ?? cleanR) ?? crossRef(cleanR))
+            : null
+        rM = singleSvc ? `${effPfx}Provided[${singleSvc.type}]` : mapGenericArg(rRaw, "env")
+      }
+      if (msgM && rM) return { mbt: `${uiPfx}IssuedCmd[${msgM}, ${rM}]` }
+    }
+    const mState = /^(?:[\w.]+\.)?(Queue|PubSub|SubscriptionRef|SynchronizedRef|TxRef|Deferred|Pool|FiberSet|Cache|FiberMap)<([\s\S]+)>$/.exec(s)
     if (mState && (pkgName === "State" || canDependOn(pkgName, "State"))) {
       const cname = mState[1]
       const arity = STATE_GENERIC_CONTAINERS[cname]
@@ -2324,7 +2397,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         }
       }
     }
-    if (named && Object.hasOwn(KNOWN_MBT_SERVICES, named)) {
+    if (named && Object.hasOwn(UI_KNOWN_MBT_SERVICES, named)) {
       const ref = refService(named)
       if (ref) return { mbt: ref.type, serviceInfo: ref }
     }
@@ -2749,7 +2822,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
             !handOverlay.genericTypes?.has(clean) &&
             (emittedTypes.has(clean) ||
               localServices.has(clean) ||
-              (Object.hasOwn(KNOWN_MBT_SERVICES, clean) && Boolean(refService(clean))) ||
+              (Object.hasOwn(UI_KNOWN_MBT_SERVICES, clean) && Boolean(refService(clean))) ||
               Object.hasOwn(CURATED_ENUM_ALIASES, clean) ||
               (Object.hasOwn(ERROR_DECODER_REGISTRY, clean) &&
                 (ERROR_DECODER_REGISTRY[clean].pkg === pkgName || canDependOn(pkgName, ERROR_DECODER_REGISTRY[clean].pkg))))
@@ -2862,7 +2935,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         p.name === "self" &&
         !p.optional &&
         (p.typeStr?.trim() === "Duration" || p.typeStr?.trim() === "Duration.Duration" || (p.isDuration && !p.isDurationInput))
-      const forceInt32 = INT32_PARAM_TABLE.has(`${modShort}.${expName}.${p.name}`)
+      const forceInt32 = UI_INT32_PARAM_TABLE.has(`${modShort}.${expName}.${p.name}`)
       const paramCtx = {
         ...ctx,
         allowDurationInput: isSelfDuration ? false : ctx.allowDurationInput,
@@ -3012,7 +3085,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           if (!isReqBag && f.typeStr.includes("=>") && !f.isCallback) continue
           dryCtx.sawDryOpaque = false
           dryCtx.flags.hasUnusableFallbackER = false
-          dryCtx.forceInt32 = INT32_PARAM_TABLE.has(`${modShort}.${expName}.${f.name}`)
+          dryCtx.forceInt32 = UI_INT32_PARAM_TABLE.has(`${modShort}.${expName}.${f.name}`)
           const parsedF = parseNullishUnion(f.typeStr, f.nullable)
           const fm = f.isCallback
             ? mapCallbackOptionField(f, dryCtx)
@@ -3046,7 +3119,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
             forceInt32: false,
           }
           for (const mf of mappedFields) {
-            commitCtx.forceInt32 = INT32_PARAM_TABLE.has(`${modShort}.${expName}.${mf.rawKey}`)
+            commitCtx.forceInt32 = UI_INT32_PARAM_TABLE.has(`${modShort}.${expName}.${mf.rawKey}`)
             mf.fm = mf.fMeta.isCallback
               ? mapCallbackOptionField(mf.fMeta, commitCtx)
               : mapCoreType(mf.parsedF.inner, "in", `${modShort}${pascal(mf.rawKey)}`, commitCtx, {
@@ -3796,7 +3869,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         if (RESERVED_TYPE_NAMES.has(refName) && !(refName === pascal(pkgName) && emittedTypes.has(refName))) {
           refName = refName === pascal(pkgName) ? `${pascal(pkgName)}Ref` : `${pascal(pkgName)}${refName}`
         }
-        if (emittedTypes.has(refName) || Object.hasOwn(KNOWN_MBT_SERVICES, refName)) continue
+        if (emittedTypes.has(refName) || Object.hasOwn(UI_KNOWN_MBT_SERVICES, refName)) continue
         const key = exp.serviceKey || `${modSpec}/${exp.name}`
         emittedTypes.add(refName)
         valueServiceTypes.add(refName)
@@ -3938,12 +4011,12 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
 
       if (exp.kind === "service") {
         const rawSvcName = pascal(exp.name === "Service" ? modShort : exp.name)
-        const isOwnKnownSvc = Object.hasOwn(KNOWN_MBT_SERVICES, rawSvcName) && KNOWN_MBT_SERVICES[rawSvcName].pkg === pkgName
+        const isOwnKnownSvc = Object.hasOwn(UI_KNOWN_MBT_SERVICES, rawSvcName) && UI_KNOWN_MBT_SERVICES[rawSvcName].pkg === pkgName
         let svcName = rawSvcName
         if (!isOwnKnownSvc && RESERVED_TYPE_NAMES.has(svcName) && !(svcName === pascal(pkgName) && emittedTypes.has(svcName))) {
           svcName = svcName === pascal(pkgName) ? `${pascal(pkgName)}Service` : `${pascal(pkgName)}${svcName}`
         }
-        const knownSvc = Object.hasOwn(KNOWN_MBT_SERVICES, svcName) ? KNOWN_MBT_SERVICES[svcName] : null
+        const knownSvc = Object.hasOwn(UI_KNOWN_MBT_SERVICES, svcName) ? UI_KNOWN_MBT_SERVICES[svcName] : null
         const knownSvcMbtName = knownSvc ? knownSvc.type.replace(/^@[^.]+\./, "") : null
         if (emittedTypes.has(svcName) || (knownSvc && (knownSvc.pkg !== pkgName || emittedTypes.has(knownSvcMbtName)))) continue
         const key = exp.serviceKey || `${modSpec}/${exp.name}`

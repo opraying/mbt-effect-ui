@@ -1,4 +1,4 @@
-/// - **Overlay**: builder-values — Route pattern builders, in-memory Router helpers, document Head, and MessageLog helpers over @effect/ui.
+/// - **Overlay**: builder-values — Route pattern builders, TypedRoutes ADT router, FormValidator/FieldView validation, in-memory Router helpers, and document Head helpers over @effect/ui.
 
 ///|
 /// A typed route pattern created with `UiRoute::make`.
@@ -16,19 +16,125 @@ pub type UiRoutes
 pub type MatchedRoute
 
 ///|
-/// Create a route pattern (`Route.make`), optionally accepting string param names.
+/// A bi-directional ADT router mapping typed routes `R` over `UiRoutes`.
+pub struct TypedRoutes[R] {
+  priv raw : UiRoutes
+  priv decode : (MatchedRoute) -> R?
+  priv encode : (R) -> MatchedRoute
+}
+
+///|
+/// A validation rule attached to a form field (`@effect/ui/Validation.Rule`).
+#external
+pub type FormRule
+
+///|
+/// Definition of a string form field accepted by `FormValidator::make_strings`.
+#external
+pub type FormFieldDef
+
+///|
+/// A compiled form validator produced by `FormValidator::make_strings`.
+#external
+pub type FormValidator
+
+///|
+/// Immutable form state tracked inside component `Model` (`Validator.State`).
+#external
+pub type FormState
+
+///|
+/// Derived UI validation state for a form field, suitable for MoonBit pattern matching.
+#derive(Eq, Debug)
+pub(all) enum FieldView[A] {
+  NotValidated(A)
+  Validating(A)
+  Valid(A)
+  Invalid(A, Array[String])
+}
+
+///|
+pub impl[A : Show] Show for FieldView[A] with fn output(self, logger) {
+  match self {
+    NotValidated(v) => {
+      logger.write_string("NotValidated(")
+      Show::output(v, logger)
+      logger.write_string(")")
+    }
+    Validating(v) => {
+      logger.write_string("Validating(")
+      Show::output(v, logger)
+      logger.write_string(")")
+    }
+    Valid(v) => {
+      logger.write_string("Valid(")
+      Show::output(v, logger)
+      logger.write_string(")")
+    }
+    Invalid(v, errs) => {
+      logger.write_string("Invalid(")
+      Show::output(v, logger)
+      logger.write_string(", [")
+      for i, err in errs {
+        if i > 0 {
+          logger.write_string(", ")
+        }
+        Show::output(err, logger)
+      }
+      logger.write_string("])")
+    }
+  }
+}
+
+///|
+/// Controls when a validated field begins displaying its validation result.
+#derive(Eq, Debug)
+pub(all) enum ValidationMode {
+  OnSubmit
+  OnBlur
+  OnChange
+}
+
+///|
+pub impl Show for ValidationMode with fn output(self, logger) {
+  logger.write_string(self.to_js_str())
+}
+
+///|
+fn ValidationMode::to_js_str(self : ValidationMode) -> String {
+  match self {
+    OnSubmit => "onSubmit"
+    OnBlur => "onBlur"
+    OnChange => "onChange"
+  }
+}
+
+///|
+/// Create a route pattern (`Route.make`), optionally accepting string param names and/or Schema overrides.
 ///
 /// - **Extension**: Route builder wrapper over `@effect/ui/Route.make`.
 pub fn UiRoute::make(
   path : String,
   param_names~ : ArrayView[String] = [],
+  param_schemas~ : ArrayView[(String, AnySchema[String])] = [],
 ) -> UiRoute {
-  if param_names.is_empty() {
+  if param_names.is_empty() && param_schemas.is_empty() {
     ffi_route_make_plain(path).cast()
   } else {
-    let names = FixedArray::makei(param_names.length(), fn(i) { param_names[i] })
-    let opts = ffi_route_params_opts(names, @ffi.js(@Schema.string()))
-    ffi_route_make_opts(path, opts).cast()
+    let all_names : Array[String] = []
+    let all_schemas : Array[@ffi.Js] = []
+    let str_s = @ffi.js(@Schema.string())
+    for n in param_names {
+      all_names.push(n)
+      all_schemas.push(str_s)
+    }
+    for pair in param_schemas {
+      all_names.push(pair.0)
+      all_schemas.push(@ffi.js(pair.1))
+    }
+    let keys = FixedArray::makei(all_names.length(), fn(i) { all_names[i] })
+    let vals = FixedArray::makei(all_schemas.length(), fn(i) { all_schemas[i] })
+    ffi_route_make_opts(path, ffi_route_params_map_opts(keys, vals)).cast()
   }
 }
 
@@ -41,14 +147,39 @@ extern "js" fn ffi_route_make_plain(path : String) -> @ffi.Js = "make"
 extern "js" fn ffi_route_make_opts(path : String, opts : @ffi.Js) -> @ffi.Js = "make"
 
 ///|
-extern "js" fn ffi_route_params_opts(
-  param_names : FixedArray[String],
-  str_schema : @ffi.Js,
+extern "js" fn ffi_route_params_map_opts(
+  keys : FixedArray[String],
+  schemas : FixedArray[@ffi.Js],
 ) -> @ffi.Js =
-  #| (paramNames, strSchema) => {
+  #| (keys, schemas) => {
   #|   const params = {};
-  #|   for (const name of paramNames) params[name] = strSchema;
+  #|   for (let i = 0; i < keys.length; i++) params[keys[i]] = schemas[i];
   #|   return { params };
+  #| }
+
+///|
+/// Construct a `MatchedRoute` value from variant `_tag` and key-value route params.
+///
+/// - **Extension**: Manual constructor for encoding MoonBit route ADTs into `MatchedRoute`.
+pub fn MatchedRoute::make(
+  tag : String,
+  params~ : ArrayView[(String, String)] = [],
+) -> MatchedRoute {
+  let keys = FixedArray::makei(params.length(), fn(i) { params[i].0 })
+  let vals = FixedArray::makei(params.length(), fn(i) { params[i].1 })
+  ffi_matched_make(tag, keys, vals).cast()
+}
+
+///|
+extern "js" fn ffi_matched_make(
+  tag : String,
+  keys : FixedArray[String],
+  vals : FixedArray[String],
+) -> @ffi.Js =
+  #| (tag, keys, vals) => {
+  #|   const params = {};
+  #|   for (let i = 0; i < keys.length; i++) params[keys[i]] = vals[i];
+  #|   return { _tag: tag, params };
   #| }
 
 ///|
@@ -138,6 +269,77 @@ extern "js" fn ffi_matched_param(r : @ffi.Js, name : String) -> @ffi.Js =
   #| (r, name) => r && r.params && r.params[name] !== undefined ? String(r.params[name]) : undefined
 
 ///|
+/// Build a bi-directional `TypedRoutes[R]` router backed by MoonBit decode/encode codecs.
+///
+/// - **Extension**: Idiomatic ADT router constructor over `UiRoutes::union`.
+pub fn[R] TypedRoutes::make(
+  routes : ArrayView[(String, UiRoute)],
+  decode~ : (MatchedRoute) -> R?,
+  encode~ : (R) -> MatchedRoute,
+) -> TypedRoutes[R] {
+  { raw: UiRoutes::union(routes), decode, encode, }
+}
+
+///|
+/// Parse an href string directly into a typed route `R?`.
+///
+/// - **Extension**: ADT route parser on `TypedRoutes`.
+pub fn[R] TypedRoutes::parse(self : TypedRoutes[R], href : String) -> R? {
+  match self.raw.parse(href) {
+    Some(m) => (self.decode)(m)
+    None => None
+  }
+}
+
+///|
+/// Encode a typed route `R` back into its canonical URL string.
+///
+/// - **Extension**: Canonical ADT route printer on `TypedRoutes`.
+pub fn[R] TypedRoutes::print(self : TypedRoutes[R], route : R) -> String {
+  self.raw.print((self.encode)(route))
+}
+
+///|
+/// Provide an in-memory `Router` Layer initialized to the canonical URL of `initial`.
+///
+/// - **Extension**: Typed initial-route memory Layer helper on `TypedRoutes`.
+pub fn[R, E, RIn] TypedRoutes::memory_layer(
+  self : TypedRoutes[R],
+  initial : R,
+) -> @Effect.Layer[RouterProvided, E, RIn] {
+  router_memory_layer(self.raw, initial_url=self.print(initial))
+}
+
+///|
+/// Read and decode the current URL route `R?` from `Router`.
+///
+/// - **Extension**: Typed current-route Effect reader on `TypedRoutes`.
+pub fn[R, E, Env : HasRouter] TypedRoutes::current(
+  self : TypedRoutes[R],
+) -> @Effect.Effect[R?, E, Env] {
+  router_current(self.raw).map(self.decode)
+}
+
+///|
+/// Issue a typed `Push` navigation command for route `R`.
+///
+/// - **Extension**: Typed Push Command helper on `TypedRoutes`.
+pub fn[R] TypedRoutes::push(
+  self : TypedRoutes[R],
+  route : R,
+) -> IssuedCmd[String, @Effect.Provided[Push]] {
+  router_push_route((self.encode)(route))
+}
+
+///|
+/// Unwrap the underlying untyped `UiRoutes`.
+///
+/// - **Extension**: Zero-cost bridge to `UiRoutes`.
+pub fn[R] TypedRoutes::raw(self : TypedRoutes[R]) -> UiRoutes {
+  self.raw
+}
+
+///|
 /// Provide an in-memory Router Layer backed by `routes` starting at `initial_url`.
 ///
 /// - **Extension**: In-memory Router Layer builder over `@effect/ui/Router.memory`.
@@ -219,3 +421,318 @@ pub fn head_get_title(head : Head) -> String? {
 ///|
 extern "js" fn ffi_head_get_title(h : @ffi.Js) -> @ffi.Js =
   #| (h) => h && typeof h.title === "string" ? h.title : undefined
+
+///|
+/// Minimum-length validation rule (`Validation.Rule.minLength`).
+///
+/// - **Extension**: Typed string length rule over `@effect/ui/Validation.Rule.minLength`.
+pub fn FormRule::min_length(min : Int32, message? : String) -> FormRule {
+  ffi_rule_min_length(
+    min.to_double(),
+    match message {
+      Some(m) => @ffi.js(m)
+      None => @ffi.ffi_undefined()
+    },
+  ).cast()
+}
+
+///|
+/// Maximum-length validation rule (`Validation.Rule.maxLength`).
+///
+/// - **Extension**: Typed string length rule over `@effect/ui/Validation.Rule.maxLength`.
+pub fn FormRule::max_length(max : Int32, message? : String) -> FormRule {
+  ffi_rule_max_length(
+    max.to_double(),
+    match message {
+      Some(m) => @ffi.js(m)
+      None => @ffi.ffi_undefined()
+    },
+  ).cast()
+}
+
+///|
+/// Email format validation rule (`Validation.Rule.email`).
+///
+/// - **Extension**: Email validation rule over `@effect/ui/Validation.Rule.email`.
+pub fn FormRule::email(message? : String) -> FormRule {
+  ffi_rule_email(
+    match message {
+      Some(m) => @ffi.js(m)
+      None => @ffi.ffi_undefined()
+    },
+  ).cast()
+}
+
+///|
+/// Custom predicate validation rule returning `message` when `pred(value)` returns `false`.
+///
+/// - **Extension**: Predicate rule constructor matching `@effect/ui/Validation.Rule`.
+pub fn FormRule::custom(pred : (String) -> Bool, message : String) -> FormRule {
+  ffi_rule_custom(pred, message).cast()
+}
+
+///|
+/// Schema-backed validation rule checking whether a string decodes cleanly via `AnySchema`.
+///
+/// - **Extension**: Effect Schema rule wrapper over `@effect/ui/Validation.Rule.fromSchema`.
+pub fn FormRule::from_schema(
+  schema : AnySchema[String],
+  message : String,
+) -> FormRule {
+  ffi_rule_from_schema(ffi_schema_decode_option(@ffi.js(schema)), message).cast()
+}
+
+///|
+/// Define a named string field specification with initial value, optional `required` error, and rules.
+///
+/// - **Extension**: Field config constructor for `FormValidator::make_strings`.
+pub fn form_field(
+  name : String,
+  initial~ : String = "",
+  required? : String,
+  rules~ : ArrayView[FormRule] = [],
+) -> FormFieldDef {
+  let rs = FixedArray::makei(rules.length(), fn(i) { @ffi.js(rules[i]) })
+  ffi_form_field_def(
+    name,
+    initial,
+    match required {
+      Some(m) => @ffi.js(m)
+      None => @ffi.ffi_undefined()
+    },
+    rs,
+  ).cast()
+}
+
+///|
+/// Construct a `FormValidator` over string form fields using `@effect/ui/Validation.make`.
+///
+/// - **Extension**: Typed form validation builder over `@effect/ui/Validation`.
+pub fn FormValidator::make_strings(
+  fields : ArrayView[FormFieldDef],
+  mode~ : ValidationMode = OnChange,
+  all_errors~ : Bool = false,
+) -> FormValidator {
+  let arr = FixedArray::makei(fields.length(), fn(i) { @ffi.js(fields[i]) })
+  ffi_make_form_validator(
+    fn(spec : @ffi.Js, opts : @ffi.Js) -> @ffi.Js {
+      ffi_validation_make_raw(spec, opts)
+    },
+    arr,
+    mode.to_js_str(),
+    if all_errors {
+      "all"
+    } else {
+      "first"
+    },
+  ).cast()
+}
+
+///|
+/// Extract the Effect Schema for serializing `FormState` in URLs, SSR, or component Models.
+///
+/// - **Extension**: Schema accessor for `Validation.State`.
+pub fn FormValidator::state_schema(
+  self : FormValidator,
+) -> AnySchema[FormState] {
+  ffi_val_state_schema(@ffi.js(self)).cast()
+}
+
+///|
+/// Create the initial `FormState` from all field initial values.
+///
+/// - **Extension**: Initializer wrapper over `Validation.init`.
+pub fn FormValidator::init(self : FormValidator) -> FormState {
+  ffi_val_init(@ffi.js(self)).cast()
+}
+
+///|
+/// Record a user input change for `field` and return the updated `FormState`.
+///
+/// - **Extension**: Change transition wrapper over `Validation.change`.
+pub fn FormValidator::change(
+  self : FormValidator,
+  state : FormState,
+  field : String,
+  value : String,
+) -> FormState {
+  ffi_val_change(@ffi.js(self), @ffi.js(state), field, value).cast()
+}
+
+///|
+/// Record a blur event for `field` and return the updated `FormState`.
+///
+/// - **Extension**: Blur transition wrapper over `Validation.blur`.
+pub fn FormValidator::blur(
+  self : FormValidator,
+  state : FormState,
+  field : String,
+) -> FormState {
+  ffi_val_blur(@ffi.js(self), @ffi.js(state), field).cast()
+}
+
+///|
+/// Mark the form submitted, returning `(next_state, is_valid)` so all fields reveal errors when invalid.
+///
+/// - **Extension**: Submit transition wrapper returning `(FormState, Bool)` validity flag.
+pub fn FormValidator::submit(
+  self : FormValidator,
+  state : FormState,
+) -> (FormState, Bool) {
+  let next : FormState = ffi_val_submit(@ffi.js(self), @ffi.js(state)).cast()
+  (next, self.is_valid(next))
+}
+
+///|
+/// Return `true` when all fields currently satisfy validation (`!validate(state).invalid`).
+///
+/// - **Extension**: Aggregate form validity helper over `Validation.validate`.
+pub fn FormValidator::is_valid(self : FormValidator, state : FormState) -> Bool {
+  !ffi_val_is_invalid(@ffi.js(self), @ffi.js(state))
+}
+
+///|
+/// Derive the `FieldView[String]` algebraic state for `field` at `state`.
+///
+/// - **Extension**: ADT field projection over `Validation.validate(state).fields[field]`.
+pub fn FormValidator::field_view(
+  self : FormValidator,
+  state : FormState,
+  field : String,
+) -> FieldView[String] {
+  let raw_f = ffi_val_field(@ffi.js(self), @ffi.js(state), field)
+  let tag = ffi_val_field_tag(raw_f)
+  let val = ffi_val_field_value(raw_f)
+  match tag {
+    "Valid" => Valid(val)
+    "Validating" => Validating(val)
+    "Invalid" => {
+      let n = @ffi.ffi_to_int32(ffi_val_field_err_len(raw_f))
+      let errs = Array::makei(n, fn(i) { ffi_val_field_err_at(raw_f, i) })
+      Invalid(val, errs)
+    }
+    _ => NotValidated(val)
+  }
+}
+
+///|
+#module("effect/Schema")
+extern "js" fn ffi_schema_decode_option(schema : @ffi.Js) -> @ffi.Js = "decodeOption"
+
+///|
+#module("@effect/ui/Validation")
+extern "js" fn ffi_validation_make_raw(
+  spec : @ffi.Js,
+  opts : @ffi.Js,
+) -> @ffi.Js = "make"
+
+///|
+extern "js" fn ffi_rule_min_length(min : Double, msg : @ffi.Js) -> @ffi.Js =
+  #| (min, msg) => [(value) => value.length >= min, msg === undefined ? ("Must be at least " + min + " characters") : msg]
+
+///|
+extern "js" fn ffi_rule_max_length(max : Double, msg : @ffi.Js) -> @ffi.Js =
+  #| (max, msg) => [(value) => value.length <= max, msg === undefined ? ("Must be at most " + max + " characters") : msg]
+
+///|
+extern "js" fn ffi_rule_email(msg : @ffi.Js) -> @ffi.Js =
+  #| (msg) => [(value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), msg === undefined ? "Invalid email address" : msg]
+
+///|
+extern "js" fn ffi_rule_custom(
+  pred : (String) -> Bool,
+  msg : String,
+) -> @ffi.Js =
+  #| (pred, msg) => [pred, msg]
+
+///|
+extern "js" fn ffi_rule_from_schema(
+  decode_opt : @ffi.Js,
+  msg : String,
+) -> @ffi.Js =
+  #| (decodeOpt, msg) => [(value) => decodeOpt(value)._tag === "Some", msg]
+
+///|
+extern "js" fn ffi_form_field_def(
+  name : String,
+  initial : String,
+  required : @ffi.Js,
+  rules : FixedArray[@ffi.Js],
+) -> @ffi.Js =
+  #| (name, initial, required, rules) => ({ name, initial, required, rules })
+
+///|
+extern "js" fn ffi_make_form_validator(
+  make_fn : (@ffi.Js, @ffi.Js) -> @ffi.Js,
+  defs : FixedArray[@ffi.Js],
+  mode : String,
+  errors : String,
+) -> @ffi.Js =
+  #| (makeFn, defs, mode, errors) => {
+  #|   const spec = {};
+  #|   const initials = {};
+  #|   for (const d of defs) {
+  #|     const f = { rules: Array.from(d.rules) };
+  #|     if (d.required !== undefined) f.required = d.required;
+  #|     spec[d.name] = f;
+  #|     initials[d.name] = d.initial;
+  #|   }
+  #|   return { validator: makeFn(spec, { mode, errors }), initials };
+  #| }
+
+///|
+extern "js" fn ffi_val_state_schema(v : @ffi.Js) -> @ffi.Js =
+  #| (v) => v.validator.State
+
+///|
+extern "js" fn ffi_val_init(v : @ffi.Js) -> @ffi.Js =
+  #| (v) => v.validator.init(v.initials)
+
+///|
+extern "js" fn ffi_val_change(
+  v : @ffi.Js,
+  state : @ffi.Js,
+  field : String,
+  val : String,
+) -> @ffi.Js =
+  #| (v, s, f, val) => v.validator.change(s, f, val)
+
+///|
+extern "js" fn ffi_val_blur(
+  v : @ffi.Js,
+  state : @ffi.Js,
+  field : String,
+) -> @ffi.Js =
+  #| (v, s, f) => v.validator.blur(s, f)
+
+///|
+extern "js" fn ffi_val_submit(v : @ffi.Js, state : @ffi.Js) -> @ffi.Js =
+  #| (v, s) => v.validator.submit(s)
+
+///|
+extern "js" fn ffi_val_is_invalid(v : @ffi.Js, state : @ffi.Js) -> Bool =
+  #| (v, s) => Boolean(v.validator.validate(s).invalid)
+
+///|
+extern "js" fn ffi_val_field(
+  v : @ffi.Js,
+  state : @ffi.Js,
+  field : String,
+) -> @ffi.Js =
+  #| (v, s, f) => v.validator.validate(s).fields[f]
+
+///|
+extern "js" fn ffi_val_field_tag(f : @ffi.Js) -> String =
+  #| (f) => f && f._tag ? String(f._tag) : "NotValidated"
+
+///|
+extern "js" fn ffi_val_field_value(f : @ffi.Js) -> String =
+  #| (f) => f && typeof f.value === "string" ? f.value : ""
+
+///|
+extern "js" fn ffi_val_field_err_len(f : @ffi.Js) -> @ffi.Js =
+  #| (f) => f && Array.isArray(f.errors) ? f.errors.length : 0
+
+///|
+extern "js" fn ffi_val_field_err_at(f : @ffi.Js, i : Int32) -> String =
+  #| (f, i) => String(f.errors[i] ?? "")

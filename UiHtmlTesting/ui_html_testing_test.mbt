@@ -105,3 +105,88 @@ async test "HappyDomWindow renders SSR HTML and hydrates live container, plus Ss
   })
   @Async.wait(set_mq.provide_layer(mq_layer))
 }
+
+///|
+#derive(Eq, ToJson, @json.FromJson)
+enum SsrAdtModel {
+  Empty
+  Counted(Int32)
+}
+
+///|
+enum SsrAdtMsg {
+  AdtBump
+}
+
+///|
+async test "ssr_verify_typed adopts MoonBit ADT model and mount_by_id returns UiHtmlMountError" {
+  let adt_comp : @Ui.UiComp[Unit, SsrAdtModel, SsrAdtMsg, @Effect.NoEnv] = @UiHtml.html_component(
+    "SsrAdtComp",
+    init=fn(ctx) { ctx.set(Counted(12)) },
+    update=fn(ctx, msg) {
+      match msg {
+        AdtBump =>
+          match ctx.model() {
+            Empty => ctx.set(Counted(1))
+            Counted(n) => ctx.set(Counted(n + 1))
+          }
+      }
+    },
+    view=fn(h, model) {
+      let txt = match model {
+        Empty => "empty"
+        Counted(n) => "adt:" + n.to_string()
+      }
+      @UiHtml.html_button(h).on("click", AdtBump).text_child(txt)
+    },
+    model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
+  )
+  let ssr_prog : @Effect.Effect[Array[String], Error, SsrEnv] = @Effect.gen(g => {
+    let ssr_out = @UiHtmlTesting.ssr_verify_typed(adt_comp, ())
+      .map_error(fn(e) { (e : Error) })
+      .bind(g)
+    ssr_out.adopted()
+  })
+  let with_scope : @Effect.Effect[
+    Array[String],
+    Error,
+    @Effect.Provided[@UiTesting.TestHost],
+  ] = ssr_prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let th_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let clock_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = @Testing.test_clock_layer()
+  let combined_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = th_layer.provide_merge(clock_layer, fn(r, _clock) { r })
+  let adopted = @Async.wait(
+    with_scope.provide_layer_some(combined_layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_true(adopted.length() > 0)
+
+  let miss_prog : @Effect.Effect[Error, Error, @Effect.ScopeOnly] = @Effect.gen(g => {
+      let win = @UiHtmlTesting.open_happy_dom().bind(g)
+      let doc = win.document()
+      @Effect.succeed(())
+      .provide_layer(@UiHtml.mount_by_id(doc, "nonexistent-id", adt_comp, ()))
+      .flip()
+      .map_error(fn(_) {
+        (Failure("unexpected success mounting missing id") : Error)
+      })
+      .relax()
+      .bind(g)
+    },
+  )
+  let err_res = @Async.wait(miss_prog.scoped())
+  match err_res {
+    @UiHtml.ElementNotFound(element_id~) =>
+      assert_eq(element_id, "nonexistent-id")
+    other => fail("unexpected error: " + other.to_string())
+  }
+}

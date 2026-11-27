@@ -10,6 +10,8 @@ import {
 import {
   "moonbitlang/async",
   "opraying/effect/Async",
+  "opraying/effect/Atom",
+  "opraying/effect/State",
 } for "test"
 
 supported_targets = "js"

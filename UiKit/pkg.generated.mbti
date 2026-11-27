@@ -27,8 +27,6 @@ pub fn button(ButtonH, on_press? : @Schema.Unknown) -> ButtonElement
 
 pub fn calendar(HelperBase, options? : CalendarOptionsHandle) -> Child
 
-pub fn checkbox(HelperBase, options? : CheckboxOptionsHandle) -> Child
-
 pub fn checkbox_group(HelperBase, options? : CheckboxGroupOptionsHandle) -> Child
 
 pub fn collapsible(HelperBase, options? : CollapsibleOptionsHandle) -> Child
@@ -44,8 +42,6 @@ pub fn context_menu(Helper, options? : ContextMenuOptionsHandle) -> Child
 pub fn date_field(HelperBase, options? : DateFieldOptionsHandle) -> Child
 
 pub fn date_picker(HelperBase, options? : DatePickerOptionsHandle) -> Child
-
-pub fn dialog(HelperBase, options? : DialogOptionsHandle) -> Child
 
 pub fn dialog_trigger(DialogH, options? : DialogOptions) -> DialogTriggerElement
 
@@ -68,6 +64,14 @@ pub fn form(HelperBase, options? : FormOptionsHandle) -> Child
 pub fn input(InputH, options? : InputOptions) -> InputElement
 
 pub fn[Props, Msg, R] kit_button_view(@Ui.ViewCtx[Props], String, on_press? : Msg, disabled? : Bool) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_checkbox(@Ui.ViewCtx[Props], checked~ : Bool, on_toggle~ : (Bool) -> Msg, indeterminate? : Bool, disabled? : Bool, read_only? : Bool, required? : Bool, name? : String, key? : String, view~ : (CheckboxParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_dialog(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, modal? : Bool, top_layer? : Bool, key? : String, view~ : (DialogParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_switch(@Ui.ViewCtx[Props], checked~ : Bool, on_toggle~ : (Bool) -> Msg, disabled? : Bool, read_only? : Bool, required? : Bool, name? : String, view~ : (SwitchParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_tabs(@Ui.ViewCtx[Props], value~ : String?, tabs~ : ArrayView[(String, Bool)], on_select~ : (String) -> Msg, orientation? : String, key? : String, view~ : (TabsParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn list_navigation_arrow_keys(String, rtl? : Bool) -> ArrowKeys
 
@@ -135,10 +139,6 @@ pub fn slider(HelperBase, options? : SliderOptionsHandle) -> Child
 
 pub fn sortable_list(HelperBase, options? : SortableListOptionsHandle) -> Child
 
-pub fn switch_(Helper, options? : SwitchOptionsHandle) -> @Schema.Unknown
-
-pub fn tabs(HelperBase, options? : TabsOptionsHandle) -> Child
-
 pub fn tabs_make_tabs(value~ : @Schema.Schema[String, String]) -> Headless
 
 pub fn toast_provider(HelperBase, options? : ToastOptionsHandle) -> Child
@@ -169,7 +169,7 @@ pub fn typeahead_reset(typed~ : String, typed_from~ : Double, matched~ : Double)
 
 pub fn typeahead_step(typed~ : String, typed_from~ : Double, matched~ : Double, String, ArrayView[Item], from? : Double) -> Step
 
-pub fn[T] typeahead_wait_reset(() -> T, delay? : Double) -> Issued
+pub fn[T] typeahead_wait_reset(() -> T, delay? : Int32) -> Issued
 
 pub fn virtual_keyboard_initial_state(layout_width~ : Double, layout_height~ : Double) -> UiKitState
 
@@ -219,7 +219,12 @@ pub type CalendarOptionsHandle
 pub type CheckboxGroupOptionsHandle
 
 #external
-pub type CheckboxOptionsHandle
+pub type CheckboxParts
+pub fn CheckboxParts::checked(Self) -> Bool
+pub fn CheckboxParts::disabled(Self) -> Bool
+pub fn CheckboxParts::indeterminate(Self) -> Bool
+pub fn[Msg, R] CheckboxParts::indicator(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] CheckboxParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 #external
 pub type Child
@@ -250,7 +255,16 @@ pub type DialogOptions
 pub fn DialogOptions::from_json(@json.Json) -> Self
 
 #external
-pub type DialogOptionsHandle
+pub type DialogParts
+pub fn[Msg, R] DialogParts::backdrop(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] DialogParts::close(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] DialogParts::description(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn DialogParts::mounted(Self) -> Bool
+pub fn DialogParts::open(Self) -> Bool
+pub fn[Msg, R] DialogParts::popup(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] DialogParts::portal(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] DialogParts::title(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] DialogParts::trigger(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 #external
 pub type DialogTriggerElement
@@ -467,10 +481,19 @@ pub type SortableListOptionsHandle
 pub type Step
 
 #external
-pub type SwitchOptionsHandle
+pub type SwitchParts
+pub fn SwitchParts::checked(Self) -> Bool
+pub fn SwitchParts::disabled(Self) -> Bool
+pub fn[Msg, R] SwitchParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SwitchParts::thumb(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 #external
-pub type TabsOptionsHandle
+pub type TabsParts
+pub fn[Msg, R] TabsParts::list(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] TabsParts::panel(Self, @Ui.ViewBuilder[Msg, R], String) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] TabsParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] TabsParts::tab(Self, @Ui.ViewBuilder[Msg, R], String) -> @Ui.ViewBuilder[Msg, R]
+pub fn TabsParts::value(Self) -> String?
 
 #external
 pub type TargetOptions

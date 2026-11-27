@@ -1405,3 +1405,35 @@ pub fn[V] ffi_record_to_map(obj : Js, decode : (Js) -> V) -> Map[String, V] {
   }
   out
 }
+
+///|
+#module("effect/SchemaRepresentation")
+extern "js" fn ffi_schema_from_repr_init(doc : Js, rev : Js) -> Js = "fromRepresentation"
+
+///|
+extern "js" fn ffi_any_doc_init() -> Js =
+  #| () => ({ representation: { _tag: "Any", checks: [] }, references: {} })
+
+///|
+extern "js" fn ffi_empty_rev_init() -> Js =
+  #| () => ({ revivers: [] })
+
+///|
+let cached_schema_any : Js = ffi_schema_from_repr_init(
+  ffi_any_doc_init(),
+  ffi_empty_rev_init(),
+)
+
+///|
+/// Return the process-wide cached `Schema.Any` instance (zero runtime allocation per call).
+pub fn ffi_schema_any() -> Js {
+  cached_schema_any
+}
+
+///|
+/// Safely parse JSON string into `{ ok: true, value }` or `{ ok: false, error }` without throwing.
+pub extern "js" fn ffi_parse_json_safe(s : String) -> Js =
+  #| (s) => {
+  #|   try { return { ok: true, value: JSON.parse(s) }; }
+  #|   catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+  #| }

@@ -9,6 +9,7 @@ import {
 
 import {
   "moonbitlang/async",
+  "moonbitlang/core/json",
   "opraying/effect/Async",
   "opraying/effect/Testing",
 } for "test"

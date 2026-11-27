@@ -2,9 +2,10 @@
 package "opraying/ui/Ui"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "opraying/effect/Atom",
   "opraying/effect/Effect",
-  "opraying/effect/Process",
   "opraying/effect/Schema",
   "opraying/effect/Socket",
   "opraying/effect/State",
@@ -38,11 +39,7 @@ pub fn[A] command_make(String, mode? : String, group? : ArrayView[@Schema.Unknow
 
 pub fn[C, B] command_map(C, (Message) -> B) -> Mapped
 
-pub fn[A, B, E, C] command_match_(Unmatched, on_success~ : (A) -> B, on_failure~ : (E) -> C) -> Issued
-
 pub fn command_name_of(UiAny) -> String
-
-pub fn command_service() -> CommandServiceOut
 
 pub fn[A] component_is_component(A) -> Bool
 
@@ -60,9 +57,13 @@ pub fn component_with_elements(Vocabulary) -> Define
 
 pub fn[E, R] connectivity_override() -> @Effect.Effect[Connectivity?, E, R]
 
+pub fn[N] elem_ref(String) -> ElemRef[N]
+
 pub fn[A] feature_is_service(A) -> Bool
 
 pub fn feature_service() -> FeatureServiceOut
+
+pub fn form_field(String, initial? : String, required? : String, rules? : ArrayView[FormRule]) -> FormFieldDef
 
 pub fn[E, R : HasForward] forward() -> @Effect.Effect[Forward, E, R]
 
@@ -82,7 +83,7 @@ pub fn head_title_template((String) -> String) -> TitleTemplate
 
 pub fn[E, R : HasLoad] load() -> @Effect.Effect[Load, E, R]
 
-pub fn message_log_encode_command(@Process.Command) -> MessageLogEncodeCommandOut
+pub fn message_log_encode_command(Command) -> MessageLogEncodeCommandOut
 
 pub fn message_log_encode_send(Send) -> MessageLogEncodeSendOut
 
@@ -92,17 +93,17 @@ pub fn message_log_fanout_all(ArrayView[MessageLog]) -> MessageLog
 
 pub fn[A] message_log_is_placeholder(A) -> Bool
 
-pub fn[E, R : @Effect.HasScope] message_log_make_encoded((Array[WireEntry]) -> @Effect.Effect[Unit, @Effect.NoError, @Effect.NoEnv], max_entry_bytes? : Double) -> @Effect.Effect[MessageLog, E, R]
+pub fn[E, R : @Effect.HasScope] message_log_make_encoded((Array[WireEntry]) -> @Effect.Effect[Unit, @Effect.NoError, @Effect.NoEnv], max_entry_bytes? : Int32) -> @Effect.Effect[MessageLog, E, R]
 
-pub fn message_log_make_encoder(max_entry_bytes? : Double) -> Encoder
+pub fn message_log_make_encoder(max_entry_bytes? : Int32) -> Encoder
 
-pub fn message_log_make_memory(size? : Double) -> Memory
+pub fn message_log_make_memory(size? : Int32) -> Memory
 
-pub fn[E, RIn] message_log_memory(size? : Double) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn] message_log_memory(size? : Int32) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R] message_log_override() -> @Effect.Effect[MessageLog?, E, R]
 
-pub fn[E, RIn : @Socket.HasWebSocketConstructor] message_log_socket(String, buffer? : Double, max_entry_bytes? : Double, host? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn : @Socket.HasWebSocketConstructor] message_log_socket(String, buffer? : Int32, max_entry_bytes? : Int32, host? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[V] message_log_structural(V, seen? : ArrayView[@Schema.Unknown]) -> UiJson?
 
@@ -142,8 +143,6 @@ pub fn[V, E, R : HasRenderer + @Effect.HasScope] renderer_mount(Members, Rendere
 
 pub fn[E, R] renderer_prerender(Members, RendererProps, budget? : @Effect.Duration, key? : String, static_? : Bool) -> @Effect.Effect[Prerendered, E, R]
 
-pub fn renderer_ref_(String) -> @State.Ref[@Schema.Unknown]
-
 pub fn[E, R : HasReplace] replace() -> @Effect.Effect[Replace, E, R]
 
 pub fn route_redirect(String, RouteTo) -> Redirect
@@ -162,8 +161,6 @@ pub fn[E, RIn] router_memory_layer(UiRoutes, initial_url? : String) -> @Effect.L
 
 pub fn[U, R] router_patch_search(U, R, SearchPatch, history? : String, scroll? : Bool) -> Issued
 
-pub fn[U, M] router_prefetch(U, M) -> @State.Subscription[Unit]
-
 pub fn[U, E, R : HasRouter] router_props(U) -> @Effect.Effect[RouterPropsResult, E, R]
 
 pub fn router_push_route(MatchedRoute) -> IssuedCmd[String, @Effect.Provided[Push]]
@@ -172,17 +169,17 @@ pub fn[U] router_replace(U, RouterRoute) -> Issued
 
 pub fn[E, RIn] router_static_(RouterOptionsHandle) -> @Effect.Layer[RouterProvided, E, RIn]
 
-pub fn[U, T] router_subscription(U, RouterHeld, RouterF) -> @State.Subscription[T]
+pub fn[U, T] router_subscription(U, RouterHeld, RouterF) -> SubItem[T, @Effect.Provided[Router]]
+
+pub fn[T : @json.FromJson + @json.ToJson] schema_from_json() -> @Schema.Schema[T, @Schema.Unknown]
 
 pub fn schema_tagged_enum(UiSchemaCasesByTag) -> TaggedEnum
 
 pub fn[S] struct_evolve(S, EvolveFields) -> S
 
-pub fn[T] subscription_direct(String, deps? : Deps, T, SubscriptionAttach) -> @State.Subscription[@Schema.Unknown]
+pub fn[T] subscription_direct(String, deps? : Deps, T, SubscriptionAttach) -> SubItem[@Schema.Unknown, @Schema.Unknown]
 
 pub fn subscription_key_of(String, deps? : Deps) -> String
-
-pub fn validation_make(ValidationFields, mode? : String, errors? : String) -> Validation
 
 pub fn[C] view_build(ElementBuilder, C) -> Element
 
@@ -208,12 +205,26 @@ pub fn[E, R] visibility_override() -> @Effect.Effect[Visibility?, E, R]
 
 // Types and methods
 #external
+pub type AnySchema[T]
+pub fn[T, Enc] AnySchema::from(@Schema.Schema[T, Enc]) -> Self[T]
+
+#external
 pub type Args
 
 #external
 pub type Back
 pub fn Back::service_id() -> String
 pub impl @Effect.ServiceTag for Back
+
+pub struct BoundQuery[Args, A, E, RFetch] {
+  // private fields
+}
+pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::changes(Self[Args, A, E, RFetch], Args) -> @Stream.Stream[@Atom.AsyncResult[A, E], @Effect.NoError, R]
+pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::get(Self[Args, A, E, RFetch], Args) -> @Effect.Effect[A, Error, R]
+pub fn[Args, A, E, RFetch] BoundQuery::into_cache_layer(Self[Args, A, E, RFetch]) -> @Effect.Layer[@Effect.Provided[Cache], Error, RFetch]
+pub fn[Args, A, E, RFetch] BoundQuery::invalidate(Self[Args, A, E, RFetch], args? : Args) -> @Effect.Effect[Unit, Error, @Effect.Provided[Cache]]
+pub fn[Args, A, E, RFetch] BoundQuery::make(String, (Args) -> @Effect.Effect[A, E, RFetch], stale_time? : @Effect.Duration, args_schema? : AnySchema[Args], value_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E, RFetch]
+pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::peek(Self[Args, A, E, RFetch], Args) -> @Effect.Effect[@Atom.AsyncResult[A, E], @Effect.NoError, R]
 
 #external
 pub type Cache
@@ -223,13 +234,29 @@ pub impl @Effect.ServiceTag for Cache
 #external
 pub type CmdDef[Args, A, R]
 pub fn[Args, A, R] CmdDef::issue(Self[Args, A, R], Args) -> IssuedCmd[A, R]
-pub fn[Args, A, R] CmdDef::make(String, (Args) -> @Effect.Effect[A, @Effect.NoError, R], mode? : String) -> Self[Args, A, R]
+pub fn[Args, A, R] CmdDef::make(String, (Args) -> @Effect.Effect[A, @Effect.NoError, R], mode? : CmdMode, args_schema? : AnySchema[Args]) -> Self[Args, A, R]
+pub fn[Args, A, R] CmdDef::make_stream(String, (Args) -> @Stream.Stream[A, @Effect.NoError, R], mode? : CmdMode, args_schema? : AnySchema[Args]) -> Self[Args, A, R]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CmdMode {
+  Concurrent
+  Switch
+  Queue
+}
+pub impl Show for CmdMode
+
+#external
+pub type CmdService[Args, A, E, R]
+pub fn[Args, A, E, Msg, R] CmdService::issue_match(Self[Args, A, E, R], Args, on_success~ : (A) -> Msg, on_failure~ : (E) -> Msg) -> IssuedCmd[Msg, R]
+pub fn[Args, A, E, R] CmdService::make(String, mode? : CmdMode, args_schema? : AnySchema[Args], success_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E, R]
+pub fn[Args, A, E, R] CmdService::to_layer(Self[Args, A, E, R], (Args) -> @Effect.Effect[A, E, @Effect.NoEnv]) -> @Effect.Layer[R, Error, @Effect.NoEnv]
+pub fn[Args, A, E, R, RImpl] CmdService::to_layer_effect(Self[Args, A, E, R], @Effect.Effect[(Args) -> @Effect.Effect[A, E, @Effect.NoEnv], Error, RImpl]) -> @Effect.Layer[R, Error, RImpl]
+
+#external
+pub type Command
 
 #external
 pub type CommandSelf
-
-#external
-pub type CommandServiceOut
 
 #external
 pub type ComponentLoad
@@ -261,6 +288,10 @@ pub fn DomEventPayload::key(Self) -> String
 pub fn DomEventPayload::value(Self) -> String
 
 #external
+pub type ElemRef[N]
+pub fn[N] ElemRef::at(Self[N], String) -> Self[N]
+
+#external
 pub type Element
 pub fn Element::element_key(Self) -> String?
 pub fn Element::ref_key(Self) -> String?
@@ -268,6 +299,23 @@ pub fn Element::tag(Self) -> String
 
 #external
 pub type ElementBuilder
+
+#external
+pub type EmitInitCtx[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R] EmitInitCtx::props(Self[Props, Model, Msg, Ev, R]) -> Props
+pub fn[Props, Model, Msg, Ev, R] EmitInitCtx::set(Self[Props, Model, Msg, Ev, R], Model) -> EmitStep[Model, Msg, Ev, R]
+
+#external
+pub type EmitStep[Model, Msg, Ev, R]
+pub fn[Model, Msg, Ev, R] EmitStep::emit(Self[Model, Msg, Ev, R], Ev) -> Self[Model, Msg, Ev, R]
+pub fn[Model, Msg, Ev, R] EmitStep::run_one(Self[Model, Msg, Ev, R], IssuedCmd[Msg, R]) -> Self[Model, Msg, Ev, R]
+
+#external
+pub type EmitUpdateCtx[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::emit(Self[Props, Model, Msg, Ev, R], Ev) -> EmitStep[Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::model(Self[Props, Model, Msg, Ev, R]) -> Model
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::props(Self[Props, Model, Msg, Ev, R]) -> Props
+pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::set(Self[Props, Model, Msg, Ev, R], Model) -> EmitStep[Model, Msg, Ev, R]
 
 #external
 pub type Encoder
@@ -280,6 +328,40 @@ pub type Factory
 
 #external
 pub type FeatureServiceOut
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FieldView[A] {
+  NotValidated(A)
+  Validating(A)
+  Valid(A)
+  Invalid(A, Array[String])
+}
+pub impl[A : Show] Show for FieldView[A]
+
+#external
+pub type FormFieldDef
+
+#external
+pub type FormRule
+pub fn FormRule::custom((String) -> Bool, String) -> Self
+pub fn FormRule::email(message? : String) -> Self
+pub fn FormRule::from_schema(AnySchema[String], String) -> Self
+pub fn FormRule::max_length(Int32, message? : String) -> Self
+pub fn FormRule::min_length(Int32, message? : String) -> Self
+
+#external
+pub type FormState
+
+#external
+pub type FormValidator
+pub fn FormValidator::blur(Self, FormState, String) -> FormState
+pub fn FormValidator::change(Self, FormState, String, String) -> FormState
+pub fn FormValidator::field_view(Self, FormState, String) -> FieldView[String]
+pub fn FormValidator::init(Self) -> FormState
+pub fn FormValidator::is_valid(Self, FormState) -> Bool
+pub fn FormValidator::make_strings(ArrayView[FormFieldDef], mode? : ValidationMode, all_errors? : Bool) -> Self
+pub fn FormValidator::state_schema(Self) -> AnySchema[FormState]
+pub fn FormValidator::submit(Self, FormState) -> (FormState, Bool)
 
 #external
 pub type Forward
@@ -337,6 +419,7 @@ pub type Mapped
 
 #external
 pub type MatchedRoute
+pub fn MatchedRoute::make(String, params? : ArrayView[(String, String)]) -> Self
 pub fn MatchedRoute::param(Self, String) -> String?
 pub fn MatchedRoute::tag(Self) -> String
 
@@ -388,6 +471,14 @@ pub impl @Effect.ServiceTag for PatchSearch
 #external
 pub type Prerendered
 
+#derive(Eq, @debug.Debug)
+pub(all) enum PreventDefault {
+  Never
+  WhenHandled
+  Always
+}
+pub impl Show for PreventDefault
+
 #external
 pub type Problems
 pub fn Problems::from_raw_ref_value(@Effect.RawRefValue) -> Self?
@@ -405,9 +496,13 @@ pub type QueryInfiniteServiceOut
 
 #external
 pub type QueryKey[Args, A, E, R]
+pub fn[Args, A, E, RC, R : HasCache] QueryKey::changes(Self[Args, A, E, RC], Args) -> @Stream.Stream[@Atom.AsyncResult[A, E], @Effect.NoError, R]
 pub fn[Args, A, E, RC, R : HasCache] QueryKey::get(Self[Args, A, E, RC], Args) -> @Effect.Effect[A, Error, R]
 pub fn[Args, A, E, R] QueryKey::invalidate(Self[Args, A, E, R], args? : Args) -> @Effect.Effect[Unit, Error, @Effect.Provided[Cache]]
-pub fn[Args, A, E, R] QueryKey::make(String, stale_time? : String) -> Self[Args, A, E, R]
+pub fn[Args, A, E, R] QueryKey::make(String, stale_time? : @Effect.Duration, args_schema? : AnySchema[Args], value_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E, R]
+pub fn[Args, A, E, R] QueryKey::patch(Self[Args, A, E, R], Args, (A) -> A) -> Patch
+pub fn[Args, A, E, RC, R : HasCache] QueryKey::peek(Self[Args, A, E, RC], Args) -> @Effect.Effect[@Atom.AsyncResult[A, E], @Effect.NoError, R]
+pub fn[Args, A, E, RC, R : HasCache] QueryKey::prefetch(Self[Args, A, E, RC], Args) -> @Effect.Effect[Unit, @Effect.NoError, R]
 pub fn[Args, A, E, R] QueryKey::to_layer(Self[Args, A, E, R], (Args) -> @Effect.Effect[A, E, R]) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
 #external
@@ -421,7 +516,7 @@ pub type Reduce
 
 #external
 pub type Refs
-pub fn[A, E, R] Refs::lookup(Self, @State.Ref[A]) -> @Effect.Effect[A?, E, R]
+pub fn[A, E, R] Refs::lookup(Self, ElemRef[A]) -> @Effect.Effect[A?, E, R]
 pub fn Refs::service_id() -> String
 pub impl @Effect.ServiceTag for Refs
 
@@ -507,7 +602,13 @@ pub type Shorthand
 
 #external
 pub type SubItem[Msg, R]
+pub fn[A, W, Msg] SubItem::from_atom(String, @Atom.Registry, @Atom.Atom[A, W], (A) -> Msg, immediate? : Bool) -> Self[Msg, @Effect.NoEnv]
+pub fn[A, Msg] SubItem::from_pubsub(String, @State.PubSub[A], (A) -> Msg, dep_key? : String) -> Self[Msg, @Effect.NoEnv]
 pub fn[Msg, R] SubItem::from_stream(String, @Stream.Stream[Msg, @Effect.NoError, R], dep_key? : String) -> Self[Msg, R]
+pub fn[A, Msg] SubItem::from_subscription_ref(String, @State.SubscriptionRef[A], (A) -> Msg, dep_key? : String) -> Self[Msg, @Effect.NoEnv]
+pub fn[Msg, R] SubItem::make(String, () -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
+pub fn[Msg, R] SubItem::make_keyed(String, String, (String) -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
+pub fn[A, B, R] SubItem::map(Self[A, R], (A) -> B) -> Self[B, R]
 pub fn[Msg, R] SubItem::to_raw(Self[Msg, R]) -> UiAny
 
 #external
@@ -535,22 +636,39 @@ pub type TitleTemplate
 #external
 pub type Tree
 
+pub struct TypedRoutes[R] {
+  // private fields
+}
+pub fn[R, E, Env : HasRouter] TypedRoutes::current(Self[R]) -> @Effect.Effect[R?, E, Env]
+pub fn[R] TypedRoutes::make(ArrayView[(String, UiRoute)], decode~ : (MatchedRoute) -> R?, encode~ : (R) -> MatchedRoute) -> Self[R]
+pub fn[R, E, RIn] TypedRoutes::memory_layer(Self[R], R) -> @Effect.Layer[RouterProvided, E, RIn]
+pub fn[R] TypedRoutes::parse(Self[R], String) -> R?
+pub fn[R] TypedRoutes::print(Self[R], R) -> String
+pub fn[R] TypedRoutes::push(Self[R], R) -> IssuedCmd[String, @Effect.Provided[Push]]
+pub fn[R] TypedRoutes::raw(Self[R]) -> UiRoutes
+
 #external
 pub type UiAny
 
 #external
 pub type UiComp[Props, Model, Msg, R]
 pub fn[Props, Model, Msg, R] UiComp::from_raw(Members) -> Self[Props, Model, Msg, R]
-pub fn[Props, Model, Msg, R] UiComp::make(String, init~ : (InitCtx[Props, Model, Msg, R]) -> UpdateStep[Model, Msg, R], update~ : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[Model, Msg, R], view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]]) -> Self[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] UiComp::make(String, init~ : (InitCtx[Props, Model, Msg, R]) -> UpdateStep[Model, Msg, R], update~ : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[Model, Msg, R], view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]], props_schema? : AnySchema[Props], model_schema? : AnySchema[Model], msg_schema? : AnySchema[Msg]) -> Self[Props, Model, Msg, R]
 pub fn[Props, Model, Msg, ROut, RRemain, RIn] UiComp::provide(Self[Props, Model, Msg, ROut], @Effect.Layer[ROut, Error, RIn]) -> Self[Props, Model, Msg, RRemain]
 pub fn[Props, Model, Msg, R] UiComp::to_raw(Self[Props, Model, Msg, R]) -> Members
+
+#external
+pub type UiEmitComp[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(String, init~ : (EmitInitCtx[Props, Model, Msg, Ev, R]) -> EmitStep[Model, Msg, Ev, R], update~ : (EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> EmitStep[Model, Msg, Ev, R], view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]], props_schema? : AnySchema[Props], model_schema? : AnySchema[Model], msg_schema? : AnySchema[Msg], events_schema? : AnySchema[Ev]) -> Self[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, ROut, RRemain, RIn] UiEmitComp::provide(Self[Props, Model, Msg, Ev, ROut], @Effect.Layer[ROut, Error, RIn]) -> Self[Props, Model, Msg, Ev, RRemain]
+pub fn[Props, Model, Msg, Ev, R] UiEmitComp::to_raw(Self[Props, Model, Msg, Ev, R]) -> Members
 
 #external
 pub type UiJson
 
 #external
 pub type UiRoute
-pub fn UiRoute::make(String, param_names? : ArrayView[String]) -> Self
+pub fn UiRoute::make(String, param_names? : ArrayView[String], param_schemas? : ArrayView[(String, AnySchema[String])]) -> Self
 
 #external
 pub type UiRoutes
@@ -562,13 +680,11 @@ pub fn UiRoutes::union(ArrayView[(String, UiRoute)]) -> Self
 pub type UiSchemaCasesByTag
 
 #external
-pub type Unmatched
-
-#external
 pub type UpdateCtx[Props, Model, Msg, R]
 pub fn[Props, Model, Msg, R] UpdateCtx::model(Self[Props, Model, Msg, R]) -> Model
 pub fn[Props, Model, Msg, R] UpdateCtx::props(Self[Props, Model, Msg, R]) -> Props
 pub fn[Props, Model, Msg, R] UpdateCtx::run(Self[Props, Model, Msg, R], ArrayView[IssuedCmd[Msg, R]]) -> UpdateStep[Model, Msg, R]
+pub fn[Props, Model, Msg, R] UpdateCtx::run_one(Self[Props, Model, Msg, R], IssuedCmd[Msg, R]) -> UpdateStep[Model, Msg, R]
 pub fn[Props, Model, Msg, R] UpdateCtx::set(Self[Props, Model, Msg, R], Model) -> UpdateStep[Model, Msg, R]
 
 #external
@@ -577,11 +693,13 @@ pub fn[Model, Msg, R] UpdateStep::run(Self[Model, Msg, R], ArrayView[IssuedCmd[M
 pub fn[Model, Msg, R] UpdateStep::run_one(Self[Model, Msg, R], IssuedCmd[Msg, R]) -> Self[Model, Msg, R]
 pub fn[Model, Msg, R] UpdateStep::set(Self[Model, Msg, R], Model) -> Self[Model, Msg, R]
 
-#external
-pub type Validation
-
-#external
-pub type ValidationFields
+#derive(Eq, @debug.Debug)
+pub(all) enum ValidationMode {
+  OnSubmit
+  OnBlur
+  OnChange
+}
+pub impl Show for ValidationMode
 
 #external
 pub type View
@@ -591,20 +709,25 @@ pub type ViewBuilder[Msg, R]
 pub fn[Msg, R] ViewBuilder::attr(Self[Msg, R], String, String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::bool_attr(Self[Msg, R], String, Bool) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::children(Self[Msg, R], ArrayView[ViewNode[Msg, R]]) -> ViewNode[Msg, R]
+pub fn[Msg, R] ViewBuilder::children_fixed(Self[Msg, R], FixedArray[ViewNode[Msg, R]]) -> ViewNode[Msg, R]
 pub fn[Msg, R] ViewBuilder::class_name(Self[Msg, R], String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::id(Self[Msg, R], String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::key(Self[Msg, R], String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::on(Self[Msg, R], String, Msg) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on_ex(Self[Msg, R], String, (DomEventPayload) -> Msg?, prevent_default? : PreventDefault) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::on_with(Self[Msg, R], String, (DomEventPayload) -> Msg?, prevent_default? : Bool) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::prop_bool(Self[Msg, R], String, Bool) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::prop_num(Self[Msg, R], String, Double) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::prop_str(Self[Msg, R], String, String) -> Self[Msg, R]
+pub fn[Msg, R, N] ViewBuilder::ref_(Self[Msg, R], ElemRef[N]) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::style(Self[Msg, R], String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::text_child(Self[Msg, R], String) -> ViewNode[Msg, R]
 pub fn[Msg, R] ViewBuilder::to_node(Self[Msg, R]) -> ViewNode[Msg, R]
 
 #external
 pub type ViewCtx[Props]
+pub fn[PProps, CProps, CModel, CMsg, RC, Msg] ViewCtx::child(Self[PProps], UiComp[CProps, CModel, CMsg, RC], CProps, key? : String) -> ViewNode[Msg, RC]
+pub fn[PProps, CProps, CModel, CMsg, Ev, RC, Msg] ViewCtx::child_on(Self[PProps], UiEmitComp[CProps, CModel, CMsg, Ev, RC], CProps, on_emit~ : (Ev) -> Msg?, key? : String) -> ViewNode[Msg, RC]
 pub fn[Props, Msg, R] ViewCtx::el(Self[Props], String) -> ViewBuilder[Msg, R]
 pub fn[Props] ViewCtx::id(Self[Props], String, key? : String) -> String
 pub fn[Props, Args, A, R] ViewCtx::is_running(Self[Props], CmdDef[Args, A, R], group_key? : String) -> Bool

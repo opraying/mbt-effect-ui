@@ -4,9 +4,7 @@ package "opraying/ui/UiHtml"
 import {
   "moonbitlang/core/json",
   "opraying/effect/Effect",
-  "opraying/effect/Path",
   "opraying/effect/Schema",
-  "opraying/effect/State",
   "opraying/ui/Ui",
 }
 
@@ -33,7 +31,7 @@ pub fn canvas_image(CanvasFields) -> Image
 
 pub fn canvas_paint(Context2D, CanvasScene, images? : CanvasImages) -> Unit
 
-pub fn canvas_path(CanvasFields) -> @Path.Path
+pub fn canvas_path(CanvasFields) -> UiHtmlPath
 
 pub fn canvas_rect(CanvasFields) -> Rect
 
@@ -51,43 +49,53 @@ pub fn[E, R : HasHost] host() -> @Effect.Effect[Host, E, R]
 
 pub fn[Props, Msg, R] html_a(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
+pub fn[N, Msg, R] html_blur(@Ui.ElemRef[N], (Bool) -> Msg) -> @Ui.IssuedCmd[Msg, R]
+
 pub fn[Props, Msg, R] html_button(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
-pub fn[N, T] html_command_blur(@State.Ref[N], (Found) -> T) -> Issued
+pub fn[N, T] html_command_blur(@Ui.ElemRef[N], (Found) -> T) -> Issued
 
-pub fn[N, T] html_command_focus(@State.Ref[N], (Found) -> T, prevent_scroll? : Bool) -> Issued
+pub fn[N, T] html_command_focus(@Ui.ElemRef[N], (Found) -> T, prevent_scroll? : Bool) -> Issued
 
-pub fn[N, T] html_command_measure(@State.Ref[N], (Rect?) -> T) -> Issued
+pub fn[N, T] html_command_measure(@Ui.ElemRef[N], (Rect?) -> T) -> Issued
 
-pub fn[N, T] html_command_request_submit(@State.Ref[N], (Submitted) -> T) -> Issued
+pub fn[N, T] html_command_request_submit(@Ui.ElemRef[N], (Submitted) -> T) -> Issued
 
-pub fn[N, T] html_command_scroll_into_view(@State.Ref[N], (Found) -> T, behavior? : String, block? : String, inline_? : String) -> Issued
+pub fn[N, T] html_command_scroll_into_view(@Ui.ElemRef[N], (Found) -> T, behavior? : String, block? : String, inline_? : String) -> Issued
 
-pub fn[N, T] html_command_select(@State.Ref[N], (Found) -> T) -> Issued
+pub fn[N, T] html_command_select(@Ui.ElemRef[N], (Found) -> T) -> Issued
 
-pub fn[N, T] html_command_show_picker(@State.Ref[N], (Opened) -> T) -> Issued
+pub fn[N, T] html_command_show_picker(@Ui.ElemRef[N], (Opened) -> T) -> Issued
 
-pub fn[N, T] html_command_wait_for_animations(@State.Ref[N], (Found) -> T) -> Issued
+pub fn[N, T] html_command_wait_for_animations(@Ui.ElemRef[N], (Found) -> T) -> Issued
 
 pub fn[T] html_command_wait_for_paint(() -> T) -> Issued
 
-pub fn[Props, Model, Msg, R] html_component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]]) -> @Ui.UiComp[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] html_component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
 
 pub fn html_custom_element(CustomElementConfig) -> CustomElementBinding
 
+pub fn[Props, Msg, R] html_dialog(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[Props, Msg, R] html_div(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Model, Msg, Ev, R] html_emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
 
 pub fn[T] html_files_pick((Picked) -> T, accept? : ArrayView[String], multiple? : Bool, capture? : String) -> Issued
 
-pub fn[R] html_files_read_as_bytes(WebBlob) -> @Effect.Effect[Bytes, @Effect.UpstreamError, R]
+pub fn[R] html_files_read_as_bytes(WebBlob) -> @Effect.Effect[Bytes, FileReadError, R]
 
-pub fn[R] html_files_read_as_data_url(WebBlob) -> @Effect.Effect[String, @Effect.UpstreamError, R]
+pub fn[R] html_files_read_as_data_url(WebBlob) -> @Effect.Effect[String, FileReadError, R]
 
-pub fn[R] html_files_read_as_text(WebBlob, encoding? : String) -> @Effect.Effect[String, @Effect.UpstreamError, R]
+pub fn[R] html_files_read_as_text(WebBlob, encoding? : String) -> @Effect.Effect[String, FileReadError, R]
+
+pub fn[N, Msg, R] html_focus(@Ui.ElemRef[N], (Bool) -> Msg, prevent_scroll? : Bool) -> @Ui.IssuedCmd[Msg, R]
 
 pub fn[Props, Msg, R] html_form(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] html_h1(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] html_h2(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn html_head_attributes(HtmlHeadEntry) -> Array[(String, String)]
 
@@ -129,9 +137,11 @@ pub fn[Props, Msg, R] html_label(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] html_li(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
+pub fn[N, Msg, R] html_measure(@Ui.ElemRef[N], (Rect?) -> Msg) -> @Ui.IssuedCmd[Msg, R]
+
 pub fn[Props, Msg, R] html_p(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
-pub fn[K] html_ref_(String, K) -> @State.Ref[HtmlRefOut]
+pub fn[K] html_ref_(String, K) -> @Ui.ElemRef[HtmlRefOut]
 
 pub fn[E, RIn] html_scheduler_layer(budget? : @Effect.Duration) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
@@ -145,27 +155,27 @@ pub fn[E, R] html_server_render_to_html(Members, HtmlServerProps, budget? : @Eff
 
 pub fn[Props, Msg, R] html_span(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
-pub fn[T] html_subscription_key_sequences(T, timeout? : @Effect.Duration, capture? : Bool) -> @State.Subscription[HtmlSubscriptionKeySequencesOut]
+pub fn[T] html_subscription_key_sequences(T, timeout? : @Effect.Duration, capture? : Bool) -> @Ui.SubItem[HtmlSubscriptionKeySequencesOut, @Effect.NoEnv]
 
-pub fn html_subscription_on_animation_frame(Handler) -> @State.Subscription[@Schema.Unknown]
+pub fn html_subscription_on_animation_frame(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
 
-pub fn html_subscription_on_connectivity(Handler) -> @State.Subscription[@Schema.Unknown]
+pub fn html_subscription_on_connectivity(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
 
-pub fn html_subscription_on_custom_event(String, Handler, capture? : Bool) -> @State.Subscription[@Schema.Unknown]
+pub fn html_subscription_on_custom_event(String, Handler, capture? : Bool) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
 
-pub fn[K] html_subscription_on_document(K, Handler, capture? : Bool) -> @State.Subscription[@Schema.Unknown]
+pub fn[K] html_subscription_on_document(K, Handler, capture? : Bool) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
 
-pub fn html_subscription_on_media_query(String, Handler) -> @State.Subscription[@Schema.Unknown]
+pub fn html_subscription_on_media_query(String, Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
 
-pub fn html_subscription_on_visibility(Handler) -> @State.Subscription[@Schema.Unknown]
+pub fn html_subscription_on_visibility(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
 
-pub fn[K] html_subscription_on_window(K, Handler, capture? : Bool) -> @State.Subscription[@Schema.Unknown]
+pub fn[K] html_subscription_on_window(K, Handler, capture? : Bool) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
 
-pub fn[T] html_subscription_shortcuts(T, capture? : Bool) -> @State.Subscription[HtmlSubscriptionShortcutsOut]
+pub fn[T] html_subscription_shortcuts(T, capture? : Bool) -> @Ui.SubItem[HtmlSubscriptionShortcutsOut, @Effect.NoEnv]
 
 pub fn[Props, Msg, R] html_ul(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
-pub fn[Props, Model, Msg, E, R] hydrate_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props, String) -> @Effect.Layer[@Effect.NoEnv, E, R]
+pub fn[Props, Model, Msg, R] hydrate_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props, String) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
 pub fn[E, R] images_override() -> @Effect.Effect[Images?, E, R]
 
@@ -189,7 +199,7 @@ pub fn markdown_view_blocks(MarkdownH, DomDocument, config? : ViewConfig) -> Arr
 
 pub fn[E, R] media_queries_override() -> @Effect.Effect[MediaQueries?, E, R]
 
-pub fn[Props, Model, Msg, E, R] mount_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props) -> @Effect.Layer[@Effect.NoEnv, E, R]
+pub fn[Props, Model, Msg, R] mount_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
 pub fn[Props, Model, Msg, RC, R : @Effect.HasScope, E] mount_in_element(@Ui.UiComp[Props, Model, Msg, RC], Props, DomElement) -> @Effect.Effect[Unit, E, R]
 
@@ -198,6 +208,17 @@ pub fn[Props, Model, Msg, R, E] render_to_html(@Ui.UiComp[Props, Model, Msg, R],
 pub fn[E, R] static_() -> @Effect.Effect[Static, E, R]
 
 // Errors
+pub(all) suberror FileReadError {
+  FileReadError(message~ : String, raw~ : @Effect.RawError)
+}
+pub fn FileReadError::from_raw(@Effect.RawError) -> Self
+pub impl Show for FileReadError
+
+pub(all) suberror UiHtmlMountError {
+  ElementNotFound(element_id~ : String)
+  InvalidHydrationJson(reason~ : String)
+}
+pub impl Show for UiHtmlMountError
 
 // Types and methods
 #external
@@ -569,6 +590,15 @@ pub type Tree
 
 #external
 pub type UiHtmlObject
+
+#external
+pub type UiHtmlPath
+pub fn UiHtmlPath::fill(Self) -> String?
+pub fn UiHtmlPath::line_cap(Self) -> String?
+pub fn UiHtmlPath::line_join(Self) -> String?
+pub fn UiHtmlPath::line_width(Self) -> Double?
+pub fn UiHtmlPath::stroke(Self) -> String?
+pub fn UiHtmlPath::tag(Self) -> String
 
 #external
 pub type UiHtmlState

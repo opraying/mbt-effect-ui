@@ -17,7 +17,7 @@ pub fn html_locator_click(Element) -> Unit
 
 pub fn[V] html_locator_dialog_state(V) -> String
 
-pub fn html_locator_get_by_role(Node, String, name? : String, checked? : Bool, level? : Double, hidden? : Bool) -> @UiHtml.DomElement
+pub fn html_locator_get_by_role(Node, String, name? : String, checked? : Bool, level? : Int32, hidden? : Bool) -> @UiHtml.DomElement
 
 pub fn html_locator_keydown(Element, String, shift? : Bool, ctrl? : Bool, alt? : Bool, meta? : Bool) -> Unit
 
@@ -29,9 +29,9 @@ pub fn html_locator_placeholder(String) -> Locator
 
 pub fn[V] html_locator_popover_state(V) -> String
 
-pub fn html_locator_query_all_by_role(Node, String, name? : String, checked? : Bool, level? : Double, hidden? : Bool) -> Array[@UiHtml.DomElement]
+pub fn html_locator_query_all_by_role(Node, String, name? : String, checked? : Bool, level? : Int32, hidden? : Bool) -> Array[@UiHtml.DomElement]
 
-pub fn html_locator_role(String, name? : String, checked? : Bool, level? : Double, hidden? : Bool) -> Locator
+pub fn html_locator_role(String, name? : String, checked? : Bool, level? : Int32, hidden? : Bool) -> Locator
 
 pub fn html_locator_role_of(Node, Node) -> String?
 
@@ -49,9 +49,9 @@ pub fn[C] html_scene_start(C, Props) -> Steps
 
 pub fn[E, R : @Effect.HasScope] open_happy_dom(url? : String) -> @Effect.Effect[HappyDomWindow, E, R]
 
-pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, static_? : Bool, log_size? : Double) -> @Effect.Effect[Ssr, @Effect.UpstreamError, R]
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, static_? : Bool, log_size? : Int32) -> @Effect.Effect[Ssr, SsrError, R]
 
-pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, RC], Props) -> @Effect.Effect[Ssr, @Effect.UpstreamError, R]
+pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, RC], Props) -> @Effect.Effect[Ssr, SsrError, R]
 
 pub fn[E, R : HasTestAnimationFrames] test_animation_frames() -> @Effect.Effect[TestAnimationFrames, E, R]
 
@@ -98,6 +98,11 @@ pub fn test_media_queries_make() -> TestMediaQueriesMakeOut
 pub fn[E, R : HasTestMediaQueries] test_media_queries_set(String, Bool) -> @Effect.Effect[Unit, E, R]
 
 // Errors
+pub(all) suberror SsrError {
+  SsrError(message~ : String, raw~ : @Effect.RawError)
+}
+pub fn SsrError::from_raw(@Effect.RawError) -> Self
+pub impl Show for SsrError
 
 // Types and methods
 #external

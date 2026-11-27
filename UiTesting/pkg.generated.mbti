@@ -43,7 +43,7 @@ pub fn[C, E, R : @Effect.HasScope] scene_make(C, Props) -> @Effect.Effect[Steps,
 
 pub fn[C] scene_start(C, Props) -> Steps
 
-pub fn[C, E, R] story_check(C, Props, runs? : Double, concurrency? : Double, size? : Double, max_discards? : Double, max_shrinks? : Double, replay? : String) -> @Effect.Effect[Unit, E, R]
+pub fn[C, E, R] story_check(C, Props, runs? : Int32, concurrency? : Int32, size? : Int32, max_discards? : Int32, max_shrinks? : Int32, replay? : String) -> @Effect.Effect[Unit, E, R]
 
 pub fn[C] story_from_log(C, entries? : ArrayView[StoryEntriesItem], path? : String) -> Replay
 
@@ -63,7 +63,7 @@ pub fn test_host_format_log(ArrayView[Entry]) -> String
 
 pub fn test_host_format_timeline(ArrayView[Entry]) -> String
 
-pub fn[E, RIn] test_host_layer(budget? : Double, log_size? : Double) -> @Effect.Layer[TestHostProvided, E, RIn]
+pub fn[E, RIn] test_host_layer(budget? : Int32, log_size? : Int32) -> @Effect.Layer[TestHostProvided, E, RIn]
 
 pub fn test_host_make_host() -> TestHostMakeHostOut
 
@@ -90,6 +90,23 @@ pub fn[E, R : HasTestQuery] test_query_set_online(Bool) -> @Effect.Effect[Unit, 
 pub fn[E, R : HasTestQuery] test_query_set_visible(Bool) -> @Effect.Effect[Unit, E, R]
 
 // Errors
+pub(all) suberror ProblemsError {
+  ProblemsError(message~ : String, raw~ : @Effect.RawError)
+}
+pub fn ProblemsError::from_raw(@Effect.RawError) -> Self
+pub impl Show for ProblemsError
+
+pub(all) suberror RootCrashed {
+  RootCrashed(path~ : String, message~ : String, raw~ : @Effect.RawError)
+}
+pub fn RootCrashed::from_raw(@Effect.RawError) -> Self
+pub impl Show for RootCrashed
+
+pub(all) suberror SettleError {
+  SettleError(message~ : String, raw~ : @Effect.RawError)
+}
+pub fn SettleError::from_raw(@Effect.RawError) -> Self
+pub impl Show for SettleError
 
 // Types and methods
 #external
@@ -164,8 +181,10 @@ pub type Steps
 #external
 pub type StoryCursor[Model, Msg]
 pub fn[Model, Msg] StoryCursor::expect_none(Self[Model, Msg]) -> Self[Model, Msg]
+pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::fail_service(Self[Model, Msg], @Ui.CmdService[Args, A, E, RCmd], E) -> Self[Model, Msg]
 pub fn[Model, Msg] StoryCursor::model(Self[Model, Msg]) -> Model
 pub fn[Args, A, RCmd, Model, Msg] StoryCursor::resolve_cmd(Self[Model, Msg], @Ui.CmdDef[Args, A, RCmd], A) -> Self[Model, Msg]
+pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::resolve_service(Self[Model, Msg], @Ui.CmdService[Args, A, E, RCmd], A) -> Self[Model, Msg]
 pub fn[Model, Msg] StoryCursor::send(Self[Model, Msg], Msg) -> Self[Model, Msg]
 
 #external

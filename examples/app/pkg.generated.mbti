@@ -6,6 +6,8 @@ package "opraying/ui/examples/app"
 // Errors
 
 // Types and methods
+#derive(Eq)
+type AppRoute
 
 // Type aliases
 

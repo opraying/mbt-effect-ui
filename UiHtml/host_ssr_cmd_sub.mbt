@@ -113,49 +113,87 @@ pub fn[Props, Model, Msg, RC, R : @Effect.HasScope, E] mount_in_element(
 }
 
 ///|
+/// Errors raised when mounting or hydrating an HTML component by DOM id.
+pub(all) suberror UiHtmlMountError {
+  ElementNotFound(element_id~ : String)
+  InvalidHydrationJson(reason~ : String)
+}
+
+///|
+pub impl Show for UiHtmlMountError with fn output(self, logger) {
+  match self {
+    ElementNotFound(element_id~) =>
+      logger.write_string("ElementNotFound(#" + element_id + ")")
+    InvalidHydrationJson(reason~) =>
+      logger.write_string("InvalidHydrationJson: " + reason)
+  }
+}
+
+///|
+fn[R] fail_layer(err : Error) -> @Effect.Layer[@Effect.NoEnv, Error, R] {
+  @ffi.ffi_layer_unwrap(@ffi.ffi_fail(@ffi.js(err))).cast()
+}
+
+///|
 /// Look up a DOM container element by `id` in `document` and mount `component` into it as a scoped `Layer`.
+/// Fails the Layer cleanly with `UiHtmlMountError::ElementNotFound` instead of aborting when missing.
 ///
-/// - **Extension**: High-level browser mount helper replacing direct `opraying/js` DOM calls.
-pub fn[Props, Model, Msg, E, R] mount_by_id(
+/// - **Extension**: Safe browser mount helper without `opraying/js` dependency.
+pub fn[Props, Model, Msg, R] mount_by_id(
   document : DomDocument,
   element_id : String,
   component : @Ui.UiComp[Props, Model, Msg, R],
   props : Props,
-) -> @Effect.Layer[@Effect.NoEnv, E, R] {
-  let container = match document.get_element_by_id(element_id) {
-    Some(el) => el
-    None => abort("mount_by_id: element #" + element_id + " not found")
+) -> @Effect.Layer[@Effect.NoEnv, Error, R] {
+  match document.get_element_by_id(element_id) {
+    Some(container) =>
+      browser_host_mount(
+        @ffi.js(component).cast(),
+        @ffi.js(props).cast(),
+        @ffi.js(container).cast(),
+      )
+    None => fail_layer(ElementNotFound(element_id~))
   }
-  browser_host_mount(
-    @ffi.js(component).cast(),
-    @ffi.js(props).cast(),
-    @ffi.js(container).cast(),
-  )
 }
 
 ///|
 /// Hydrate a server-rendered container identified by `id` using parsed SSR JSON state.
+/// Fails the Layer cleanly with `UiHtmlMountError` when the element is absent or `state_json` is invalid JSON.
 ///
-/// - **Extension**: Hydrate container helper by DOM id delegating to `html_hydrate_hydrate`.
-pub fn[Props, Model, Msg, E, R] hydrate_by_id(
+/// - **Extension**: Safe hydrate container helper delegating to `html_hydrate_hydrate`.
+pub fn[Props, Model, Msg, R] hydrate_by_id(
   document : DomDocument,
   element_id : String,
   component : @Ui.UiComp[Props, Model, Msg, R],
   props : Props,
   state_json : String,
-) -> @Effect.Layer[@Effect.NoEnv, E, R] {
-  let container = match document.get_element_by_id(element_id) {
-    Some(el) => el
-    None => abort("hydrate_by_id: element #" + element_id + " not found")
+) -> @Effect.Layer[@Effect.NoEnv, Error, R] {
+  match document.get_element_by_id(element_id) {
+    None => fail_layer(ElementNotFound(element_id~))
+    Some(container) => {
+      let parsed = @ffi.ffi_parse_json_safe(state_json)
+      if ffi_parse_ok(parsed) {
+        html_hydrate_hydrate(
+          @ffi.js(component).cast(),
+          @ffi.js(props).cast(),
+          @ffi.js(container).cast(),
+          ffi_parse_value(parsed).cast(),
+        )
+      } else {
+        fail_layer(InvalidHydrationJson(reason=ffi_parse_err(parsed)))
+      }
+    }
   }
-  html_hydrate_hydrate(
-    @ffi.js(component).cast(),
-    @ffi.js(props).cast(),
-    @ffi.js(container).cast(),
-    ffi_json_parse(state_json).cast(),
-  )
 }
 
 ///|
-extern "js" fn ffi_json_parse(json : String) -> @ffi.Js =
-  #| (s) => JSON.parse(s)
+extern "js" fn ffi_parse_ok(res : @ffi.Js) -> Bool =
+  #| (r) => Boolean(r && r.ok)
+
+///|
+extern "js" fn ffi_parse_value(res : @ffi.Js) -> @ffi.Js =
+  #| (r) => r.value
+
+///|
+extern "js" fn ffi_parse_err(res : @ffi.Js) -> String =
+  #| (r) => String(r && r.error ? r.error : "invalid JSON")

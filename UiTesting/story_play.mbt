@@ -275,6 +275,30 @@ pub fn[Args, A, RCmd, Model, Msg] StoryCursor::resolve_cmd(
 }
 
 ///|
+/// Resolve a pending `CmdService` command with raw result `A` (running `on_success` inside Story).
+///
+/// - **Extension**: Typed Command.Service resolution step on `StoryCursor`.
+pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::resolve_service(
+  self : StoryCursor[Model, Msg],
+  svc : @Ui.CmdService[Args, A, E, RCmd],
+  val : A,
+) -> StoryCursor[Model, Msg] {
+  ffi_story_resolve(@ffi.js(self), @ffi.js(svc), @ffi.js(val)).cast()
+}
+
+///|
+/// Fail a pending `CmdService` command with typed error `E` (running `on_failure` inside Story).
+///
+/// - **Extension**: Typed Command.Service failure step on `StoryCursor`.
+pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::fail_service(
+  self : StoryCursor[Model, Msg],
+  svc : @Ui.CmdService[Args, A, E, RCmd],
+  err : E,
+) -> StoryCursor[Model, Msg] {
+  ffi_story_fail(@ffi.js(self), @ffi.js(svc), @ffi.js(err)).cast()
+}
+
+///|
 extern "js" fn ffi_story_send(s : @ffi.Js, msg : @ffi.Js) -> @ffi.Js =
   #| (s, msg) => s.send(msg)
 
@@ -293,3 +317,11 @@ extern "js" fn ffi_story_resolve(
   msg : @ffi.Js,
 ) -> @ffi.Js =
   #| (s, cmd, msg) => s.resolve(cmd, msg)
+
+///|
+extern "js" fn ffi_story_fail(
+  s : @ffi.Js,
+  svc : @ffi.Js,
+  err : @ffi.Js,
+) -> @ffi.Js =
+  #| (s, svc, err) => s.fail(svc, err)

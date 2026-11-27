@@ -1,6 +1,6 @@
 # opraying/ui
 
-Effect-TS UI for MoonBit. MoonBit compiles **to JavaScript**. Components, views, queries, routers, HTML SSR, headless UI kit helpers, OpenTUI bindings, devtools, and testing harnesses are the upstream `@effect/ui*` objects themselves, typed directly with `Effect`, `Layer`, `Schema`, and `Stream` from [`opraying/effect`](https://github.com/opraying/mbt-effect). There is no second UI runtime and no dependency on `opraying/js`.
+Effect-TS UI for MoonBit. MoonBit compiles **to JavaScript**. Components, views, queries, routers, HTML SSR, headless UI kit helpers, OpenTUI bindings, devtools, and testing harnesses are the upstream `@effect/ui*` objects themselves, typed directly with `Atom`, `Effect`, `Layer`, `Schema`, `State`, and `Stream` from [`opraying/effect`](https://github.com/opraying/mbt-effect). There is no second UI runtime and no dependency on `opraying/js`.
 
 Upstream: [`Effect-TS/ui`](https://github.com/Effect-TS/ui) (`ec0cf0e`: `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui`).
 
@@ -19,19 +19,19 @@ Upstream: [`Effect-TS/ui`](https://github.com/Effect-TS/ui) (`ec0cf0e`: `@effect
 | `UiTesting` | `@effect/ui/testing/*` (`TestHost`, `Story`, `Play`, `Locator`, `Ffi`, `Errors`) | 7 |
 | `UiHtml` | `@effect/ui/html/*` (`Html`, `HtmlServer`, `HtmlHydrate`, `BrowserHost`, `Markdown`, `MarkdownParser`, …) | 16 |
 | `UiHtmlTesting` | `@effect/ui/html/testing/*` (`Ssr`, `HtmlPlay`, `TestDom`, `TestMediaQueries`, …) | 9 |
-| `UiKit` | `@effect/ui-kit/*` (`Button`, `Dialog`, `Tabs`, `Typeahead`, `VirtualList`, `DataTable`, …) | 49 |
+| `UiKit` | `@effect/ui-kit/*` (`Button`, `Checkbox`, `Switch`, `Tabs`, `Dialog`, `Typeahead`, `VirtualList`, …) | 49 |
 | `UiOpenTui` | `@effect/ui-opentui/*` (`OpenTui`, `OpenTuiHost`, `OpenTuiRuntime`, `Node`, …) | 5 |
 | `UiOpenTuiTesting` | `@effect/ui-opentui/testing/*` (`OpenTuiTest`, `TestOpenTuiEvents`) | 2 |
 | `UiDevTools` | `@effect/ui-devtools/{DevTools,DevToolsHeadless,Inspector,node/DevToolsServer}` | 4 |
 
 Excluded upstream targets: Vite plugins (`HtmlServerVite`, `MarkdownVite`, `DevToolsVite`), ambient-only virtual modules (`MarkdownContent`, `HtmlServerViteDocument`), and barrel `index` re-exports.
 
-## Typed Components, Testing, and SSR
+## Typed Components, Testing, SSR, and Effect Integration
 
-Define components with `@Ui.UiComp::make` or `@UiHtml.html_component`, drive state deterministically with `@UiTesting.story_open` or `@UiTesting.mount_test_root`, and render SSR HTML with `@UiHtml.render_to_html`:
+Define components with `@Ui.UiComp::make`, `@Ui.UiEmitComp::make`, or `@UiHtml.html_component` (optionally passing `@Ui.AnySchema::from(@Ui.schema_from_json())` for JSON-serializable MoonBit ADTs/structs), compose child trees with `h.child` / `h.child_on` and `@Ui.ElemRef[N]`, drive state deterministically with `@UiTesting.story_open` (`resolve_cmd`, `resolve_service`, `fail_service`) or `@UiTesting.mount_test_root`, and render SSR HTML with `@UiHtml.render_to_html`:
 
 ```mbt nocheck
-let counter : @Ui.UiComp[Int, Int, Msg, @Effect.NoEnv] = @UiHtml.html_component(
+let counter : @Ui.UiComp[Int32, Int32, Msg, @Effect.NoEnv] = @UiHtml.html_component(
   "Counter",
   init=fn(ctx) { ctx.set(ctx.props()) },
   update=fn(ctx, msg) { match msg { Inc => ctx.set(ctx.model() + 1) } },
@@ -44,5 +44,6 @@ let counter : @Ui.UiComp[Int, Int, Msg, @Effect.NoEnv] = @UiHtml.html_component(
 )
 ```
 
-- **Capability tracking**: `@Ui.QueryKey::get` requires `@Ui.HasCache` (`@Ui.query_cache_layer()`); `@Ui.router_current` requires `@Ui.HasRouter` (`@Ui.router_memory_layer(...)`); `@UiTesting.mount_test_root` requires `@Effect.HasScope + @UiTesting.HasTestHost` (`@UiTesting.test_host_layer()`).
-- **Synchronous pure core**: `Ui`, `UiKit`, and `@UiTesting.story_open` run cleanly via `.run_sync()` in both Node and Hermes bytecode (`examples/app`).
+- **Capability & Command services**: `@Ui.QueryKey` / `@Ui.BoundQuery` (`get`, `peek`, `changes`, `prefetch`) return `@Atom.AsyncResult[A, E]` and require `@Ui.HasCache`; `@Ui.CmdService` separates service capability requirements from `to_layer`; `@Ui.TypedRoutes[R]` decodes/prints MoonBit route ADTs; `@Ui.SubItem` bridges `SubscriptionRef`, `PubSub`, and synchronous `@Atom.Registry`; `@Ui.FormValidator` projects fields into `FieldView[String]`.
+- **Headless UiKit parts**: `@UiKit.{kit_checkbox, kit_switch, kit_tabs, kit_dialog}` decorate `@UiHtml.html_*` element builders cleanly inside `html_component`.
+- **Synchronous pure core**: `Ui`, `UiKit`, `TypedRoutes`, `FormValidator`, and `@UiTesting.story_open` run cleanly via `.run_sync()` in both Node and Hermes bytecode (`examples/app`).

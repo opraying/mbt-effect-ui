@@ -127,12 +127,12 @@ extern "js" fn ffi_hd_restore_globals(state : @ffi.Js) -> @ffi.Js =
 pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(
   component : @Ui.UiComp[Props, Model, Msg, RC],
   props : Props,
-) -> @Effect.Effect[Ssr, @Effect.UpstreamError, R] {
+) -> @Effect.Effect[Ssr, SsrError, R] {
   let _cap_scope : (R) -> @Effect.Provided[@Effect.Scope] = @Effect.HasScope::scope_cap
   ignore(_cap_scope)
   let _cap_th : (R) -> @Effect.Provided[@UiTesting.TestHost] = @UiTesting.HasTestHost::test_host_cap
   ignore(_cap_th)
-  let eff : @Effect.Effect[Ssr, @Effect.UpstreamError, R] = ssr(
+  let eff : @Effect.Effect[Ssr, SsrError, R] = ssr(
     @ffi.js(component).cast(),
     @ffi.js(props).cast(),
   )
@@ -144,5 +144,8 @@ pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr
   ) {
     ffi_hd_promise(fn() { ffi_hd_restore_globals(s) })
   })
-  @Effect.Effect::decode_upstream(@Effect.unsafe_from_js(wrapped))
+  @Effect.Effect::decode_error_raw(
+    @Effect.unsafe_from_js(wrapped),
+    SsrError::from_raw,
+  )
 }
