@@ -18,6 +18,8 @@ pub fn ffi_as(Js, Js) -> Js
 
 pub fn ffi_as_void(Js) -> Js
 
+pub fn ffi_box_msg(Js) -> Js
+
 pub fn ffi_byte_size_from_input_unsafe(Js) -> Js
 
 pub fn ffi_catch(Js, (Js) -> Js) -> Js
@@ -522,7 +524,11 @@ pub fn ffi_tx_retry() -> Js
 
 pub fn ffi_u32_out(UInt32) -> Js
 
+pub fn ffi_unbox_msg(Js) -> Js
+
 pub fn ffi_undefined() -> Js
+
+pub fn ffi_unit_sentinel() -> Js
 
 pub fn ffi_unwrap_reason(Js, String) -> Js
 

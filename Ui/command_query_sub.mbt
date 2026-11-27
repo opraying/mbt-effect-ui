@@ -385,7 +385,7 @@ pub fn[Args, A, E, R] QueryKey::to_layer(
   fetcher : (Args) -> @Effect.Effect[A, E, R],
 ) -> @Effect.Layer[@Effect.NoEnv, Error, R] {
   ffi_query_to_layer(@ffi.js(self), fn(args : @ffi.Js) -> @ffi.Js {
-    @ffi.js(fetcher(args.cast()))
+    @ffi.js(fetcher(@ffi.ffi_unbox_msg(args).cast()))
   }).cast()
 }
 
@@ -417,10 +417,10 @@ extern "js" fn ffi_query_get(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
 /// Inspect the current cached `AsyncResult[A, E]` without triggering a fetch.
 ///
 /// - **Extension**: Typed non-fetching cache peek returning `@Atom.AsyncResult[A, E]`.
-pub fn[Args, A, E, RC, R : HasCache] QueryKey::peek(
+pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::peek(
   self : QueryKey[Args, A, E, RC],
   args : Args,
-) -> @Effect.Effect[@Atom.AsyncResult[A, E], @Effect.NoError, R] {
+) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R] {
   let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
   ignore(_cap)
   ffi_query_peek(@ffi.js(self), @ffi.js(args)).cast()
@@ -434,10 +434,10 @@ extern "js" fn ffi_query_peek(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
 /// Stream every `@Atom.AsyncResult[A, E]` state transition for `args`.
 ///
 /// - **Extension**: Typed reactive Query watcher over `@effect/ui/Query.Service.changes`.
-pub fn[Args, A, E, RC, R : HasCache] QueryKey::changes(
+pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::changes(
   self : QueryKey[Args, A, E, RC],
   args : Args,
-) -> @Stream.Stream[@Atom.AsyncResult[A, E], @Effect.NoError, R] {
+) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R] {
   let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
   ignore(_cap)
   ffi_query_changes(@ffi.js(self), @ffi.js(args)).cast()
@@ -451,10 +451,10 @@ extern "js" fn ffi_query_changes(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
 /// Trigger a background fetch if `args` is cold or stale.
 ///
 /// - **Extension**: Typed Query prefetch wrapper over `@effect/ui/Query.Service.prefetch`.
-pub fn[Args, A, E, RC, R : HasCache] QueryKey::prefetch(
+pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::prefetch(
   self : QueryKey[Args, A, E, RC],
   args : Args,
-) -> @Effect.Effect[Unit, @Effect.NoError, R] {
+) -> @Effect.Effect[Unit, Err, R] {
   let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
   ignore(_cap)
   ffi_query_prefetch(@ffi.js(self), @ffi.js(args)).cast()
@@ -560,13 +560,90 @@ pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::get(
 }
 
 ///|
+/// Declarative component query entry (`{ name, query, args }`) bound into `Component.define({ queries })`.
+#external
+pub type CompQuery[Props, Model]
+
+///|
+/// Pack a slice of `CompQuery[Props, Model]` entries into an opaque `@effect/ui` `queries` record.
+///
+/// - **Extension**: Cross-package serializer for declarative component `queries` records.
+pub fn[Props, Model] CompQuery::to_record_raw(
+  queries : ArrayView[CompQuery[Props, Model]],
+) -> UiAny {
+  let out = @ffi.ffi_obj_new()
+  for q in queries {
+    ffi_comp_query_assign(out, @ffi.js(q))
+  }
+  out.cast()
+}
+
+///|
+extern "js" fn ffi_comp_query_assign(rec : @ffi.Js, entry : @ffi.Js) -> Unit =
+  #| (rec, entry) => {
+  #|   rec[entry.name] = { query: entry.query, args: entry.args };
+  #| }
+
+///|
+extern "js" fn ffi_make_comp_query(
+  name : String,
+  query : @ffi.Js,
+  args_fn : (@ffi.Js, @ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (name, query, argsFn) => ({ name, query, args: ({ props, model }) => argsFn(props, model) })
+
+///|
+/// Bind this `QueryKey` as a declarative component query for `Component.define({ queries })`.
+/// Return `None` from `args` to disable fetching until prerequisites are ready.
+///
+/// - **Extension**: Declarative component query constructor over `{ query, args }`.
+pub fn[Args, A, E, RQ, Props, Model] QueryKey::comp_query(
+  self : QueryKey[Args, A, E, RQ],
+  name : String,
+  args : (Props, Model) -> Args?,
+) -> CompQuery[Props, Model] {
+  ffi_make_comp_query(name, @ffi.js(self), fn(
+    p : @ffi.Js,
+    m : @ffi.Js,
+  ) -> @ffi.Js {
+    match args(p.cast(), m.cast()) {
+      Some(a) => @ffi.ffi_box_msg(@ffi.js(a))
+      None => @ffi.ffi_undefined()
+    }
+  }).cast()
+}
+
+///|
+/// Return the fetcher `Layer` implementing this `BoundQuery` (`Query.Service.toLayer`).
+///
+/// - **Extension**: Fetcher-only `Layer` builder delegating to `QueryKey::to_layer`.
+pub fn[Args, A, E, RFetch] BoundQuery::to_layer(
+  self : BoundQuery[Args, A, E, RFetch],
+) -> @Effect.Layer[@Effect.NoEnv, Error, RFetch] {
+  self.key.to_layer(self.fetcher)
+}
+
+///|
+/// Bind this `BoundQuery` as a declarative component query (`Component.define({ queries })`).
+/// Return `None` from `args` to disable fetching until prerequisites are ready.
+///
+/// - **Extension**: Declarative component query constructor delegating to `QueryKey::comp_query`.
+pub fn[Args, A, E, RFetch, Props, Model] BoundQuery::comp_query(
+  self : BoundQuery[Args, A, E, RFetch],
+  name : String,
+  args : (Props, Model) -> Args?,
+) -> CompQuery[Props, Model] {
+  self.key.comp_query(name, args)
+}
+
+///|
 /// Inspect the current cached `AsyncResult` of a `BoundQuery` without fetching.
 ///
 /// - **Extension**: Typed cache peek delegating to `QueryKey::peek`.
-pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::peek(
+pub fn[Args, A, E, RFetch, Err, R : HasCache] BoundQuery::peek(
   self : BoundQuery[Args, A, E, RFetch],
   args : Args,
-) -> @Effect.Effect[@Atom.AsyncResult[A, E], @Effect.NoError, R] {
+) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R] {
   self.key.peek(args)
 }
 
@@ -574,10 +651,10 @@ pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::peek(
 /// Stream reactive `AsyncResult` changes for a `BoundQuery` entry.
 ///
 /// - **Extension**: Typed reactive watcher delegating to `QueryKey::changes`.
-pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::changes(
+pub fn[Args, A, E, RFetch, Err, R : HasCache] BoundQuery::changes(
   self : BoundQuery[Args, A, E, RFetch],
   args : Args,
-) -> @Stream.Stream[@Atom.AsyncResult[A, E], @Effect.NoError, R] {
+) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R] {
   self.key.changes(args)
 }
 

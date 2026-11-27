@@ -51,7 +51,7 @@ pub fn open_tui_subscription_on_resize(Handler) -> @Ui.SubItem[@Schema.Unknown, 
 
 pub fn[T] open_tui_subscription_shortcuts(T, options? : EventOptions) -> @Ui.SubItem[OpenTuiSubscriptionShortcutsOut, @Effect.NoEnv]
 
-pub fn[Props, Model, Msg, R] opentui_make_component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] opentui_make_component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
 
 pub fn[Props, Msg, R] ot_box(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 

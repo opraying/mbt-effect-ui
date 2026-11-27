@@ -14,13 +14,14 @@ pub fn[Props, Model, Msg, R] html_component(
   ],
   view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]],
+  queries? : ArrayView[@Ui.CompQuery[Props, Model]],
   props_schema? : @Ui.AnySchema[Props],
   model_schema? : @Ui.AnySchema[Model],
   msg_schema? : @Ui.AnySchema[Msg],
 ) -> @Ui.UiComp[Props, Model, Msg, R] {
   let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
   let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
-    @ffi.js(update(ctx.cast(), msg.cast()))
+    @ffi.js(update(ctx.cast(), @ffi.ffi_unbox_msg(msg).cast()))
   }
   let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
     @ffi.js(view(h.cast(), model.cast()))
@@ -49,8 +50,12 @@ pub fn[Props, Model, Msg, R] html_component(
     Some(s) => @ffi.js(s)
     None => any_s
   }
+  let qs = match queries {
+    Some(list) => @ffi.js(@Ui.CompQuery::to_record_raw(list))
+    None => @ffi.ffi_undefined()
+  }
   let comp_def = ffi_html_component(
-    ffi_html_def_opts(name, ps, ms, mgs, @ffi.ffi_undefined()),
+    ffi_html_def_opts(name, ps, ms, mgs, @ffi.ffi_undefined(), qs),
   )
   ffi_make_html_comp(
     comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
@@ -77,6 +82,7 @@ pub fn[Props, Model, Msg, Ev, R] html_emit_component(
   ],
   view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]],
+  queries? : ArrayView[@Ui.CompQuery[Props, Model]],
   props_schema? : @Ui.AnySchema[Props],
   model_schema? : @Ui.AnySchema[Model],
   msg_schema? : @Ui.AnySchema[Msg],
@@ -84,7 +90,7 @@ pub fn[Props, Model, Msg, Ev, R] html_emit_component(
 ) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R] {
   let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
   let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
-    @ffi.js(update(ctx.cast(), msg.cast()))
+    @ffi.js(update(ctx.cast(), @ffi.ffi_unbox_msg(msg).cast()))
   }
   let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
     @ffi.js(view(h.cast(), model.cast()))
@@ -117,7 +123,13 @@ pub fn[Props, Model, Msg, Ev, R] html_emit_component(
     Some(s) => @ffi.js(s)
     None => any_s
   }
-  let comp_def = ffi_html_component(ffi_html_def_opts(name, ps, ms, mgs, es))
+  let qs = match queries {
+    Some(list) => @ffi.js(@Ui.CompQuery::to_record_raw(list))
+    None => @ffi.ffi_undefined()
+  }
+  let comp_def = ffi_html_component(
+    ffi_html_def_opts(name, ps, ms, mgs, es, qs),
+  )
   ffi_make_html_comp(
     comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
   ).cast()
@@ -180,10 +192,12 @@ extern "js" fn ffi_html_def_opts(
   model_schema : @ffi.Js,
   msg_schema : @ffi.Js,
   events_schema : @ffi.Js,
+  queries : @ffi.Js,
 ) -> @ffi.Js =
-  #| (name, propsSchema, modelSchema, msgSchema, eventsSchema) => {
+  #| (name, propsSchema, modelSchema, msgSchema, eventsSchema, queries) => {
   #|   const o = { name, props: propsSchema, model: modelSchema, message: msgSchema };
   #|   if (eventsSchema !== undefined) o.events = eventsSchema;
+  #|   if (queries !== undefined) o.queries = queries;
   #|   return o;
   #| }
 
@@ -264,6 +278,16 @@ pub fn[Props, Msg, R] html_h2(
 }
 
 ///|
+/// Start an HTML `<h3>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<h3>` element builder over `@effect/ui/html/Html.Elements.h3`.
+pub fn[Props, Msg, R] html_h3(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "h3").cast()
+}
+
+///|
 /// Start an HTML `<button>` builder inside `ViewCtx`.
 ///
 /// - **Extension**: Typed `<button>` element builder over `@effect/ui/html/Html.Elements.button`.
@@ -339,6 +363,16 @@ pub fn[Props, Msg, R] html_li(
 /// - **Extension**: Typed `<a>` element builder over `@effect/ui/html/Html.Elements.a`.
 pub fn[Props, Msg, R] html_a(h : @Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R] {
   ffi_html_tag(@ffi.js(h), "a").cast()
+}
+
+///|
+/// Start an HTML `<output>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<output>` element builder over `@effect/ui/html/Html.Elements.output`.
+pub fn[Props, Msg, R] html_output(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "output").cast()
 }
 
 ///|

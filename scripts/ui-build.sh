@@ -12,6 +12,7 @@
 #   ./scripts/ui-build.sh publish-check
 #   ./scripts/ui-build.sh example
 #   ./scripts/ui-build.sh hermes
+#   ./scripts/ui-build.sh browser-e2e
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -50,6 +51,7 @@ Effect & quality commands:
   inspect <filter...>      Inspect tsrs-resolved TypeScript types, channels, and exports of Effect/@effect modules.
   example                  Run examples/app and examples/counter-ssr on Node (output compared) and examples/module (.js + .d.ts + tsc).
   hermes                   examples/app -> IIFE (rolldown) -> bare-context run -> Hermes bytecode when hermesc exists.
+  browser-e2e              Run real Headless Chromium SSR + client hydration E2E suite via opraying/playwright.
   parity [args...]         Compare upstream TypeScript effect/* exports against MoonBit packages.
   publish-check            Verify tree, extern ABI, generated freshness, 0-warning check, and .moonignore archive.
 EOF
@@ -324,6 +326,9 @@ case "${cmd}" in
     ;;
   fmt-check)
     ./scripts/check-fmt.sh check
+    ;;
+  browser-e2e)
+    ./scripts/test-browser-e2e.sh "$@"
     ;;
   -h | --help | help | "")
     usage

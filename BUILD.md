@@ -29,6 +29,7 @@ Invariants live in [`AGENTS.md`](AGENTS.md). Generator rules live in [`scripts/T
 | `./scripts/ui-build.sh infer-env` / `check-infer-env` | Run / self-test capability bound inference (`infer-env.mjs`). |
 | `./scripts/ui-build.sh example` | Build & run `examples/app`, `examples/counter-ssr`, and `examples/module` (`tsc`). |
 | `./scripts/ui-build.sh hermes` | Rolldown neutral IIFE of `examples/app`, 4-global VM check, and `hermesc` bytecode v100 verification. |
+| `./scripts/ui-build.sh browser-e2e` | Run SSR + Rolldown client hydration E2E in Real Headless Chromium via `opraying/playwright` (`scripts/test-browser-e2e.sh`). |
 | `./scripts/ui-build.sh parity [--check]` | Check export-name coverage against `@effect/ui*`. |
 | `./scripts/ui-build.sh publish-check` | Tree, ABI, generated freshness, 0-warning check, and `.moonignore` archive check. |
 | `./scripts/ui-build.sh fmt` / `fmt-check` | Format / check MoonBit formatting on hand-written code. |

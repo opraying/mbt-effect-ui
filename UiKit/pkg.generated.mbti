@@ -11,10 +11,6 @@ import {
 }
 
 // Values
-pub fn accordion(HelperBase, options? : AccordionOptionsHandle) -> Child
-
-pub fn accordion_item(HelperBase, options? : AccordionOptionsHandle) -> Child
-
 pub fn alert_dialog(Helper, options? : AlertDialogOptionsHandle) -> Child
 
 pub fn autocomplete(HelperBase, options? : AutocompleteOptionsHandle) -> Child
@@ -28,8 +24,6 @@ pub fn button(ButtonH, on_press? : @Schema.Unknown) -> ButtonElement
 pub fn calendar(HelperBase, options? : CalendarOptionsHandle) -> Child
 
 pub fn checkbox_group(HelperBase, options? : CheckboxGroupOptionsHandle) -> Child
-
-pub fn collapsible(HelperBase, options? : CollapsibleOptionsHandle) -> Child
 
 pub fn combobox(HelperBase, options? : ComboboxOptionsHandle) -> Child
 
@@ -63,15 +57,33 @@ pub fn form(HelperBase, options? : FormOptionsHandle) -> Child
 
 pub fn input(InputH, options? : InputOptions) -> InputElement
 
+pub fn[Props, Msg, R] kit_accordion(@Ui.ViewCtx[Props], value~ : ArrayView[String], on_value_change~ : (Array[String]) -> Msg, multiple? : Bool, disabled? : Bool, keep_mounted? : Bool, orientation? : String, key? : String, view~ : (AccordionParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_accordion_item(@Ui.ViewCtx[Props], value~ : String, disabled? : Bool, keep_mounted? : Bool, key? : String, view~ : (AccordionItemParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
 pub fn[Props, Msg, R] kit_button_view(@Ui.ViewCtx[Props], String, on_press? : Msg, disabled? : Bool) -> @Ui.ViewNode[Msg, R]
 
 pub fn[Props, Msg, R] kit_checkbox(@Ui.ViewCtx[Props], checked~ : Bool, on_toggle~ : (Bool) -> Msg, indeterminate? : Bool, disabled? : Bool, read_only? : Bool, required? : Bool, name? : String, key? : String, view~ : (CheckboxParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
+pub fn[Props, Msg, R] kit_collapsible(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, disabled? : Bool, keep_mounted? : Bool, key? : String, view~ : (CollapsibleParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
 pub fn[Props, Msg, R] kit_dialog(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, modal? : Bool, top_layer? : Bool, key? : String, view~ : (DialogParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_popover(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, side? : String, align? : String, modal? : Bool, keep_mounted? : Bool, top_layer? : Bool, key? : String, view~ : (PopoverParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_progress(@Ui.ViewCtx[Props], value~ : Double?, min? : Double, max? : Double, value_text? : String, key? : String, view~ : (ProgressParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_radio_group(@Ui.ViewCtx[Props], value~ : String?, items~ : ArrayView[(String, Bool)], on_pick~ : (String) -> Msg, disabled? : Bool, read_only? : Bool, required? : Bool, name? : String, key? : String, view~ : (RadioGroupParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_select(@Ui.ViewCtx[Props], open~ : Bool, value~ : String?, items~ : ArrayView[(String, String, Bool)], on_open_change~ : (Bool) -> Msg, on_pick~ : (String?) -> Msg, placeholder? : String, disabled? : Bool, required? : Bool, name? : String, top_layer? : Bool, key? : String, view~ : (SelectParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_slider(@Ui.ViewCtx[Props], value~ : Double, on_change~ : (Double) -> Msg, on_commit? : (Double) -> Msg, min? : Double, max? : Double, step? : Double, disabled? : Bool, orientation? : String, key? : String, view~ : (SliderParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn[Props, Msg, R] kit_switch(@Ui.ViewCtx[Props], checked~ : Bool, on_toggle~ : (Bool) -> Msg, disabled? : Bool, read_only? : Bool, required? : Bool, name? : String, view~ : (SwitchParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn[Props, Msg, R] kit_tabs(@Ui.ViewCtx[Props], value~ : String?, tabs~ : ArrayView[(String, Bool)], on_select~ : (String) -> Msg, orientation? : String, key? : String, view~ : (TabsParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_tooltip(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, side? : String, align? : String, delay? : Double, disabled? : Bool, describes_trigger? : Bool, top_layer? : Bool, key? : String, view~ : (TooltipParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn list_navigation_arrow_keys(String, rtl? : Bool) -> ArrowKeys
 
@@ -99,8 +111,6 @@ pub fn number_field(HelperBase, options? : NumberFieldOptionsHandle) -> Child
 
 pub fn otp_field(HelperBase, options? : OTPFieldOptionsHandle) -> Child
 
-pub fn popover(HelperBase, options? : PopoverOptionsHandle) -> Child
-
 pub fn popover_trigger(PopoverH, options? : PopoverOptions) -> DialogTriggerElement
 
 pub fn positioning_arrow_style(String) -> String
@@ -119,23 +129,15 @@ pub fn preview_card(HelperBase, options? : PreviewCardOptionsHandle) -> Child
 
 pub fn preview_card_trigger(PreviewCardH, options? : PreviewCardOptions) -> PreviewCardTriggerElement
 
-pub fn progress(HelperBase, options? : ProgressOptionsHandle) -> Child
-
-pub fn radio_group(HelperBase, options? : RadioGroupOptionsHandle) -> Child
-
 pub fn radio_group_make_radio_group(value~ : @Schema.Schema[String, String]) -> Headless
 
 pub fn range_calendar(HelperBase, options? : RangeCalendarOptionsHandle) -> Child
 
 pub fn scroll_area(HelperBase, options? : ScrollAreaOptionsHandle) -> Child
 
-pub fn select(HelperBase, options? : SelectOptionsHandle) -> Child
-
 pub fn select_make_select(value~ : @Schema.Schema[String, String]) -> Headless
 
 pub fn separator(SeparatorH, options? : SeparatorOptions) -> SeparatorElement
-
-pub fn slider(HelperBase, options? : SliderOptionsHandle) -> Child
 
 pub fn sortable_list(HelperBase, options? : SortableListOptionsHandle) -> Child
 
@@ -150,8 +152,6 @@ pub fn toggle_group(HelperBase, options? : ToggleGroupOptionsHandle) -> Child
 pub fn toggle_group_make_toggle_group(value~ : @Schema.Schema[String, String]) -> Headless
 
 pub fn toolbar(HelperBase, options? : ToolbarOptionsHandle) -> Child
-
-pub fn tooltip(HelperBase, options? : TooltipOptionsHandle) -> Child
 
 pub fn tooltip_provider(HelperBase, options? : TooltipOptionsHandle) -> Child
 
@@ -187,7 +187,24 @@ pub fn virtual_list_window(Int32, Double, Double, Double, overscan? : Int32) -> 
 
 // Types and methods
 #external
-pub type AccordionOptionsHandle
+pub type AccordionItemParts
+pub fn AccordionItemParts::disabled(Self) -> Bool
+pub fn[Msg, R] AccordionItemParts::header(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn AccordionItemParts::mounted(Self) -> Bool
+pub fn AccordionItemParts::open(Self) -> Bool
+pub fn AccordionItemParts::orientation(Self) -> String
+pub fn[Msg, R] AccordionItemParts::panel(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] AccordionItemParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] AccordionItemParts::trigger(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn AccordionItemParts::value(Self) -> String
+
+#external
+pub type AccordionParts
+pub fn AccordionParts::disabled(Self) -> Bool
+pub fn AccordionParts::multiple(Self) -> Bool
+pub fn AccordionParts::orientation(Self) -> String
+pub fn[Msg, R] AccordionParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn AccordionParts::value(Self) -> Array[String]
 
 #external
 pub type AlertDialogOptionsHandle
@@ -230,7 +247,13 @@ pub fn[Msg, R] CheckboxParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBui
 pub type Child
 
 #external
-pub type CollapsibleOptionsHandle
+pub type CollapsibleParts
+pub fn CollapsibleParts::disabled(Self) -> Bool
+pub fn CollapsibleParts::mounted(Self) -> Bool
+pub fn CollapsibleParts::open(Self) -> Bool
+pub fn[Msg, R] CollapsibleParts::panel(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] CollapsibleParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] CollapsibleParts::trigger(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 #external
 pub type ComboboxFilter
@@ -384,7 +407,20 @@ pub type PopoverOptions
 pub fn PopoverOptions::from_json(@json.Json) -> Self
 
 #external
-pub type PopoverOptionsHandle
+pub type PopoverParts
+pub fn PopoverParts::align(Self) -> String
+pub fn[Msg, R] PopoverParts::arrow(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] PopoverParts::backdrop(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] PopoverParts::close(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] PopoverParts::description(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn PopoverParts::mounted(Self) -> Bool
+pub fn PopoverParts::open(Self) -> Bool
+pub fn[Msg, R] PopoverParts::popup(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] PopoverParts::portal(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] PopoverParts::positioner(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn PopoverParts::side(Self) -> String
+pub fn[Msg, R] PopoverParts::title(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] PopoverParts::trigger(Self, @Ui.ViewBuilder[Msg, R], open_on_hover? : Bool) -> @Ui.ViewBuilder[Msg, R]
 
 #external
 pub type PositioningArgs
@@ -443,10 +479,25 @@ pub type PreviewCardOptionsHandle
 pub type PreviewCardTriggerElement
 
 #external
-pub type ProgressOptionsHandle
+pub type ProgressParts
+pub fn[Msg, R] ProgressParts::indicator(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] ProgressParts::label(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn ProgressParts::percentage(Self) -> Double?
+pub fn[Msg, R] ProgressParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn ProgressParts::status(Self) -> String
+pub fn[Msg, R] ProgressParts::track(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] ProgressParts::value(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn ProgressParts::value_text(Self) -> String?
 
 #external
-pub type RadioGroupOptionsHandle
+pub type RadioGroupParts
+pub fn RadioGroupParts::disabled(Self) -> Bool
+pub fn[Msg, R] RadioGroupParts::indicator(Self, @Ui.ViewBuilder[Msg, R], String, keep_mounted? : Bool) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] RadioGroupParts::radio(Self, @Ui.ViewBuilder[Msg, R], String) -> @Ui.ViewBuilder[Msg, R]
+pub fn RadioGroupParts::read_only(Self) -> Bool
+pub fn RadioGroupParts::required(Self) -> Bool
+pub fn[Msg, R] RadioGroupParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn RadioGroupParts::value(Self) -> String?
 
 #external
 pub type RangeCalendarOptionsHandle
@@ -459,7 +510,23 @@ pub fn Sample::from_json(@json.Json) -> Self
 pub type ScrollAreaOptionsHandle
 
 #external
-pub type SelectOptionsHandle
+pub type SelectParts
+pub fn[Msg, R] SelectParts::backdrop(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn SelectParts::disabled(Self) -> Bool
+pub fn[Msg, R] SelectParts::icon(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SelectParts::item(Self, @Ui.ViewBuilder[Msg, R], String) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SelectParts::item_indicator(Self, @Ui.ViewBuilder[Msg, R], String, keep_mounted? : Bool) -> @Ui.ViewBuilder[Msg, R]?
+pub fn[Msg, R] SelectParts::item_text(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SelectParts::label(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SelectParts::list(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn SelectParts::mounted(Self) -> Bool
+pub fn SelectParts::open(Self) -> Bool
+pub fn SelectParts::placeholder(Self) -> Bool
+pub fn[Msg, R] SelectParts::popup(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SelectParts::positioner(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn SelectParts::selected(Self) -> String?
+pub fn[Msg, R] SelectParts::trigger(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SelectParts::value(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 #external
 pub type SeparatorElement
@@ -472,7 +539,17 @@ pub type SeparatorOptions
 pub fn SeparatorOptions::from_json(@json.Json) -> Self
 
 #external
-pub type SliderOptionsHandle
+pub type SliderParts
+pub fn[Msg, R] SliderParts::control(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn SliderParts::disabled(Self) -> Bool
+pub fn SliderParts::dragging(Self) -> Bool
+pub fn[Msg, R] SliderParts::indicator(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn SliderParts::orientation(Self) -> String
+pub fn[Msg, R] SliderParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SliderParts::thumb(Self, @Ui.ViewBuilder[Msg, R], @Ui.ViewBuilder[Msg, R], index? : Int32) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SliderParts::track(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] SliderParts::value(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn SliderParts::values(Self) -> Array[Double]
 
 #external
 pub type SortableListOptionsHandle
@@ -520,6 +597,16 @@ pub type ToolbarOptionsHandle
 
 #external
 pub type TooltipOptionsHandle
+
+#external
+pub type TooltipParts
+pub fn TooltipParts::align(Self) -> String
+pub fn[Msg, R] TooltipParts::arrow(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn TooltipParts::open(Self) -> Bool
+pub fn[Msg, R] TooltipParts::popup(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[Msg, R] TooltipParts::positioner(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn TooltipParts::side(Self) -> String
+pub fn[Msg, R] TooltipParts::trigger(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 #external
 pub type TypeaheadResetOut

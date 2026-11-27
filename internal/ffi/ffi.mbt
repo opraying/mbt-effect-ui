@@ -420,6 +420,43 @@ pub extern "js" fn ffi_is_undefined(v : Js) -> Bool =
   #| (v) => v === undefined
 
 ///|
+/// Return the shared frozen sentinel used to box MoonBit `Unit` (`()` -> `undefined`) across
+/// `@effect/ui` event/query boundaries that reserve `undefined` for "ignore" / "disabled".
+pub extern "js" fn ffi_unit_sentinel() -> Js =
+  #| () => {
+  #|   let s = globalThis.__mbtUiUnitSentinel;
+  #|   if (s === undefined) {
+  #|     s = Object.freeze({ "~mbtUnit": 1 });
+  #|     globalThis.__mbtUiUnitSentinel = s;
+  #|   }
+  #|   return s;
+  #| }
+
+///|
+/// Box JS `undefined` (MoonBit `Unit`) into the frozen unit sentinel while passing all other values through unchanged.
+pub extern "js" fn ffi_box_msg(msg : Js) -> Js =
+  #| (msg) => {
+  #|   if (msg !== undefined) return msg;
+  #|   let s = globalThis.__mbtUiUnitSentinel;
+  #|   if (s === undefined) {
+  #|     s = Object.freeze({ "~mbtUnit": 1 });
+  #|     globalThis.__mbtUiUnitSentinel = s;
+  #|   }
+  #|   return s;
+  #| }
+
+///|
+/// Unbox the MoonBit unit sentinel back into JS `undefined` (`()`).
+pub extern "js" fn ffi_unbox_msg(msg : Js) -> Js =
+  #| (msg) => {
+  #|   if (msg === globalThis.__mbtUiUnitSentinel) return undefined;
+  #|   if (msg !== null && typeof msg === "object" && msg["~mbtUnit"] === 1 && Object.keys(msg).length === 1) {
+  #|     return undefined;
+  #|   }
+  #|   return msg;
+  #| }
+
+///|
 #module("effect/Schedule")
 pub extern "js" fn ffi_schedule_recurs(times : Int32) -> Js = "recurs"
 

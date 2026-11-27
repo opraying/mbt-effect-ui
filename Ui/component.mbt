@@ -124,6 +124,19 @@ pub fn[Props, Model, Msg, R] UpdateCtx::props(
 }
 
 ///|
+/// Read a declarative component query's current `@Atom.AsyncResult[A, E]` inside `update` (`$.queries[name]`).
+///
+/// - **Extension**: Typed accessor for `@effect/ui` `$.queries[name]` returning `@Atom.AsyncResult[A, E]`.
+pub fn[Props, Model, Msg, R, A, E] UpdateCtx::query_result(
+  self : UpdateCtx[Props, Model, Msg, R],
+  name : String,
+) -> @Atom.AsyncResult[A, E] {
+  ffi_read_ctx_query(@ffi.js(self), name, fn() {
+    ffi_async_result_initial(false)
+  }).cast()
+}
+
+///|
 /// Transition to a new `Model` without issuing any Commands.
 ///
 /// - **Extension**: Typed builder for `$.set(model)` in `update`.
@@ -237,6 +250,19 @@ pub fn[Props, Model, Msg, Ev, R] EmitUpdateCtx::props(
 }
 
 ///|
+/// Read a declarative component query's current `@Atom.AsyncResult[A, E]` inside `EmitUpdateCtx` (`$.queries[name]`).
+///
+/// - **Extension**: Typed accessor for `@effect/ui` `$.queries[name]` returning `@Atom.AsyncResult[A, E]`.
+pub fn[Props, Model, Msg, Ev, R, A, E] EmitUpdateCtx::query_result(
+  self : EmitUpdateCtx[Props, Model, Msg, Ev, R],
+  name : String,
+) -> @Atom.AsyncResult[A, E] {
+  ffi_read_ctx_query(@ffi.js(self), name, fn() {
+    ffi_async_result_initial(false)
+  }).cast()
+}
+
+///|
 /// Transition to a new `Model` inside an event-emitting component.
 ///
 /// - **Extension**: Typed `$.set(model)` helper on `EmitUpdateCtx`.
@@ -326,11 +352,13 @@ extern "js" fn ffi_component_def_opts(
   msg_schema : @ffi.Js,
   events_schema : @ffi.Js,
   elements : @ffi.Js,
+  queries : @ffi.Js,
 ) -> @ffi.Js =
-  #| (name, propsSchema, modelSchema, msgSchema, eventsSchema, elements) => {
+  #| (name, propsSchema, modelSchema, msgSchema, eventsSchema, elements, queries) => {
   #|   const defOpts = { name, props: propsSchema, model: modelSchema, message: msgSchema };
   #|   if (eventsSchema !== undefined) defOpts.events = eventsSchema;
   #|   if (elements !== undefined) defOpts.elements = elements;
+  #|   if (queries !== undefined) defOpts.queries = queries;
   #|   return defOpts;
   #| }
 
@@ -363,13 +391,14 @@ pub fn[Props, Model, Msg, R] UiComp::make(
   update~ : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[Model, Msg, R],
   view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]],
+  queries? : ArrayView[CompQuery[Props, Model]],
   props_schema? : AnySchema[Props],
   model_schema? : AnySchema[Model],
   msg_schema? : AnySchema[Msg],
 ) -> UiComp[Props, Model, Msg, R] {
   let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
   let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
-    @ffi.js(update(ctx.cast(), msg.cast()))
+    @ffi.js(update(ctx.cast(), @ffi.ffi_unbox_msg(msg).cast()))
   }
   let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
     @ffi.js(view(h.cast(), model.cast()))
@@ -398,6 +427,10 @@ pub fn[Props, Model, Msg, R] UiComp::make(
     Some(s) => @ffi.js(s)
     None => any_s
   }
+  let qs = match queries {
+    Some(list) => @ffi.js(CompQuery::to_record_raw(list))
+    None => @ffi.ffi_undefined()
+  }
   let comp_def = ffi_component_define(
     ffi_component_def_opts(
       name,
@@ -406,6 +439,7 @@ pub fn[Props, Model, Msg, R] UiComp::make(
       mgs,
       @ffi.ffi_undefined(),
       @ffi.ffi_undefined(),
+      qs,
     ),
   )
   ffi_component_make(
@@ -428,6 +462,7 @@ pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(
   ],
   view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]],
+  queries? : ArrayView[CompQuery[Props, Model]],
   props_schema? : AnySchema[Props],
   model_schema? : AnySchema[Model],
   msg_schema? : AnySchema[Msg],
@@ -435,7 +470,7 @@ pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(
 ) -> UiEmitComp[Props, Model, Msg, Ev, R] {
   let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
   let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
-    @ffi.js(update(ctx.cast(), msg.cast()))
+    @ffi.js(update(ctx.cast(), @ffi.ffi_unbox_msg(msg).cast()))
   }
   let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
     @ffi.js(view(h.cast(), model.cast()))
@@ -468,8 +503,12 @@ pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(
     Some(s) => @ffi.js(s)
     None => any_s
   }
+  let qs = match queries {
+    Some(list) => @ffi.js(CompQuery::to_record_raw(list))
+    None => @ffi.ffi_undefined()
+  }
   let comp_def = ffi_component_define(
-    ffi_component_def_opts(name, ps, ms, mgs, es, @ffi.ffi_undefined()),
+    ffi_component_def_opts(name, ps, ms, mgs, es, @ffi.ffi_undefined(), qs),
   )
   ffi_component_make(
     comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
@@ -512,8 +551,8 @@ pub fn[PProps, CProps, CModel, CMsg, Ev, RC, Msg] ViewCtx::child_on(
   key? : String,
 ) -> ViewNode[Msg, RC] {
   let cb = fn(ev : @ffi.Js) -> @ffi.Js {
-    match on_emit(ev.cast()) {
-      Some(m) => @ffi.js(m)
+    match on_emit(@ffi.ffi_unbox_msg(ev).cast()) {
+      Some(m) => @ffi.ffi_box_msg(@ffi.js(m))
       None => @ffi.ffi_undefined()
     }
   }
@@ -562,6 +601,17 @@ pub fn[Props, Model, Msg, Ev, ROut, RRemain, RIn] UiEmitComp::provide(
 }
 
 ///|
+/// Satisfy one declarative `BoundQuery` dependency on an event-emitting component.
+///
+/// - **Extension**: Typed query Layer provision helper over `@effect/ui/Component.provide`.
+pub fn[Props, Model, Msg, Ev, R, Args, A, E, RFetch] UiEmitComp::provide_query(
+  self : UiEmitComp[Props, Model, Msg, Ev, R],
+  query : BoundQuery[Args, A, E, RFetch],
+) -> UiEmitComp[Props, Model, Msg, Ev, R] {
+  ffi_component_provide(@ffi.js(self), @ffi.js(query.to_layer())).cast()
+}
+
+///|
 /// Convert a typed `UiEmitComp` into a raw `Members` handle.
 ///
 /// - **Extension**: Zero-cost bridge to generated component APIs.
@@ -584,6 +634,17 @@ pub fn[Props, Model, Msg, ROut, RRemain, RIn] UiComp::provide(
   layer : @Effect.Layer[ROut, Error, RIn],
 ) -> UiComp[Props, Model, Msg, RRemain] {
   ffi_component_provide(@ffi.js(self), @ffi.js(layer)).cast()
+}
+
+///|
+/// Satisfy one declarative `BoundQuery` dependency on this component (`Component.provide(comp, query.to_layer())`).
+///
+/// - **Extension**: Typed query Layer provision helper over `@effect/ui/Component.provide`.
+pub fn[Props, Model, Msg, R, Args, A, E, RFetch] UiComp::provide_query(
+  self : UiComp[Props, Model, Msg, R],
+  query : BoundQuery[Args, A, E, RFetch],
+) -> UiComp[Props, Model, Msg, R] {
+  ffi_component_provide(@ffi.js(self), @ffi.js(query.to_layer())).cast()
 }
 
 ///|

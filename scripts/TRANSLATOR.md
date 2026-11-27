@@ -30,3 +30,9 @@ No generator writes `.ts` or `.js` files into the repository.
 ## Write-if-changed
 
 `gen-ui.mjs` formats with `moonfmt` and skips writes when formatted content is unchanged.
+
+## Upstream `@effect/ui` runtime constraints (v0.3.0 notes)
+
+- **`undefined` sentinel vs MoonBit `Unit`**: Upstream View handlers and child `onEmit` treat `undefined` as "ignore event", and `queries` treats `args === undefined` as "query disabled". Overlays box MoonBit `()` into `ffi_unit_sentinel()` on emission/query-args and unbox via `ffi_unbox_msg()` in component `update` / `QueryKey::to_layer` / `child_on`.
+- **Element `.disabled` & `Object.hasOwn`**: Upstream `@effect/ui` uses ES2022 `Object.hasOwn` across hot view/validation paths, and `@effect/ui-kit` parts (`Switch`, etc.) require `Html.Element` builders (`.disabled(...)`), provided automatically by `ffi_html_tag` in `UiHtml/html.mbt`.
+- **Top-layer `<dialog popover="manual">` & generated IDs**: `Dialog`/`Popover` reset `<dialog>` geometry to a `0x0` manual-popover top-layer wrapper and assign owned `portalId`/`popupId` values for `aria-labelledby`; chain custom `data-testid` or style `.popup` explicitly after applying parts.

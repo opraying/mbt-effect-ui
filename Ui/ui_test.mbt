@@ -160,23 +160,18 @@ async test "QueryKey peek/changes with AsyncResult and BoundQuery cache layer" {
     Error,
     @Effect.Provided[@Ui.Cache],
   ] = @Effect.gen(g => {
-    let before = bound.peek("alpha").map_error(fn(e) { (e : Error) }).bind(g)
+    let before = bound.peek("alpha").bind(g)
     let initial_ok = match before.view() {
       @Atom.Initial => true
       _ => false
     }
     let got = bound.get("alpha").bind(g)
-    let after = bound.peek("alpha").map_error(fn(e) { (e : Error) }).bind(g)
+    let after = bound.peek("alpha").bind(g)
     let after_cnt = match after.view() {
       @Atom.Success(v) => v.count
       _ => -1
     }
-    let seen = bound
-      .changes("alpha")
-      .take(1)
-      .run_collect()
-      .map_error(fn(e) { (e : Error) })
-      .bind(g)
+    let seen = bound.changes("alpha").take(1).run_collect().bind(g)
     let stream_cnt = match seen[0].view() {
       @Atom.Success(v) => v.count
       _ => -1

@@ -8,18 +8,18 @@ Sibling conventions follow `mbt-effect` / `mbt-agent`.
 
 | Path | Role |
 | --- | --- |
-| `internal/ffi/ffi.mbt` | Shared `extern "js"` helpers (module-private), cached `ffi_schema_any()`, `ffi_parse_json_safe()`. Marshaling calls npm `effect`. |
-| `Ui/` | Generated bindings for `@effect/ui/*` (15 modules) + overlays (`view.mbt` incl. `ElemRef[N]`/`PreventDefault`, `command_query_sub.mbt` incl. `CmdMode`/`CmdService`/`QueryKey`/`BoundQuery`/`SubItem`, `component.mbt` incl. `schema_from_json()`/`UiEmitComp`/`child_on`, `route_validation_head.mbt` incl. `TypedRoutes`/`FormValidator`/`FieldView`) |
+| `internal/ffi/ffi.mbt` | Shared `extern "js"` helpers (module-private), cached `ffi_schema_any()`, `ffi_parse_json_safe()`, frozen `Unit` sentinel boxing (`ffi_box_msg`/`ffi_unbox_msg`). Marshaling calls npm `effect`. |
+| `Ui/` | Generated bindings for `@effect/ui/*` (15 modules) + overlays (`view.mbt` incl. `ElemRef[N]`/`PreventDefault`/`ViewCtx::query_result`, `command_query_sub.mbt` incl. `CmdMode`/`CmdService`/`QueryKey`/`BoundQuery`/`CompQuery`/`SubItem`, `component.mbt` incl. `schema_from_json()`/`UiEmitComp`/`child_on`/`provide_query`, `route_validation_head.mbt` incl. `TypedRoutes`/`FormValidator`/`FieldView`) |
 | `UiTesting/` | Generated bindings for `@effect/ui/testing/*` (7 modules) + overlay (`story_play.mbt`: pure-MoonBit `test_host_settle`, `TestRoot`, `StoryCursor::{resolve_cmd, resolve_service, fail_service}`) |
-| `UiHtml/` | Generated bindings for `@effect/ui/html/*` (16 modules) + overlays (`dom_handles.mbt`, `html.mbt` incl. `html_focus`/`html_blur`/`html_measure`, `host_ssr_cmd_sub.mbt` incl. typed `UiHtmlMountError`) |
+| `UiHtml/` | Generated bindings for `@effect/ui/html/*` (16 modules) + overlays (`dom_handles.mbt`, `html.mbt` incl. `html_focus`/`html_blur`/`html_measure`/`html_h3`/`html_output`, `host_ssr_cmd_sub.mbt` incl. typed `UiHtmlMountError`) |
 | `UiHtmlTesting/` | Generated bindings for `@effect/ui/html/testing/*` (9 modules) + overlay (`ssr_play.mbt`: `HappyDomWindow` via `Effect.acquireRelease`, `ssr_verify_typed` returning `SsrError`) |
-| `UiKit/` | Generated bindings for `@effect/ui-kit/*` (49 modules) + overlay (`kit_helpers.mbt`: headless `kit_checkbox`, `kit_switch`, `kit_tabs`, `kit_dialog`, `typeahead_*`, `virtual_list_window`) |
+| `UiKit/` | Generated bindings for `@effect/ui-kit/*` (49 modules) + overlay (`kit_helpers.mbt`: headless `kit_checkbox`, `kit_switch`, `kit_tabs`, `kit_dialog`, `kit_collapsible`, `kit_accordion`, `kit_accordion_item`, `kit_radio_group`, `kit_tooltip`, `kit_popover`, `kit_select`, `kit_progress`, `kit_slider`, `typeahead_*`, `virtual_list_window`) |
 | `UiOpenTui/` | Generated bindings for `@effect/ui-opentui/*` (5 modules) + overlay (`opentui.mbt`) |
 | `UiOpenTuiTesting/` | Generated bindings for `@effect/ui-opentui/testing/*` (2 modules) + overlay (`opentui_test_helpers.mbt`) |
 | `UiDevTools/` | Generated bindings for `@effect/ui-devtools/*` (4 modules) + overlay (`devtools.mbt`: zero-stringify `@Schema.json_to_unknown`) |
 | `examples/` | `app/` (pure synchronous `TypedRoutes` + `FieldView` Hermes + Node sample), `counter-ssr/` (`UiHtml` SSR + `TestHost`), and `module/` (`.d.ts` TypeScript consumer) |
 | `tests/` | `infer-env/` and `inference/` capability-inference matrix |
-| `scripts/` | `ui-build.sh`, `ci.sh`, `check-tree.sh`, `pack-sdk.sh`, `test-sdk-consumer.sh`, `new-app.sh`, `api-snapshot.sh`, `abi.mjs`, `check-extern-abi.mjs`, `check-mbt-idioms.mjs`, `check-fmt.sh`, `tsrs-ir.mjs`, `gen-ui.mjs`, `ui-manifest.mjs`, `effect-manifest.mjs`, `opentui-stub.mjs`, `gen-dts.mjs`, `infer-env.mjs`, `check-*.mjs`, `TRANSLATOR.md` |
+| `scripts/` | `ui-build.sh`, `ci.sh`, `check-tree.sh`, `pack-sdk.sh`, `test-sdk-consumer.sh`, `test-browser-e2e.sh`, `new-app.sh`, `api-snapshot.sh`, `abi.mjs`, `check-extern-abi.mjs`, `check-mbt-idioms.mjs`, `check-fmt.sh`, `tsrs-ir.mjs`, `gen-ui.mjs`, `ui-manifest.mjs`, `effect-manifest.mjs`, `opentui-stub.mjs`, `gen-dts.mjs`, `infer-env.mjs`, `check-*.mjs`, `TRANSLATOR.md` |
 
 ## Invariants
 
@@ -48,6 +48,7 @@ Sibling conventions follow `mbt-effect` / `mbt-agent`.
 | R8 | Inference + `infer-env` | `./scripts/ui-build.sh check-infer-env` and `inference` | — |
 | R9 | Examples & `.d.ts` TypeScript consumer | `./scripts/ui-build.sh example` | — |
 | R10 | Neutral bundle & Hermes bytecode | `./scripts/ui-build.sh hermes` | — |
+| R11 | Real Chromium SSR/hydration browser E2E | `./scripts/ui-build.sh browser-e2e` | — |
 | R14 | Force regeneration bypassing `_build/tsrs-ir.json` | `./scripts/ui-build.sh generate --force` | `rm -rf _build` |
 | R15 | Refresh a single upstream package | `./scripts/ui-build.sh generate <Pkg>` | a full `gen-ui` run |
 

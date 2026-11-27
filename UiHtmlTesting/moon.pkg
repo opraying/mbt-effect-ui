@@ -11,6 +11,7 @@ import {
   "moonbitlang/async",
   "moonbitlang/core/json",
   "opraying/effect/Async",
+  "opraying/effect/Atom",
   "opraying/effect/Testing",
 } for "test"
 

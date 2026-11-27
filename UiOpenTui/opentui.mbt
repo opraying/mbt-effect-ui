@@ -14,13 +14,14 @@ pub fn[Props, Model, Msg, R] opentui_make_component(
   ],
   view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]],
+  queries? : ArrayView[@Ui.CompQuery[Props, Model]],
   props_schema? : @Ui.AnySchema[Props],
   model_schema? : @Ui.AnySchema[Model],
   msg_schema? : @Ui.AnySchema[Msg],
 ) -> @Ui.UiComp[Props, Model, Msg, R] {
   let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
   let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
-    @ffi.js(update(ctx.cast(), msg.cast()))
+    @ffi.js(update(ctx.cast(), @ffi.ffi_unbox_msg(msg).cast()))
   }
   let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
     @ffi.js(view(h.cast(), model.cast()))
@@ -49,7 +50,11 @@ pub fn[Props, Model, Msg, R] opentui_make_component(
     Some(s) => @ffi.js(s)
     None => any_s
   }
-  let comp_def = ffi_ot_component(ffi_ot_def_opts(name, ps, ms, mgs))
+  let qs = match queries {
+    Some(list) => @ffi.js(@Ui.CompQuery::to_record_raw(list))
+    None => @ffi.ffi_undefined()
+  }
+  let comp_def = ffi_ot_component(ffi_ot_def_opts(name, ps, ms, mgs, qs))
   ffi_make_ot_comp(
     comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
   ).cast()
@@ -61,8 +66,13 @@ extern "js" fn ffi_ot_def_opts(
   props_schema : @ffi.Js,
   model_schema : @ffi.Js,
   msg_schema : @ffi.Js,
+  queries : @ffi.Js,
 ) -> @ffi.Js =
-  #| (name, propsSchema, modelSchema, msgSchema) => ({ name, props: propsSchema, model: modelSchema, message: msgSchema })
+  #| (name, propsSchema, modelSchema, msgSchema, queries) => {
+  #|   const o = { name, props: propsSchema, model: modelSchema, message: msgSchema };
+  #|   if (queries !== undefined) o.queries = queries;
+  #|   return o;
+  #| }
 
 ///|
 #module("@effect/ui-opentui/OpenTui")

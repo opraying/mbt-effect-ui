@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+Real-browser E2E readiness, declarative component SSR queries, `Unit` (`()`) message/event soundness, and expanded headless UI Kit coverage for `opraying/ui`.
+
+- **Breaking**:
+  - `QueryKey::{peek, changes, prefetch}` and `BoundQuery::{peek, changes}` now use a polymorphic error type parameter `Err` instead of hardcoding `@Effect.NoError`, eliminating `.map_error(...)` boilerplate inside `@Effect.gen` workflows with typed error channels (e.g., `Error`).
+  - Added optional `queries? : ArrayView[CompQuery[Props, Model]]` parameter to `UiComp::make`, `UiEmitComp::make`, `html_component`, `html_emit_component`, and `opentui_make_component`.
+  - Replaced untyped `UiKit` factory bindings (`collapsible`, `accordion`, `accordion_item`, `radio_group`, `tooltip`, `popover`, `select`, `progress`, `slider` and their `*OptionsHandle`s) with strongly-typed headless overlays (`kit_collapsible`, `kit_accordion`, `kit_accordion_item`, `kit_radio_group`, `kit_tooltip`, `kit_popover`, `kit_select`, `kit_progress`, `kit_slider`).
+- **Fixed**:
+  - **`Unit` (`()`) message erasure across Elm handlers**: MoonBit compiles `Unit` (`()`) to JavaScript `undefined`, which `@effect/ui` reserves as its "no-op / ignore event" sentinel in View event dispatch and parent `onEmit`. `internal/ffi` now boxes `undefined` to a frozen sentinel (`{ "~mbtUnit": 1 }`) on handler return (`ViewBuilder::{on, on_ex, on_with}`, `ViewCtx::child_on`, `UiKit` event callbacks) and unboxes it back to `()` in `UiComp::make`, `UiEmitComp::make`, `html_component`, `html_emit_component`, and `opentui_make_component`, while keeping `None` / `Dispatch` absence as raw `undefined`.
+- **Added**:
+  - **Declarative component queries & SSR query hydration**: `CompQuery[Props, Model]`, `CompQuery::to_record_raw`, `QueryKey::comp_query`, `BoundQuery::{comp_query, to_layer}`, `UiComp::provide_query`, `UiEmitComp::provide_query`, optional `queries? : ArrayView[CompQuery[Props, Model]]` on all five component constructors, and `{ViewCtx, UpdateCtx, EmitUpdateCtx}::query_result` returning `@Atom.AsyncResult[A, E]`. Verified single-fetch SSR `"~query"` dehydration with zero client refetch on hydration.
+  - **8 additional `UiKit` headless parts overlays (13 total)** + `@UiHtml.{html_h3, html_output}`: `kit_collapsible` (`CollapsibleParts`), `kit_accordion` / `kit_accordion_item` (`AccordionParts`, `AccordionItemParts`), `kit_radio_group` (`RadioGroupParts`), `kit_tooltip` (`TooltipParts`), `kit_popover` (`PopoverParts`), `kit_select` (`SelectParts`), `kit_progress` (`ProgressParts`), and `kit_slider` (`SliderParts`).
+  - **Real Headless Chrome Playwright E2E harness (`./scripts/ui-build.sh browser-e2e` / `scripts/test-browser-e2e.sh`)**: builds an SSR server renderer + Rolldown-bundled browser client from the packed SDK tarball and drives real Chromium via `opraying/playwright` to verify `"~query"` hydration, `kit_checkbox` ARIA toggles, `Msg=Unit`/`Ev=Unit` `child_on`, `ElemRef` + `html_focus` (`document.activeElement`), and native CSS top-layer `<dialog popover="manual">` (`:popover-open` + `Escape`).
+
 ## 0.2.0
 
 Major ergonomic, Effect-integration, Schema, FFI soundness, and UI Kit headless-parts release of `opraying/ui`.

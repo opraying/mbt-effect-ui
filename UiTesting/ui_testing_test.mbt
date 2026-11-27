@@ -300,3 +300,58 @@ async test "SubItem bridges SubscriptionRef, PubSub, and Atom live in TestHost" 
   assert_eq(final_m.pub_v, "hello-ps")
   assert_eq(final_m.atom_v, 250)
 }
+
+///|
+async test "Msg = Unit and Ev = Unit fire cleanly via ViewBuilder::on, on_with, and child_on" {
+  let child : @Ui.UiEmitComp[Unit, Int32, Unit, Unit, @Effect.NoEnv] = @Ui.UiEmitComp::make(
+    "UnitChild",
+    init=fn(ctx) { ctx.set(0) },
+    update=fn(ctx, _msg : Unit) { ctx.set(ctx.model() + 1).emit(()) },
+    view=fn(h, count) {
+      h
+      .el("button")
+      .on("click", ())
+      .text_child("UnitChild:" + count.to_string())
+    },
+  )
+  let parent : @Ui.UiComp[Unit, Int32, Unit, @Effect.NoEnv] = @Ui.UiComp::make(
+    "UnitParent",
+    init=fn(ctx) { ctx.set(0) },
+    update=fn(ctx, _msg : Unit) { ctx.set(ctx.model() + 1) },
+    view=fn(h, count) {
+      h
+      .el("div")
+      .children([
+        h.el("span").text_child("Parent:" + count.to_string()),
+        h.child_on(child, (), on_emit=fn(_ev : Unit) { Some(()) }),
+        h
+        .el("button")
+        .on_with("click", fn(_p) { Some(()) })
+        .text_child("DirectUnit"),
+        h
+        .el("button")
+        .on_with("click", fn(_p) { None })
+        .text_child("IgnoredNone"),
+      ])
+    },
+  )
+  let prog : @Effect.Effect[(Int32, String), Error, TestScopeHost] = @Effect.gen(g => {
+      let root = @UiTesting.mount_test_root(parent, ()).bind(g)
+      root.click_text("UnitChild:0")
+      root.click_text("DirectUnit")
+      root.click_text("IgnoredNone")
+      @UiTesting.test_host_settle().bind(g)
+      (root.model(), root.text())
+    },
+  )
+  let wrapped = prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let layer : @Effect.Layer[@UiTesting.TestHostProvided, Error, @Effect.NoEnv] = @UiTesting.test_host_layer()
+  let (m, txt) = @Async.wait(
+    wrapped.provide_layer_some(layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_eq(m, 2)
+  assert_true(txt.contains("Parent:2"))
+  assert_true(txt.contains("UnitChild:1"))
+}

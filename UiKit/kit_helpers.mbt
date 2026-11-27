@@ -21,6 +21,51 @@ pub type TabsParts
 pub type DialogParts
 
 ///|
+/// Parts handle passed to the `view` closure of `kit_collapsible`.
+#external
+pub type CollapsibleParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_accordion`.
+#external
+pub type AccordionParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_accordion_item`.
+#external
+pub type AccordionItemParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_radio_group`.
+#external
+pub type RadioGroupParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_tooltip`.
+#external
+pub type TooltipParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_popover`.
+#external
+pub type PopoverParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_select`.
+#external
+pub type SelectParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_progress`.
+#external
+pub type ProgressParts
+
+///|
+/// Parts handle passed to the `view` closure of `kit_slider`.
+#external
+pub type SliderParts
+
+///|
 /// Build a minimal Typeahead `State` positioned at the start of an item list.
 ///
 /// - **Extension**: Constructor for `Typeahead.step` state tuple.
@@ -212,7 +257,7 @@ pub fn[Props, Msg, R] kit_checkbox(
       Some(k) => @ffi.js(k)
       None => @ffi.ffi_undefined()
     },
-    fn(c : Bool) -> @ffi.Js { @ffi.js(on_toggle(c)) },
+    fn(c : Bool) -> @ffi.Js { @ffi.ffi_box_msg(@ffi.js(on_toggle(c))) },
     fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
   )
   ffi_kit_checkbox(@ffi.js(h), opts).cast()
@@ -303,7 +348,7 @@ pub fn[Props, Msg, R] kit_switch(
       Some(n) => @ffi.js(n)
       None => @ffi.ffi_undefined()
     },
-    fn(c : Bool) -> @ffi.Js { @ffi.js(on_toggle(c)) },
+    fn(c : Bool) -> @ffi.Js { @ffi.ffi_box_msg(@ffi.js(on_toggle(c))) },
     fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
   )
   ffi_kit_switch(@ffi.js(h), opts).cast()
@@ -420,7 +465,7 @@ pub fn[Props, Msg, R] kit_tabs(
       Some(k) => @ffi.js(k)
       None => @ffi.ffi_undefined()
     },
-    fn(v : String) -> @ffi.Js { @ffi.js(on_select(v)) },
+    fn(v : String) -> @ffi.Js { @ffi.ffi_box_msg(@ffi.js(on_select(v))) },
     fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
   )
   ffi_kit_tabs(@ffi.js(h), opts).cast()
@@ -594,7 +639,9 @@ pub fn[Props, Msg, R] kit_dialog(
       Some(k) => @ffi.js(k)
       None => @ffi.ffi_undefined()
     },
-    fn(next_open : Bool) -> @ffi.Js { @ffi.js(on_open_change(next_open)) },
+    fn(next_open : Bool) -> @ffi.Js {
+      @ffi.ffi_box_msg(@ffi.js(on_open_change(next_open)))
+    },
     fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
   )
   ffi_kit_dialog(@ffi.js(h), opts).cast()
@@ -641,3 +688,1537 @@ extern "js" fn ffi_call_part(
   el : @ffi.Js,
 ) -> @ffi.Js =
   #| (p, m, el) => p[m](el)
+
+///|
+extern "js" fn ffi_part_str(p : @ffi.Js, k : String) -> String =
+  #| (p, k) => String(p && p[k] !== undefined && p[k] !== null ? p[k] : "")
+
+///|
+extern "js" fn ffi_part_num(v : @ffi.Js) -> Double =
+  #| (v) => Number(v)
+
+///|
+extern "js" fn ffi_js_array_len(arr : @ffi.Js) -> @ffi.Js =
+  #| (a) => Array.isArray(a) ? a.length : 0
+
+///|
+extern "js" fn ffi_js_array_str_at(arr : @ffi.Js, i : Int32) -> String =
+  #| (a, i) => String(a[i] ?? "")
+
+///|
+extern "js" fn ffi_js_array_num_at(arr : @ffi.Js, i : Int32) -> Double =
+  #| (a, i) => Number(a[i] ?? 0)
+
+///|
+fn ffi_js_str_array_to_mbt(arr : @ffi.Js) -> Array[String] {
+  let len = @ffi.ffi_to_int32(ffi_js_array_len(arr))
+  Array::makei(len, fn(i) { ffi_js_array_str_at(arr, i) })
+}
+
+///|
+fn ffi_js_num_array_to_mbt(arr : @ffi.Js) -> Array[Double] {
+  let len = @ffi.ffi_to_int32(ffi_js_array_len(arr))
+  Array::makei(len, fn(i) { ffi_js_array_num_at(arr, i) })
+}
+
+///|
+/// Whether the Collapsible panel is open.
+///
+/// - **Extension**: Resolved state accessor on `CollapsibleParts`.
+pub fn CollapsibleParts::open(self : CollapsibleParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "open")
+}
+
+///|
+/// Whether the Collapsible is disabled.
+///
+/// - **Extension**: Resolved state accessor on `CollapsibleParts`.
+pub fn CollapsibleParts::disabled(self : CollapsibleParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "disabled")
+}
+
+///|
+/// Whether the Collapsible panel is currently mounted in the DOM.
+///
+/// - **Extension**: Mounted state accessor on `CollapsibleParts`.
+pub fn CollapsibleParts::mounted(self : CollapsibleParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "mounted")
+}
+
+///|
+/// Enhance a container builder enclosing the collapsible trigger and panel.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Collapsible` root element.
+pub fn[Msg, R] CollapsibleParts::root(
+  self : CollapsibleParts,
+  el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "root", @ffi.js(el)).cast()
+}
+
+///|
+/// Enhance a `<button>` builder with collapsible ARIA attributes and click toggling.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Collapsible` trigger button.
+pub fn[Msg, R] CollapsibleParts::trigger(
+  self : CollapsibleParts,
+  button : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "trigger", @ffi.js(button)).cast()
+}
+
+///|
+/// Enhance a panel builder; returns `None` while closed unless kept mounted.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Collapsible` panel element.
+pub fn[Msg, R] CollapsibleParts::panel(
+  self : CollapsibleParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R]? {
+  let raw = ffi_call_part(@ffi.js(self), "panel", @ffi.js(div))
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+/// Render a headless `@effect/ui-kit/Collapsible` inside an HTML `ViewCtx`.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Collapsible` component wrapper.
+pub fn[Props, Msg, R] kit_collapsible(
+  h : @Ui.ViewCtx[Props],
+  open~ : Bool,
+  on_open_change~ : (Bool) -> Msg,
+  disabled~ : Bool = false,
+  keep_mounted~ : Bool = false,
+  key? : String,
+  view~ : (CollapsibleParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let opts = ffi_collapsible_opts(
+    open,
+    disabled,
+    keep_mounted,
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(next_open : Bool) -> @ffi.Js {
+      @ffi.ffi_box_msg(@ffi.js(on_open_change(next_open)))
+    },
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_collapsible(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Collapsible")
+extern "js" fn ffi_kit_collapsible(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Collapsible"
+
+///|
+extern "js" fn ffi_collapsible_opts(
+  open : Bool,
+  disabled : Bool,
+  keep_mounted : Bool,
+  key : @ffi.Js,
+  on_open_change : (Bool) -> @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (open, disabled, keepMounted, key, onOpenChange, view) => {
+  #|   const opts = {
+  #|     props: { open, disabled, keepMounted },
+  #|     onEmit: { Toggled: (ev) => onOpenChange(Boolean(ev && ev.open)) },
+  #|     view,
+  #|   };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }
+
+///|
+/// Return the currently expanded Accordion item values.
+///
+/// - **Extension**: Resolved open-item list accessor on `AccordionParts`.
+pub fn AccordionParts::value(self : AccordionParts) -> Array[String] {
+  ffi_js_str_array_to_mbt(ffi_part_prop(@ffi.js(self), "value"))
+}
+
+///|
+/// Whether all items in the Accordion are disabled.
+///
+/// - **Extension**: Resolved state accessor on `AccordionParts`.
+pub fn AccordionParts::disabled(self : AccordionParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "disabled")
+}
+
+///|
+/// Whether the Accordion allows multiple items to be open at once.
+///
+/// - **Extension**: Resolved state accessor on `AccordionParts`.
+pub fn AccordionParts::multiple(self : AccordionParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "multiple")
+}
+
+///|
+/// Return the Accordion layout orientation (`"vertical"` or `"horizontal"`).
+///
+/// - **Extension**: Resolved state accessor on `AccordionParts`.
+pub fn AccordionParts::orientation(self : AccordionParts) -> String {
+  ffi_part_str(@ffi.js(self), "orientation")
+}
+
+///|
+/// Enhance a `<div>` container builder wrapping `AccordionItem` children.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Accordion` root container.
+pub fn[Msg, R] AccordionParts::root(
+  self : AccordionParts,
+  el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "root", @ffi.js(el)).cast()
+}
+
+///|
+/// Render a headless `@effect/ui-kit/Accordion` inside an HTML `ViewCtx`.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Accordion` component wrapper.
+pub fn[Props, Msg, R] kit_accordion(
+  h : @Ui.ViewCtx[Props],
+  value~ : ArrayView[String],
+  on_value_change~ : (Array[String]) -> Msg,
+  multiple~ : Bool = false,
+  disabled~ : Bool = false,
+  keep_mounted~ : Bool = false,
+  orientation~ : String = "vertical",
+  key? : String,
+  view~ : (AccordionParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let vals = FixedArray::makei(value.length(), fn(i) { value[i] })
+  let opts = ffi_accordion_opts(
+    vals,
+    multiple,
+    disabled,
+    keep_mounted,
+    orientation,
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(raw_vals : @ffi.Js) -> @ffi.Js {
+      @ffi.ffi_box_msg(
+        @ffi.js(on_value_change(ffi_js_str_array_to_mbt(raw_vals))),
+      )
+    },
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_accordion(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Accordion")
+extern "js" fn ffi_kit_accordion(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Accordion"
+
+///|
+extern "js" fn ffi_accordion_opts(
+  value : FixedArray[String],
+  multiple : Bool,
+  disabled : Bool,
+  keep_mounted : Bool,
+  orientation : String,
+  key : @ffi.Js,
+  on_value_change : (@ffi.Js) -> @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (value, multiple, disabled, keepMounted, orientation, key, onValueChange, view) => {
+  #|   const opts = {
+  #|     props: { value: Array.from(value), multiple, disabled, keepMounted, orientation },
+  #|     onEmit: { Toggled: (ev) => onValueChange(ev && ev.value ? ev.value : []) },
+  #|     view,
+  #|   };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }
+
+///|
+/// Return the item's `value` identifier.
+///
+/// - **Extension**: Resolved state accessor on `AccordionItemParts`.
+pub fn AccordionItemParts::value(self : AccordionItemParts) -> String {
+  ffi_part_str(@ffi.js(self), "value")
+}
+
+///|
+/// Whether this AccordionItem is currently open.
+///
+/// - **Extension**: Resolved state accessor on `AccordionItemParts`.
+pub fn AccordionItemParts::open(self : AccordionItemParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "open")
+}
+
+///|
+/// Whether this AccordionItem is disabled.
+///
+/// - **Extension**: Resolved state accessor on `AccordionItemParts`.
+pub fn AccordionItemParts::disabled(self : AccordionItemParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "disabled")
+}
+
+///|
+/// Whether this AccordionItem panel is currently mounted in the DOM.
+///
+/// - **Extension**: Mounted state accessor on `AccordionItemParts`.
+pub fn AccordionItemParts::mounted(self : AccordionItemParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "mounted")
+}
+
+///|
+/// Return the resolved orientation inherited from the parent Accordion.
+///
+/// - **Extension**: Resolved state accessor on `AccordionItemParts`.
+pub fn AccordionItemParts::orientation(self : AccordionItemParts) -> String {
+  ffi_part_str(@ffi.js(self), "orientation")
+}
+
+///|
+/// Enhance a `<div>` container builder for an Accordion item.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/AccordionItem` root container.
+pub fn[Msg, R] AccordionItemParts::root(
+  self : AccordionItemParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "root", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a heading (`<h1>`..`<h6>`) builder wrapping the item's trigger.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/AccordionItem` header element.
+pub fn[Msg, R] AccordionItemParts::header(
+  self : AccordionItemParts,
+  heading : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "header", @ffi.js(heading)).cast()
+}
+
+///|
+/// Enhance a `<button>` builder toggling this Accordion item.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/AccordionItem` trigger button.
+pub fn[Msg, R] AccordionItemParts::trigger(
+  self : AccordionItemParts,
+  button : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "trigger", @ffi.js(button)).cast()
+}
+
+///|
+/// Enhance a panel `<div>` builder; returns `None` while closed unless kept mounted.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/AccordionItem` panel element.
+pub fn[Msg, R] AccordionItemParts::panel(
+  self : AccordionItemParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R]? {
+  let raw = ffi_call_part(@ffi.js(self), "panel", @ffi.js(div))
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+/// Render a headless `@effect/ui-kit/AccordionItem` inside `kit_accordion`'s view closure.
+///
+/// - **Extension**: Headless `@effect/ui-kit/AccordionItem` component wrapper.
+pub fn[Props, Msg, R] kit_accordion_item(
+  h : @Ui.ViewCtx[Props],
+  value~ : String,
+  disabled~ : Bool = false,
+  keep_mounted? : Bool,
+  key? : String,
+  view~ : (AccordionItemParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let effective_key = match key {
+    Some(k) => k
+    None => value
+  }
+  let opts = ffi_accordion_item_opts(
+    value,
+    disabled,
+    match keep_mounted {
+      Some(km) => @ffi.js(km)
+      None => @ffi.ffi_undefined()
+    },
+    effective_key,
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_accordion_item(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Accordion")
+extern "js" fn ffi_kit_accordion_item(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "AccordionItem"
+
+///|
+extern "js" fn ffi_accordion_item_opts(
+  value : String,
+  disabled : Bool,
+  keep_mounted : @ffi.Js,
+  key : String,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (value, disabled, keepMounted, key, view) => {
+  #|   const props = { value, disabled };
+  #|   if (keepMounted !== undefined) props.keepMounted = keepMounted;
+  #|   return { key, props, view };
+  #| }
+
+///|
+/// Return the currently selected RadioGroup value, if any.
+///
+/// - **Extension**: Resolved state accessor on `RadioGroupParts`.
+pub fn RadioGroupParts::value(self : RadioGroupParts) -> String? {
+  let raw = ffi_part_prop(@ffi.js(self), "value")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+/// Whether the RadioGroup is disabled.
+///
+/// - **Extension**: Resolved state accessor on `RadioGroupParts`.
+pub fn RadioGroupParts::disabled(self : RadioGroupParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "disabled")
+}
+
+///|
+/// Whether the RadioGroup is read-only.
+///
+/// - **Extension**: Resolved state accessor on `RadioGroupParts`.
+pub fn RadioGroupParts::read_only(self : RadioGroupParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "readOnly")
+}
+
+///|
+/// Whether selection in the RadioGroup is required.
+///
+/// - **Extension**: Resolved state accessor on `RadioGroupParts`.
+pub fn RadioGroupParts::required(self : RadioGroupParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "required")
+}
+
+///|
+/// Enhance a `<div>` builder with `role="radiogroup"`, roving focus, and arrow navigation.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/RadioGroup` root element.
+pub fn[Msg, R] RadioGroupParts::root(
+  self : RadioGroupParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "root", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<button>` builder for choice `value` with `role="radio"`, ARIA state, and keyboard/click handling.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/RadioGroup` radio button.
+pub fn[Msg, R] RadioGroupParts::radio(
+  self : RadioGroupParts,
+  button : @Ui.ViewBuilder[Msg, R],
+  value : String,
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_radio_part(@ffi.js(self), @ffi.js(button), value).cast()
+}
+
+///|
+/// Enhance an indicator `<span>` builder for `value`; returns `None` when unchecked unless `keep_mounted=true`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/RadioGroup` indicator span.
+pub fn[Msg, R] RadioGroupParts::indicator(
+  self : RadioGroupParts,
+  span : @Ui.ViewBuilder[Msg, R],
+  value : String,
+  keep_mounted~ : Bool = false,
+) -> @Ui.ViewBuilder[Msg, R]? {
+  let raw = ffi_radio_indicator_part(
+    @ffi.js(self),
+    @ffi.js(span),
+    value,
+    keep_mounted,
+  )
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+extern "js" fn ffi_radio_part(
+  p : @ffi.Js,
+  el : @ffi.Js,
+  value : String,
+) -> @ffi.Js =
+  #| (p, element, value) => p.radio({ element, value })
+
+///|
+extern "js" fn ffi_radio_indicator_part(
+  p : @ffi.Js,
+  el : @ffi.Js,
+  value : String,
+  keep_mounted : Bool,
+) -> @ffi.Js =
+  #| (p, element, value, keepMounted) => p.indicator({ element, value, keepMounted })
+
+///|
+/// Render a headless `@effect/ui-kit/RadioGroup` inside an HTML `ViewCtx` (`items` entries are `(value, disabled)`).
+///
+/// - **Extension**: Headless `@effect/ui-kit/RadioGroup` component wrapper.
+pub fn[Props, Msg, R] kit_radio_group(
+  h : @Ui.ViewCtx[Props],
+  value~ : String?,
+  items~ : ArrayView[(String, Bool)],
+  on_pick~ : (String) -> Msg,
+  disabled~ : Bool = false,
+  read_only~ : Bool = false,
+  required~ : Bool = false,
+  name? : String,
+  key? : String,
+  view~ : (RadioGroupParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let vals = FixedArray::makei(items.length(), fn(i) { items[i].0 })
+  let disableds = FixedArray::makei(items.length(), fn(i) { items[i].1 })
+  let opts = ffi_radio_group_opts(
+    match value {
+      Some(v) => @ffi.js(v)
+      None => @ffi.ffi_null()
+    },
+    vals,
+    disableds,
+    disabled,
+    read_only,
+    required,
+    match name {
+      Some(n) => @ffi.js(n)
+      None => @ffi.ffi_undefined()
+    },
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(v : String) -> @ffi.Js { @ffi.ffi_box_msg(@ffi.js(on_pick(v))) },
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_radio_group(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/RadioGroup")
+extern "js" fn ffi_kit_radio_group(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "RadioGroup"
+
+///|
+extern "js" fn ffi_radio_group_opts(
+  value : @ffi.Js,
+  item_vals : FixedArray[String],
+  item_disableds : FixedArray[Bool],
+  disabled : Bool,
+  read_only : Bool,
+  required : Bool,
+  name : @ffi.Js,
+  key : @ffi.Js,
+  on_pick : (String) -> @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (value, itemVals, itemDisableds, disabled, readOnly, required, name, key, onPick, view) => {
+  #|   const items = [];
+  #|   for (let i = 0; i < itemVals.length; i++) {
+  #|     items.push({ value: itemVals[i], disabled: itemDisableds[i] });
+  #|   }
+  #|   const props = { value, items, disabled, readOnly, required };
+  #|   if (name !== undefined) props.name = name;
+  #|   const opts = {
+  #|     props,
+  #|     onEmit: { Picked: (ev) => onPick(String(ev && ev.value !== undefined ? ev.value : "")) },
+  #|     view,
+  #|   };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }
+
+///|
+/// Whether the Tooltip is currently visible (`false` when disabled).
+///
+/// - **Extension**: Resolved state accessor on `TooltipParts`.
+pub fn TooltipParts::open(self : TooltipParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "open")
+}
+
+///|
+/// Return the resolved Tooltip placement side (`"top"`, `"bottom"`, `"left"`, `"right"`, etc.).
+///
+/// - **Extension**: Resolved placement accessor on `TooltipParts`.
+pub fn TooltipParts::side(self : TooltipParts) -> String {
+  ffi_part_str(@ffi.js(self), "side")
+}
+
+///|
+/// Return the resolved Tooltip alignment (`"start"`, `"center"`, `"end"`).
+///
+/// - **Extension**: Resolved placement accessor on `TooltipParts`.
+pub fn TooltipParts::align(self : TooltipParts) -> String {
+  ffi_part_str(@ffi.js(self), "align")
+}
+
+///|
+/// Enhance a `<button>` or `<a>` trigger builder with hover/focus listeners and optional `aria-describedby`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Tooltip` trigger element.
+pub fn[Msg, R] TooltipParts::trigger(
+  self : TooltipParts,
+  el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "trigger", @ffi.js(el)).cast()
+}
+
+///|
+/// Enhance a `<div>` positioner builder (`popover="manual"`, anchor positioning styles).
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Tooltip` positioner element.
+pub fn[Msg, R] TooltipParts::positioner(
+  self : TooltipParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "positioner", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` popup builder containing the tooltip content.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Tooltip` popup element.
+pub fn[Msg, R] TooltipParts::popup(
+  self : TooltipParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "popup", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` arrow builder inside the tooltip popup.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Tooltip` arrow element.
+pub fn[Msg, R] TooltipParts::arrow(
+  self : TooltipParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "arrow", @ffi.js(div)).cast()
+}
+
+///|
+/// Render a headless `@effect/ui-kit/Tooltip` inside an HTML `ViewCtx`.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Tooltip` component wrapper.
+pub fn[Props, Msg, R] kit_tooltip(
+  h : @Ui.ViewCtx[Props],
+  open~ : Bool,
+  on_open_change~ : (Bool) -> Msg,
+  side~ : String = "top",
+  align~ : String = "center",
+  delay~ : Double = 600.0,
+  disabled~ : Bool = false,
+  describes_trigger~ : Bool = false,
+  top_layer~ : Bool = true,
+  key? : String,
+  view~ : (TooltipParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let opts = ffi_tooltip_opts(
+    open,
+    side,
+    align,
+    delay,
+    disabled,
+    describes_trigger,
+    top_layer,
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(next_open : Bool) -> @ffi.Js {
+      @ffi.ffi_box_msg(@ffi.js(on_open_change(next_open)))
+    },
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_tooltip(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Tooltip")
+extern "js" fn ffi_kit_tooltip(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Tooltip"
+
+///|
+extern "js" fn ffi_tooltip_opts(
+  open : Bool,
+  side : String,
+  align : String,
+  delay : Double,
+  disabled : Bool,
+  describes_trigger : Bool,
+  top_layer : Bool,
+  key : @ffi.Js,
+  on_open_change : (Bool) -> @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (open, side, align, delay, disabled, describesTrigger, topLayer, key, onOpenChange, view) => {
+  #|   const opts = {
+  #|     props: { open, side, align, delay, disabled, describesTrigger, topLayer },
+  #|     onEmit: {
+  #|       RequestedOpen: () => onOpenChange(true),
+  #|       RequestedClose: () => onOpenChange(false),
+  #|     },
+  #|     view,
+  #|   };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }
+
+///|
+/// Whether the Popover is currently requested open.
+///
+/// - **Extension**: Resolved state accessor on `PopoverParts`.
+pub fn PopoverParts::open(self : PopoverParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "open")
+}
+
+///|
+/// Whether the Popover portal is currently mounted in the DOM.
+///
+/// - **Extension**: Mounted state accessor on `PopoverParts`.
+pub fn PopoverParts::mounted(self : PopoverParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "mounted")
+}
+
+///|
+/// Return the resolved Popover placement side.
+///
+/// - **Extension**: Resolved placement accessor on `PopoverParts`.
+pub fn PopoverParts::side(self : PopoverParts) -> String {
+  ffi_part_str(@ffi.js(self), "side")
+}
+
+///|
+/// Return the resolved Popover alignment (`"start"`, `"center"`, `"end"`).
+///
+/// - **Extension**: Resolved placement accessor on `PopoverParts`.
+pub fn PopoverParts::align(self : PopoverParts) -> String {
+  ffi_part_str(@ffi.js(self), "align")
+}
+
+///|
+/// Enhance a `<button>` trigger builder with popover opener semantics and optional hover activation.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` trigger element.
+pub fn[Msg, R] PopoverParts::trigger(
+  self : PopoverParts,
+  button : @Ui.ViewBuilder[Msg, R],
+  open_on_hover~ : Bool = false,
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_popover_part_trigger(@ffi.js(self), @ffi.js(button), open_on_hover).cast()
+}
+
+///|
+extern "js" fn ffi_popover_part_trigger(
+  p : @ffi.Js,
+  el : @ffi.Js,
+  open_on_hover : Bool,
+) -> @ffi.Js =
+  #| (p, element, openOnHover) => p.trigger({ element, openOnHover })
+
+///|
+/// Enhance a `<dialog>` portal builder; returns `None` while the popover is unmounted.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` portal `<dialog>`.
+pub fn[Msg, R] PopoverParts::portal(
+  self : PopoverParts,
+  dialog_el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R]? {
+  let raw = ffi_call_part(@ffi.js(self), "portal", @ffi.js(dialog_el))
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+/// Enhance a backdrop `<div>` builder; returns `None` when no backdrop is needed.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` backdrop element.
+pub fn[Msg, R] PopoverParts::backdrop(
+  self : PopoverParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R]? {
+  let raw = ffi_call_part(@ffi.js(self), "backdrop", @ffi.js(div))
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+/// Enhance a `<div>` positioner builder inside the popover portal.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` positioner element.
+pub fn[Msg, R] PopoverParts::positioner(
+  self : PopoverParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "positioner", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` popup builder containing the popover body.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` popup element.
+pub fn[Msg, R] PopoverParts::popup(
+  self : PopoverParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "popup", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` arrow builder inside the popover popup.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` arrow element.
+pub fn[Msg, R] PopoverParts::arrow(
+  self : PopoverParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "arrow", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a heading (`<h1>`..`<h6>`) builder wiring `aria-labelledby` onto the popover.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` title element.
+pub fn[Msg, R] PopoverParts::title(
+  self : PopoverParts,
+  heading : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "title", @ffi.js(heading)).cast()
+}
+
+///|
+/// Enhance a `<p>` builder wiring `aria-describedby` onto the popover.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` description element.
+pub fn[Msg, R] PopoverParts::description(
+  self : PopoverParts,
+  p_el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "description", @ffi.js(p_el)).cast()
+}
+
+///|
+/// Enhance a close `<button>` builder that triggers `on_open_change(false)` on press.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` close button.
+pub fn[Msg, R] PopoverParts::close(
+  self : PopoverParts,
+  button : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "close", @ffi.js(button)).cast()
+}
+
+///|
+/// Render a headless `@effect/ui-kit/Popover` inside an HTML `ViewCtx`.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Popover` component wrapper.
+pub fn[Props, Msg, R] kit_popover(
+  h : @Ui.ViewCtx[Props],
+  open~ : Bool,
+  on_open_change~ : (Bool) -> Msg,
+  side~ : String = "bottom",
+  align~ : String = "center",
+  modal~ : Bool = false,
+  keep_mounted~ : Bool = false,
+  top_layer~ : Bool = true,
+  key? : String,
+  view~ : (PopoverParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let opts = ffi_popover_opts(
+    open,
+    side,
+    align,
+    modal,
+    keep_mounted,
+    top_layer,
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(next_open : Bool) -> @ffi.Js {
+      @ffi.ffi_box_msg(@ffi.js(on_open_change(next_open)))
+    },
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_popover(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Popover")
+extern "js" fn ffi_kit_popover(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Popover"
+
+///|
+extern "js" fn ffi_popover_opts(
+  open : Bool,
+  side : String,
+  align : String,
+  modal : Bool,
+  keep_mounted : Bool,
+  top_layer : Bool,
+  key : @ffi.Js,
+  on_open_change : (Bool) -> @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (open, side, align, modal, keepMounted, topLayer, key, onOpenChange, view) => {
+  #|   const opts = {
+  #|     props: { open, side, align, modal, keepMounted, topLayer },
+  #|     onEmit: {
+  #|       RequestedOpen: () => onOpenChange(true),
+  #|       RequestedClose: () => onOpenChange(false),
+  #|     },
+  #|     view,
+  #|   };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }
+
+///|
+/// Whether the Select popup is requested open.
+///
+/// - **Extension**: Resolved state accessor on `SelectParts`.
+pub fn SelectParts::open(self : SelectParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "open")
+}
+
+///|
+/// Whether the Select popup is mounted in the DOM.
+///
+/// - **Extension**: Mounted state accessor on `SelectParts`.
+pub fn SelectParts::mounted(self : SelectParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "mounted")
+}
+
+///|
+/// Return the currently selected option value, if any.
+///
+/// - **Extension**: Resolved selection accessor on `SelectParts`.
+pub fn SelectParts::selected(self : SelectParts) -> String? {
+  let raw = ffi_part_prop(@ffi.js(self), "selected")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+/// Whether the Select is currently showing its placeholder rather than a selected option.
+///
+/// - **Extension**: Placeholder state accessor on `SelectParts`.
+pub fn SelectParts::placeholder(self : SelectParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "placeholder")
+}
+
+///|
+/// Whether the Select is disabled.
+///
+/// - **Extension**: Resolved state accessor on `SelectParts`.
+pub fn SelectParts::disabled(self : SelectParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "disabled")
+}
+
+///|
+/// Enhance a `<div>` label builder naming the Select trigger.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` label element.
+pub fn[Msg, R] SelectParts::label(
+  self : SelectParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "label", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<button>` trigger builder opening the Select listbox.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` trigger button.
+pub fn[Msg, R] SelectParts::trigger(
+  self : SelectParts,
+  button : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "trigger", @ffi.js(button)).cast()
+}
+
+///|
+/// Enhance a `<span>` builder displaying the selected option label or placeholder inside `trigger`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` value span.
+pub fn[Msg, R] SelectParts::value(
+  self : SelectParts,
+  span : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "value", @ffi.js(span)).cast()
+}
+
+///|
+/// Enhance a `<span>` icon builder inside `trigger`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` icon span.
+pub fn[Msg, R] SelectParts::icon(
+  self : SelectParts,
+  span : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "icon", @ffi.js(span)).cast()
+}
+
+///|
+/// Enhance a backdrop `<div>` builder beneath the Select positioner.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` backdrop element.
+pub fn[Msg, R] SelectParts::backdrop(
+  self : SelectParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "backdrop", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` positioner builder (`popover="manual"`) anchoring the Select popup.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` positioner element.
+pub fn[Msg, R] SelectParts::positioner(
+  self : SelectParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "positioner", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` popup builder inside `positioner`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` popup element.
+pub fn[Msg, R] SelectParts::popup(
+  self : SelectParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "popup", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` listbox container inside `popup`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` list element.
+pub fn[Msg, R] SelectParts::list(
+  self : SelectParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "list", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` option item builder for `value`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` item element.
+pub fn[Msg, R] SelectParts::item(
+  self : SelectParts,
+  div : @Ui.ViewBuilder[Msg, R],
+  value : String,
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_select_item(@ffi.js(self), @ffi.js(div), value).cast()
+}
+
+///|
+/// Enhance a `<div>` label wrapper inside a Select `item`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` itemText element.
+pub fn[Msg, R] SelectParts::item_text(
+  self : SelectParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "itemText", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<span>` selection indicator inside a Select `item`; returns `None` when unselected unless `keep_mounted=true`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Select` itemIndicator span.
+pub fn[Msg, R] SelectParts::item_indicator(
+  self : SelectParts,
+  span : @Ui.ViewBuilder[Msg, R],
+  value : String,
+  keep_mounted~ : Bool = false,
+) -> @Ui.ViewBuilder[Msg, R]? {
+  let raw = ffi_select_indicator(
+    @ffi.js(self),
+    @ffi.js(span),
+    value,
+    keep_mounted,
+  )
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+extern "js" fn ffi_select_item(
+  p : @ffi.Js,
+  el : @ffi.Js,
+  value : String,
+) -> @ffi.Js =
+  #| (p, element, value) => p.item({ element, value })
+
+///|
+extern "js" fn ffi_select_indicator(
+  p : @ffi.Js,
+  el : @ffi.Js,
+  value : String,
+  keep_mounted : Bool,
+) -> @ffi.Js =
+  #| (p, element, value, keepMounted) => p.itemIndicator({ element, value, keepMounted })
+
+///|
+/// Render a headless `@effect/ui-kit/Select` inside an HTML `ViewCtx` (`items` entries are `(value, label, disabled)`).
+///
+/// - **Extension**: Headless `@effect/ui-kit/Select` component wrapper.
+pub fn[Props, Msg, R] kit_select(
+  h : @Ui.ViewCtx[Props],
+  open~ : Bool,
+  value~ : String?,
+  items~ : ArrayView[(String, String, Bool)],
+  on_open_change~ : (Bool) -> Msg,
+  on_pick~ : (String?) -> Msg,
+  placeholder? : String,
+  disabled~ : Bool = false,
+  required~ : Bool = false,
+  name? : String,
+  top_layer~ : Bool = true,
+  key? : String,
+  view~ : (SelectParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let vals = FixedArray::makei(items.length(), fn(i) { items[i].0 })
+  let labels = FixedArray::makei(items.length(), fn(i) { items[i].1 })
+  let disableds = FixedArray::makei(items.length(), fn(i) { items[i].2 })
+  let opts = ffi_select_opts(
+    open,
+    match value {
+      Some(v) => @ffi.js(v)
+      None => @ffi.ffi_null()
+    },
+    vals,
+    labels,
+    disableds,
+    match placeholder {
+      Some(ph) => @ffi.js(ph)
+      None => @ffi.ffi_undefined()
+    },
+    disabled,
+    required,
+    match name {
+      Some(n) => @ffi.js(n)
+      None => @ffi.ffi_undefined()
+    },
+    top_layer,
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(next_open : Bool) -> @ffi.Js {
+      @ffi.ffi_box_msg(@ffi.js(on_open_change(next_open)))
+    },
+    fn(raw_val : @ffi.Js) -> @ffi.Js {
+      let picked : String? = if @ffi.ffi_is_nullish(raw_val) {
+        None
+      } else {
+        Some(raw_val.cast())
+      }
+      @ffi.ffi_box_msg(@ffi.js(on_pick(picked)))
+    },
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_select(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Select")
+extern "js" fn ffi_kit_select(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Select"
+
+///|
+extern "js" fn ffi_select_opts(
+  open : Bool,
+  value : @ffi.Js,
+  item_vals : FixedArray[String],
+  item_labels : FixedArray[String],
+  item_disableds : FixedArray[Bool],
+  placeholder : @ffi.Js,
+  disabled : Bool,
+  required : Bool,
+  name : @ffi.Js,
+  top_layer : Bool,
+  key : @ffi.Js,
+  on_open_change : (Bool) -> @ffi.Js,
+  on_pick : (@ffi.Js) -> @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (open, value, itemVals, itemLabels, itemDisableds, placeholder, disabled, required, name, topLayer, key, onOpenChange, onPick, view) => {
+  #|   const items = [];
+  #|   for (let i = 0; i < itemVals.length; i++) {
+  #|     items.push({ value: itemVals[i], label: itemLabels[i], disabled: itemDisableds[i] });
+  #|   }
+  #|   const props = { open, value, items, disabled, required, topLayer };
+  #|   if (placeholder !== undefined) props.placeholder = placeholder;
+  #|   if (name !== undefined) props.name = name;
+  #|   const opts = {
+  #|     props,
+  #|     onEmit: {
+  #|       RequestedOpen: () => onOpenChange(true),
+  #|       RequestedClose: () => onOpenChange(false),
+  #|       Picked: (ev) => onPick(ev && ev.value !== undefined ? ev.value : null),
+  #|     },
+  #|     view,
+  #|   };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }
+
+///|
+/// Return the resolved Progress status (`"indeterminate"`, `"progressing"`, or `"complete"`).
+///
+/// - **Extension**: Resolved state accessor on `ProgressParts`.
+pub fn ProgressParts::status(self : ProgressParts) -> String {
+  ffi_part_str(@ffi.js(self), "status")
+}
+
+///|
+/// Return the resolved percentage in `[0, 100]`, or `None` when indeterminate.
+///
+/// - **Extension**: Resolved percentage accessor on `ProgressParts`.
+pub fn ProgressParts::percentage(self : ProgressParts) -> Double? {
+  let raw = ffi_part_prop(@ffi.js(self), "percentage")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(ffi_part_num(raw))
+  }
+}
+
+///|
+/// Return the formatted progress value text, if present.
+///
+/// - **Extension**: Resolved accessible text accessor on `ProgressParts`.
+pub fn ProgressParts::value_text(self : ProgressParts) -> String? {
+  let raw = ffi_part_prop(@ffi.js(self), "valueText")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+/// Enhance a `<div>` builder with `role="progressbar"` and ARIA range attributes.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Progress` root element.
+pub fn[Msg, R] ProgressParts::root(
+  self : ProgressParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "root", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<span>` label builder naming the Progress bar.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Progress` label span.
+pub fn[Msg, R] ProgressParts::label(
+  self : ProgressParts,
+  span : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "label", @ffi.js(span)).cast()
+}
+
+///|
+/// Enhance a `<span>` builder displaying formatted progress value text.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Progress` value span.
+pub fn[Msg, R] ProgressParts::value(
+  self : ProgressParts,
+  span : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "value", @ffi.js(span)).cast()
+}
+
+///|
+/// Enhance a `<div>` track builder containing the indicator bar.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Progress` track element.
+pub fn[Msg, R] ProgressParts::track(
+  self : ProgressParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "track", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a `<div>` indicator bar builder styled with progress width percentage.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Progress` indicator element.
+pub fn[Msg, R] ProgressParts::indicator(
+  self : ProgressParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "indicator", @ffi.js(div)).cast()
+}
+
+///|
+/// Render a headless `@effect/ui-kit/Progress` inside an HTML `ViewCtx`.
+/// Pass `value=None` for indeterminate progress.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Progress` component wrapper.
+pub fn[Props, Msg, R] kit_progress(
+  h : @Ui.ViewCtx[Props],
+  value~ : Double?,
+  min~ : Double = 0.0,
+  max~ : Double = 100.0,
+  value_text? : String,
+  key? : String,
+  view~ : (ProgressParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let opts = ffi_progress_opts(
+    match value {
+      Some(v) => @ffi.js(v)
+      None => @ffi.ffi_null()
+    },
+    min,
+    max,
+    match value_text {
+      Some(vt) => @ffi.js(vt)
+      None => @ffi.ffi_undefined()
+    },
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_progress(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Progress")
+extern "js" fn ffi_kit_progress(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Progress"
+
+///|
+extern "js" fn ffi_progress_opts(
+  value : @ffi.Js,
+  min : Double,
+  max : Double,
+  value_text : @ffi.Js,
+  key : @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (value, min, max, valueText, key, view) => {
+  #|   const props = { value, min, max };
+  #|   if (valueText !== undefined) props.valueText = valueText;
+  #|   const opts = { props, view };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }
+
+///|
+/// Return the sorted Slider thumb values.
+///
+/// - **Extension**: Resolved state accessor on `SliderParts`.
+pub fn SliderParts::values(self : SliderParts) -> Array[Double] {
+  ffi_js_num_array_to_mbt(ffi_part_prop(@ffi.js(self), "values"))
+}
+
+///|
+/// Whether a Slider thumb is currently being dragged.
+///
+/// - **Extension**: Drag state accessor on `SliderParts`.
+pub fn SliderParts::dragging(self : SliderParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "dragging")
+}
+
+///|
+/// Whether the Slider is disabled.
+///
+/// - **Extension**: Resolved state accessor on `SliderParts`.
+pub fn SliderParts::disabled(self : SliderParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "disabled")
+}
+
+///|
+/// Return the Slider orientation (`"horizontal"` or `"vertical"`).
+///
+/// - **Extension**: Resolved orientation accessor on `SliderParts`.
+pub fn SliderParts::orientation(self : SliderParts) -> String {
+  ffi_part_str(@ffi.js(self), "orientation")
+}
+
+///|
+/// Enhance a Slider root container builder (`role="group"`).
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Slider` root element.
+pub fn[Msg, R] SliderParts::root(
+  self : SliderParts,
+  el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "root", @ffi.js(el)).cast()
+}
+
+///|
+/// Enhance an `<output>` builder displaying the Slider value.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Slider` value `<output>`.
+pub fn[Msg, R] SliderParts::value(
+  self : SliderParts,
+  output_el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "value", @ffi.js(output_el)).cast()
+}
+
+///|
+/// Enhance a `<div>` pointer-drag control container.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Slider` control element.
+pub fn[Msg, R] SliderParts::control(
+  self : SliderParts,
+  div : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "control", @ffi.js(div)).cast()
+}
+
+///|
+/// Enhance a track builder inside `control`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Slider` track element.
+pub fn[Msg, R] SliderParts::track(
+  self : SliderParts,
+  el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "track", @ffi.js(el)).cast()
+}
+
+///|
+/// Enhance a filled indicator bar builder inside `track`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Slider` indicator element.
+pub fn[Msg, R] SliderParts::indicator(
+  self : SliderParts,
+  el : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_call_part(@ffi.js(self), "indicator", @ffi.js(el)).cast()
+}
+
+///|
+/// Enhance a visual thumb builder paired with an `<input type="range">` element for `index`.
+///
+/// - **Extension**: Part decorator for `@effect/ui-kit/Slider` thumb element.
+pub fn[Msg, R] SliderParts::thumb(
+  self : SliderParts,
+  el : @Ui.ViewBuilder[Msg, R],
+  input : @Ui.ViewBuilder[Msg, R],
+  index~ : Int32 = 0,
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_slider_thumb(@ffi.js(self), @ffi.js(el), @ffi.js(input), index).cast()
+}
+
+///|
+extern "js" fn ffi_slider_thumb(
+  p : @ffi.Js,
+  el : @ffi.Js,
+  input : @ffi.Js,
+  index : Int32,
+) -> @ffi.Js =
+  #| (p, element, input, index) => p.thumb({ element, input, index })
+
+///|
+/// Render a single-thumb headless `@effect/ui-kit/Slider` inside an HTML `ViewCtx`.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Slider` component wrapper.
+pub fn[Props, Msg, R] kit_slider(
+  h : @Ui.ViewCtx[Props],
+  value~ : Double,
+  on_change~ : (Double) -> Msg,
+  on_commit? : (Double) -> Msg,
+  min~ : Double = 0.0,
+  max~ : Double = 100.0,
+  step~ : Double = 1.0,
+  disabled~ : Bool = false,
+  orientation~ : String = "horizontal",
+  key? : String,
+  view~ : (SliderParts) -> @Ui.ViewNode[Msg, R],
+) -> @Ui.ViewNode[Msg, R] {
+  let on_commit_fn : @ffi.Js = match on_commit {
+    Some(cb) =>
+      @ffi.js(fn(v : Double) -> @ffi.Js { @ffi.ffi_box_msg(@ffi.js(cb(v))) })
+    None => @ffi.ffi_undefined()
+  }
+  let opts = ffi_slider_opts(
+    value,
+    min,
+    max,
+    step,
+    disabled,
+    orientation,
+    match key {
+      Some(k) => @ffi.js(k)
+      None => @ffi.ffi_undefined()
+    },
+    fn(v : Double) -> @ffi.Js { @ffi.ffi_box_msg(@ffi.js(on_change(v))) },
+    on_commit_fn,
+    fn(p : @ffi.Js) -> @ffi.Js { @ffi.js(view(p.cast())) },
+  )
+  ffi_kit_slider(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Slider")
+extern "js" fn ffi_kit_slider(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Slider"
+
+///|
+extern "js" fn ffi_slider_opts(
+  value : Double,
+  min : Double,
+  max : Double,
+  step : Double,
+  disabled : Bool,
+  orientation : String,
+  key : @ffi.Js,
+  on_change : (Double) -> @ffi.Js,
+  on_commit : @ffi.Js,
+  view : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (value, min, max, step, disabled, orientation, key, onChange, onCommit, view) => {
+  #|   const onEmit = { Moved: (ev) => onChange(Number(ev && ev.value !== undefined ? ev.value : 0)) };
+  #|   if (onCommit !== undefined) {
+  #|     onEmit.Committed = (ev) => onCommit(Number(ev && ev.value !== undefined ? ev.value : 0));
+  #|   }
+  #|   const opts = {
+  #|     props: { value, min, max, step, disabled, orientation },
+  #|     onEmit,
+  #|     view,
+  #|   };
+  #|   if (key !== undefined) opts.key = key;
+  #|   return opts;
+  #| }

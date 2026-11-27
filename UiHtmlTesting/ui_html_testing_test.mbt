@@ -190,3 +190,80 @@ async test "ssr_verify_typed adopts MoonBit ADT model and mount_by_id returns Ui
     other => fail("unexpected error: " + other.to_string())
   }
 }
+
+///|
+async test "Declarative CompQuery + provide_query hydrates SSR query without client refetch" {
+  let fetch_count : Ref[Int32] = { val: 0, }
+  let profile_q : @Ui.BoundQuery[String, String, @Effect.NoError, @Effect.NoEnv] = @Ui.BoundQuery::make(
+    "uiHtmlTestingTest/profileQuery",
+    fn(id : String) {
+      @Effect.sync(fn() {
+        fetch_count.val = fetch_count.val + 1
+        "User:" + id
+      })
+    },
+    args_schema=@Ui.AnySchema::from(@Schema.string()),
+    value_schema=@Ui.AnySchema::from(@Schema.string()),
+  )
+  let base_comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+    "QuerySsrProfile",
+    init=fn(ctx) { ctx.set(1) },
+    update=fn(ctx, _msg : Unit) { ctx.set(ctx.model()) },
+    queries=[
+      profile_q.comp_query("profile", fn(p : String, _m : Int32) { Some(p) }),
+    ],
+    view=fn(h, _m) {
+      let res : @Atom.AsyncResult[String, @Effect.NoError] = h.query_result(
+        "profile",
+      )
+      let label = match res.view() {
+        @Atom.Initial => "Loading..."
+        @Atom.Failure(_) => "Error"
+        @Atom.Success(name) => name
+      }
+      @UiHtml.html_p(h).id("profile-name").text_child(label)
+    },
+  )
+  let comp = base_comp.provide_query(profile_q)
+
+  let ssr_eff : @Effect.Effect[
+    @UiHtml.SsrResult[Int32],
+    @Effect.NoError,
+    @Effect.NoEnv,
+  ] = @UiHtml.render_to_html(comp, "ada")
+  let ssr_res = @Async.wait(ssr_eff)
+  assert_true(ssr_res.html().contains("User:ada"))
+  assert_true(ssr_res.serialize_state().contains("~query"))
+  assert_eq(fetch_count.val, 1)
+
+  let ssr_prog : @Effect.Effect[Array[String], Error, SsrEnv] = @Effect.gen(g => {
+    let ssr_out = @UiHtmlTesting.ssr_verify_typed(comp, "ada")
+      .map_error(fn(e) { (e : Error) })
+      .bind(g)
+    ssr_out.adopted()
+  })
+  let with_scope : @Effect.Effect[
+    Array[String],
+    Error,
+    @Effect.Provided[@UiTesting.TestHost],
+  ] = ssr_prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let th_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let clock_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = @Testing.test_clock_layer()
+  let combined_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = th_layer.provide_merge(clock_layer, fn(r, _clock) { r })
+  let adopted = @Async.wait(
+    with_scope.provide_layer_some(combined_layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_true(adopted.length() > 0)
+  // ssr_verify_typed runs 1 server render and hydrates client from "~query" without a second fetch
+  assert_eq(fetch_count.val, 2)
+}

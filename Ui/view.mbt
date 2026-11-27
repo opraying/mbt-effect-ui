@@ -192,6 +192,31 @@ extern "js" fn ffi_helper_id(
   #| (h, name, key) => key === undefined ? h.id(name) : h.id(name, key)
 
 ///|
+#module("effect/reactivity/AsyncResult")
+extern "js" fn ffi_async_result_initial(waiting : Bool) -> @ffi.Js = "initial"
+
+///|
+extern "js" fn ffi_read_ctx_query(
+  ctx : @ffi.Js,
+  name : String,
+  fallback_init : () -> @ffi.Js,
+) -> @ffi.Js =
+  #| (ctx, name, fallbackInit) => (ctx && ctx.queries && name in ctx.queries) ? ctx.queries[name] : fallbackInit()
+
+///|
+/// Read a declarative component query's current `@Atom.AsyncResult[A, E]` inside `view` (`h.queries[name]`).
+///
+/// - **Extension**: Typed accessor for `@effect/ui` `h.queries[name]` returning `@Atom.AsyncResult[A, E]`.
+pub fn[Props, A, E] ViewCtx::query_result(
+  self : ViewCtx[Props],
+  name : String,
+) -> @Atom.AsyncResult[A, E] {
+  ffi_read_ctx_query(@ffi.js(self), name, fn() {
+    ffi_async_result_initial(false)
+  }).cast()
+}
+
+///|
 /// Check whether the given `CmdDef` is currently in flight for this instance.
 ///
 /// - **Extension**: Typed accessor for `h.isRunning(command, groupKey?)`.
@@ -365,7 +390,7 @@ pub fn[Msg, R] ViewBuilder::on(
   event : String,
   msg : Msg,
 ) -> ViewBuilder[Msg, R] {
-  ffi_builder_on_value(@ffi.js(self), event, @ffi.js(msg)).cast()
+  ffi_builder_on_value(@ffi.js(self), event, @ffi.ffi_box_msg(@ffi.js(msg))).cast()
 }
 
 ///|
@@ -408,7 +433,7 @@ pub fn[Msg, R] ViewBuilder::on_ex(
 ) -> ViewBuilder[Msg, R] {
   let wrapped = fn(raw : @ffi.Js) -> @ffi.Js {
     match handler(raw.cast()) {
-      Some(m) => @ffi.js(m)
+      Some(m) => @ffi.ffi_box_msg(@ffi.js(m))
       None => @ffi.ffi_undefined()
     }
   }
