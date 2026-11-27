@@ -43,6 +43,22 @@ pub fn[Model] SsrResult::serialize_state(self : SsrResult[Model]) -> String {
 }
 
 ///|
+/// Return the raw dehydrated `UiHtmlState` handle produced by SSR.
+///
+/// - **Extension**: Typed `SsrResult` state accessor for `html_hydrate_hydrate` and `html_server_serialize_state`.
+pub fn[Model] SsrResult::state(self : SsrResult[Model]) -> UiHtmlState {
+  ffi_ssr_prop(@ffi.js(self), "state").cast()
+}
+
+///|
+/// Serialize a raw `UiHtmlState` safely for embedding inside `<script type="application/json">`.
+///
+/// - **Extension**: Top-level state serializer wrapping `@effect/ui/html/HtmlServer.serializeState`.
+pub fn html_server_serialize_state(state : UiHtmlState) -> String {
+  ffi_serialize_state_raw(@ffi.js(state))
+}
+
+///|
 #module("@effect/ui/html/HtmlServer")
 extern "js" fn ffi_serialize_state_raw(state : @ffi.Js) -> String = "serializeState"
 

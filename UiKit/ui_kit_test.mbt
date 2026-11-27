@@ -135,16 +135,25 @@ async test "kit_checkbox, kit_switch, kit_tabs, kit_dialog render SSR ARIA roles
             ])
           },
         ),
-        @UiKit.kit_switch(h, checked=st.sw, on_toggle=fn(s) { SetSwitch(s) }, view=fn(
-          parts,
-        ) {
-          parts
-          .root(@UiHtml.html_button(h))
-          .children([
-            parts.thumb(@UiHtml.html_span(h)).text_child(""),
-            h.text("ToggleSW"),
-          ])
-        }),
+        @UiKit.kit_switch(
+          h,
+          checked=st.sw,
+          required=true,
+          on_toggle=fn(s) { SetSwitch(s) },
+          view=fn(parts) {
+            let suffix = if parts.required() && !parts.read_only() {
+              ""
+            } else {
+              ":ro"
+            }
+            parts
+            .root(@UiHtml.html_button(h))
+            .children([
+              parts.thumb(@UiHtml.html_span(h)).text_child(""),
+              h.text("ToggleSW" + suffix),
+            ])
+          },
+        ),
         @UiKit.kit_tabs(
           h,
           value=Some(st.tab),
@@ -298,6 +307,7 @@ async test "kit_collapsible, kit_accordion, kit_radio_group, kit_tooltip, kit_po
           open=st.col_open,
           on_open_change=fn(o) { SetCol(o) },
           view=fn(parts) {
+            ignore(parts.transition_status())
             let panel = match parts.panel(@UiHtml.html_div(h)) {
               Some(p) => p.text_child("CollapsedPanel")
               None => @Ui.ViewNode::empty()
@@ -319,6 +329,8 @@ async test "kit_collapsible, kit_accordion, kit_radio_group, kit_tooltip, kit_po
             .root(@UiHtml.html_div(h))
             .children([
               @UiKit.kit_accordion_item(h, value="sec-a", view=fn(item) {
+                ignore(item.index())
+                ignore(item.transition_status())
                 let p = match item.panel(@UiHtml.html_div(h)) {
                   Some(b) => b.text_child("AccPanelA")
                   None => @Ui.ViewNode::empty()
@@ -477,12 +489,15 @@ async test "kit_collapsible, kit_accordion, kit_radio_group, kit_tooltip, kit_po
           value=st.slider_val,
           on_change=fn(v) { SetSlider(v) },
           view=fn(sl) {
+            let active_idx = sl.active_thumb_index()
             sl
             .root(@UiHtml.html_div(h))
             .children([
               sl
               .value(@UiHtml.html_output(h))
-              .text_child(st.slider_val.to_string()),
+              .text_child(
+                st.slider_val.to_string() + ":" + active_idx.to_string(),
+              ),
               sl
               .control(@UiHtml.html_div(h))
               .children([

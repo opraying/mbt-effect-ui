@@ -182,6 +182,48 @@ pub fn[N, Msg, R] html_measure(
 }
 
 ///|
+/// Return whether the browser opened the file picker for a `Picked` result.
+///
+/// - **Extension**: Safe accessor for `@effect/ui/html/HtmlFiles.Picked.opened`.
+pub fn Picked::opened(self : Picked) -> Bool {
+  ffi_picked_opened(self)
+}
+
+///|
+/// Return the files chosen by the user in a `Picked` result (`[]` when dismissed or blocked).
+///
+/// - **Extension**: Safe accessor for `@effect/ui/html/HtmlFiles.Picked.files`.
+pub fn Picked::files(self : Picked) -> Array[WebFile] {
+  let raw : FixedArray[WebFile] = ffi_picked_files(self).cast()
+  Array::from_fixed_array(raw)
+}
+
+///|
+/// Open the browser file picker as a typed `IssuedCmd` and dispatch `on_picked`.
+///
+/// - **Extension**: Typed `IssuedCmd` wrapper over `@effect/ui/html/HtmlFiles.pick`.
+pub fn[Msg, R] html_pick(
+  on_picked : (Picked) -> Msg,
+  accept? : ArrayView[String],
+  multiple? : Bool,
+  capture? : String,
+) -> @Ui.IssuedCmd[Msg, R] {
+  let issued = match (accept, multiple, capture) {
+    (Some(a), Some(m), Some(c)) =>
+      html_files_pick(on_picked, accept=a, multiple=m, capture=c)
+    (Some(a), Some(m), None) => html_files_pick(on_picked, accept=a, multiple=m)
+    (Some(a), None, Some(c)) => html_files_pick(on_picked, accept=a, capture=c)
+    (Some(a), None, None) => html_files_pick(on_picked, accept=a)
+    (None, Some(m), Some(c)) =>
+      html_files_pick(on_picked, multiple=m, capture=c)
+    (None, Some(m), None) => html_files_pick(on_picked, multiple=m)
+    (None, None, Some(c)) => html_files_pick(on_picked, capture=c)
+    (None, None, None) => html_files_pick(on_picked)
+  }
+  @ffi.js(issued).cast()
+}
+
+///|
 extern "js" fn ffi_found_flag(f : @ffi.Js) -> Bool =
   #| (f) => Boolean(f && f.found)
 
@@ -387,4 +429,31 @@ pub fn join_class_names(names : ArrayView[String]) -> String {
     }
   }
   out.join(" ")
+}
+
+///|
+/// Join optional CSS class tokens via `@effect/ui/html/Html.classNames`.
+/// `None` and empty strings are omitted; remaining tokens are space-joined verbatim.
+///
+/// - **Extension**: Typed variadic wrapper over `@effect/ui/html/Html.classNames`.
+pub fn html_class_names(tokens : ArrayView[String?]) -> String {
+  let len = tokens.length()
+  if len == 0 {
+    return ffi_html_class_names_0()
+  }
+  fn tok(v : String?) -> @ffi.Js {
+    match v {
+      Some(s) => @ffi.js(s)
+      None => @ffi.ffi_undefined()
+    }
+  }
+
+  if len == 1 {
+    return ffi_html_class_names_1(tok(tokens[0]))
+  }
+  let mut acc = ffi_html_class_names_2(tok(tokens[0]), tok(tokens[1]))
+  for i = 2; i < len; i = i + 1 {
+    acc = ffi_html_class_names_2(@ffi.js(acc), tok(tokens[i]))
+  }
+  acc
 }

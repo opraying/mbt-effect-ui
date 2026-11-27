@@ -149,3 +149,13 @@ pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr
     SsrError::from_raw,
   )
 }
+
+///|
+/// Settle every pending file picker request with no files, as the user dismissing the picker.
+///
+/// - **Upstream**: `@effect/ui/html/testing/TestFiles.dismiss`
+pub fn[E, R : HasTestFiles] test_files_dismiss() -> @Effect.Effect[Unit, E, R] {
+  let _cap_test_files : (R) -> @Effect.Provided[TestFiles] = HasTestFiles::test_files_cap
+  ignore(_cap_test_files)
+  test_files_choose([])
+}

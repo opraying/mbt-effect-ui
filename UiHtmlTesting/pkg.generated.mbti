@@ -65,6 +65,8 @@ pub fn[E, R : HasTestFiles] test_files() -> @Effect.Effect[TestFiles, E, R]
 
 pub fn[E, R : HasTestFiles] test_files_choose(ArrayView[@UiHtml.WebFile]) -> @Effect.Effect[Unit, E, R]
 
+pub fn[E, R : HasTestFiles] test_files_dismiss() -> @Effect.Effect[Unit, E, R]
+
 pub fn[E, RIn] test_files_layer() -> @Effect.Layer[@Effect.Provided[TestFiles], E, RIn]
 
 pub fn test_files_make() -> TestFilesMakeOut

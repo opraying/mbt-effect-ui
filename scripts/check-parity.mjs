@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Coverage gate: every `@effect/ui*` export subpath in the tsrs IR must have a
-// generated MoonBit module file, and a sample of its value-export names must
-// appear in that package. Vite plugins and ambient/index modules are absent from the IR.
+// corresponding MoonBit package, and its value-export names must appear across the
+// package's generated and hand-written overlay `.mbt` modules. Vite plugins and
+// ambient/index modules are absent from the IR.
 //
 // Usage: node scripts/check-parity.mjs [--check] [--json]
 import { existsSync, readdirSync, readFileSync } from "node:fs"
@@ -27,7 +28,7 @@ let failed = 0
 for (const dir of Object.keys(UI_PACKAGES)) {
   const mods = Object.values(ir.modules).filter((m) => resolveUiPkg(m.spec) === dir)
   const files = existsSync(dir)
-    ? readdirSync(dir).filter((f) => f.endsWith(".generated.mbt"))
+    ? readdirSync(dir).filter((f) => f.endsWith(".mbt") && !f.endsWith("_test.mbt"))
     : []
   const text = files.map((f) => readFileSync(join(dir, f), "utf8")).join("\n")
   let exports = 0

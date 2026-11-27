@@ -304,6 +304,22 @@ pub fn SwitchParts::disabled(self : SwitchParts) -> Bool {
 }
 
 ///|
+/// Whether the Switch is read-only.
+///
+/// - **Extension**: Resolved state accessor on `SwitchParts`.
+pub fn SwitchParts::read_only(self : SwitchParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "readOnly")
+}
+
+///|
+/// Whether the Switch is marked required.
+///
+/// - **Extension**: Resolved state accessor on `SwitchParts`.
+pub fn SwitchParts::required(self : SwitchParts) -> Bool {
+  ffi_part_bool(@ffi.js(self), "required")
+}
+
+///|
 /// Enhance an HTML `<button>` builder with Switch `role="switch"` ARIA, state attributes, and click toggle.
 ///
 /// - **Extension**: Part decorator for `@effect/ui-kit/Switch` root button.
@@ -746,6 +762,19 @@ pub fn CollapsibleParts::mounted(self : CollapsibleParts) -> Bool {
 }
 
 ///|
+/// Return the Collapsible panel transition status (`Some("starting")`, `Some("ending")`, or `None`).
+///
+/// - **Extension**: Resolved transition status accessor on `CollapsibleParts`.
+pub fn CollapsibleParts::transition_status(self : CollapsibleParts) -> String? {
+  let raw = ffi_part_prop(@ffi.js(self), "transitionStatus")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
 /// Enhance a container builder enclosing the collapsible trigger and panel.
 ///
 /// - **Extension**: Part decorator for `@effect/ui-kit/Collapsible` root element.
@@ -977,6 +1006,34 @@ pub fn AccordionItemParts::mounted(self : AccordionItemParts) -> Bool {
 /// - **Extension**: Resolved state accessor on `AccordionItemParts`.
 pub fn AccordionItemParts::orientation(self : AccordionItemParts) -> String {
   ffi_part_str(@ffi.js(self), "orientation")
+}
+
+///|
+/// Return the resolved zero-based position of this AccordionItem within its Accordion, if assigned.
+///
+/// - **Extension**: Resolved index accessor on `AccordionItemParts`.
+pub fn AccordionItemParts::index(self : AccordionItemParts) -> Int32? {
+  let raw = ffi_part_prop(@ffi.js(self), "index")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(@ffi.ffi_to_int32(raw))
+  }
+}
+
+///|
+/// Return the AccordionItem panel transition status (`Some("starting")`, `Some("ending")`, or `None`).
+///
+/// - **Extension**: Resolved transition status accessor on `AccordionItemParts`.
+pub fn AccordionItemParts::transition_status(
+  self : AccordionItemParts,
+) -> String? {
+  let raw = ffi_part_prop(@ffi.js(self), "transitionStatus")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
 }
 
 ///|
@@ -2073,6 +2130,14 @@ pub fn SliderParts::disabled(self : SliderParts) -> Bool {
 /// - **Extension**: Resolved orientation accessor on `SliderParts`.
 pub fn SliderParts::orientation(self : SliderParts) -> String {
   ffi_part_str(@ffi.js(self), "orientation")
+}
+
+///|
+/// Return the index of the focused Slider thumb, or `-1` when no thumb is focused.
+///
+/// - **Extension**: Active thumb index accessor on `SliderParts`.
+pub fn SliderParts::active_thumb_index(self : SliderParts) -> Int32 {
+  @ffi.ffi_to_int32(ffi_part_prop(@ffi.js(self), "activeThumbIndex"))
 }
 
 ///|

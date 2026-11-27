@@ -30,6 +30,13 @@ test "ViewCtx builds ViewNode trees and ViewNode::text_of extracts text" {
   assert_eq(node.text_of(), "Hello MoonBit")
   let empty : @Ui.ViewNode[UiTestMsg, @Effect.NoEnv] = @Ui.ViewNode::empty()
   assert_eq(empty.text_of(), "")
+  let leaf_builder : @Ui.ViewBuilder[UiTestMsg, @Effect.NoEnv] = ctx
+    .el("hr")
+    .id("sep")
+  assert_true(@Ui.view_is_element_builder(leaf_builder))
+  let leaf_node = leaf_builder.to_node()
+  assert_false(@Ui.view_is_element_builder(leaf_node))
+  assert_eq(leaf_node.text_of(), "")
 }
 
 ///|

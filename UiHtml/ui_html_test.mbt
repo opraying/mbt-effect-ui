@@ -106,3 +106,39 @@ async test "UiHtml ElemRef and ADT model with schema_from_json render cleanly to
   assert_true(ssr.html().contains("ada:7"))
   assert_eq(ssr.model(), Some(Active(7, "ada")))
 }
+
+///|
+test "html_class_names delegates to @effect/ui/html/Html.classNames across optional and multi-token inputs" {
+  assert_eq(@UiHtml.html_class_names([]), "")
+  assert_eq(@UiHtml.html_class_names([None, Some("")]), "")
+  assert_eq(@UiHtml.html_class_names([Some("btn")]), "btn")
+  assert_eq(
+    @UiHtml.html_class_names([Some("btn"), None, Some(""), Some("btn-primary")]),
+    "btn btn-primary",
+  )
+  assert_eq(
+    @UiHtml.html_class_names([Some("card"), Some("p-4"), None, Some("active")]),
+    "card p-4 active",
+  )
+}
+
+///|
+async test "html_server_serialize_state escapes script-breaking characters on SsrResult::state" {
+  let comp : @Ui.UiComp[Unit, String, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+    "XssStatePage",
+    init=fn(ctx) { ctx.set("<b></script>") },
+    update=fn(ctx, _msg : Unit) { ctx.set(ctx.model()) },
+    view=fn(h, text) { @UiHtml.html_p(h).text_child(text) },
+    model_schema=@Ui.AnySchema::from(@Schema.string()),
+  )
+  let ssr_eff : @Effect.Effect[
+    @UiHtml.SsrResult[String],
+    @Effect.NoError,
+    @Effect.NoEnv,
+  ] = @UiHtml.render_to_html(comp, ())
+  let ssr = @Async.wait(ssr_eff)
+  let serialized = @UiHtml.html_server_serialize_state(ssr.state())
+  assert_eq(serialized, ssr.serialize_state())
+  assert_false(serialized.contains("</script>"))
+  assert_true(serialized.contains("\\u003c/script>"))
+}

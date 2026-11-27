@@ -53,6 +53,8 @@ pub fn[N, Msg, R] html_blur(@Ui.ElemRef[N], (Bool) -> Msg) -> @Ui.IssuedCmd[Msg,
 
 pub fn[Props, Msg, R] html_button(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
+pub fn html_class_names(ArrayView[String?]) -> String
+
 pub fn[N, T] html_command_blur(@Ui.ElemRef[N], (Found) -> T) -> Issued
 
 pub fn[N, T] html_command_focus(@Ui.ElemRef[N], (Found) -> T, prevent_scroll? : Bool) -> Issued
@@ -145,6 +147,8 @@ pub fn[Props, Msg, R] html_output(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] html_p(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
+pub fn[Msg, R] html_pick((Picked) -> Msg, accept? : ArrayView[String], multiple? : Bool, capture? : String) -> @Ui.IssuedCmd[Msg, R]
+
 pub fn[K] html_ref_(String, K) -> @Ui.ElemRef[HtmlRefOut]
 
 pub fn[E, RIn] html_scheduler_layer(budget? : @Effect.Duration) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
@@ -156,6 +160,8 @@ pub fn html_server_document(String, Rendered) -> String
 pub fn[E, RIn] html_server_http_layer_http(Members, options? : HtmlServerHttpOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R] html_server_render_to_html(Members, HtmlServerProps, budget? : @Effect.Duration, key? : String, static_? : Bool) -> @Effect.Effect[Rendered, E, R]
+
+pub fn html_server_serialize_state(UiHtmlState) -> String
 
 pub fn[Props, Msg, R] html_span(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
@@ -528,6 +534,8 @@ pub fn Parsed::document(Self) -> DomDocument
 
 #external
 pub type Picked
+pub fn Picked::files(Self) -> Array[WebFile]
+pub fn Picked::opened(Self) -> Bool
 
 #external
 pub type Rect
@@ -564,6 +572,7 @@ pub fn[Model] SsrResult::head(Self[Model]) -> String
 pub fn[Model] SsrResult::html(Self[Model]) -> String
 pub fn[Model] SsrResult::model(Self[Model]) -> Model?
 pub fn[Model] SsrResult::serialize_state(Self[Model]) -> String
+pub fn[Model] SsrResult::state(Self[Model]) -> UiHtmlState
 
 pub(all) struct Static(Bool)
 pub fn Static::default_value() -> Self
@@ -626,6 +635,7 @@ pub fn WebBlob::from_text(String, mime_type? : String) -> Self
 pub type WebFile
 pub fn WebFile::as_blob(Self) -> WebBlob
 pub fn WebFile::from_text(String, String, mime_type? : String) -> Self
+pub fn WebFile::name(Self) -> String
 
 // Type aliases
 

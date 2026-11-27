@@ -182,6 +182,14 @@ pub fn WebFile::from_text(
 }
 
 ///|
+/// Read the file name of a `WebFile`.
+///
+/// - **Extension**: Safe accessor for `File.name`.
+pub fn WebFile::name(self : WebFile) -> String {
+  ffi_file_name(self)
+}
+
+///|
 extern "js" fn ffi_file_from_text(
   name : String,
   content : String,

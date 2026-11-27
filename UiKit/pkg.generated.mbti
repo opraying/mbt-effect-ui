@@ -190,11 +190,13 @@ pub fn virtual_list_window(Int32, Double, Double, Double, overscan? : Int32) -> 
 pub type AccordionItemParts
 pub fn AccordionItemParts::disabled(Self) -> Bool
 pub fn[Msg, R] AccordionItemParts::header(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn AccordionItemParts::index(Self) -> Int32?
 pub fn AccordionItemParts::mounted(Self) -> Bool
 pub fn AccordionItemParts::open(Self) -> Bool
 pub fn AccordionItemParts::orientation(Self) -> String
 pub fn[Msg, R] AccordionItemParts::panel(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
 pub fn[Msg, R] AccordionItemParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn AccordionItemParts::transition_status(Self) -> String?
 pub fn[Msg, R] AccordionItemParts::trigger(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 pub fn AccordionItemParts::value(Self) -> String
 
@@ -253,6 +255,7 @@ pub fn CollapsibleParts::mounted(Self) -> Bool
 pub fn CollapsibleParts::open(Self) -> Bool
 pub fn[Msg, R] CollapsibleParts::panel(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]?
 pub fn[Msg, R] CollapsibleParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+pub fn CollapsibleParts::transition_status(Self) -> String?
 pub fn[Msg, R] CollapsibleParts::trigger(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 #external
@@ -540,6 +543,7 @@ pub fn SeparatorOptions::from_json(@json.Json) -> Self
 
 #external
 pub type SliderParts
+pub fn SliderParts::active_thumb_index(Self) -> Int32
 pub fn[Msg, R] SliderParts::control(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 pub fn SliderParts::disabled(Self) -> Bool
 pub fn SliderParts::dragging(Self) -> Bool
@@ -561,6 +565,8 @@ pub type Step
 pub type SwitchParts
 pub fn SwitchParts::checked(Self) -> Bool
 pub fn SwitchParts::disabled(Self) -> Bool
+pub fn SwitchParts::read_only(Self) -> Bool
+pub fn SwitchParts::required(Self) -> Bool
 pub fn[Msg, R] SwitchParts::root(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 pub fn[Msg, R] SwitchParts::thumb(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 

@@ -267,3 +267,132 @@ async test "Declarative CompQuery + provide_query hydrates SSR query without cli
   // ssr_verify_typed runs 1 server render and hydrates client from "~query" without a second fetch
   assert_eq(fetch_count.val, 2)
 }
+
+///|
+enum FilesMsg {
+  OpenPicker
+  GotFiles(@UiHtml.Picked)
+}
+
+///|
+struct FilesHostEnv {
+  host : @Effect.Provided[@UiTesting.TestHost]
+  files : @Effect.Provided[@UiHtmlTesting.TestFiles]
+}
+
+///|
+struct FilesScopeEnv {
+  scope : @Effect.Provided[@Effect.Scope]
+  host : @Effect.Provided[@UiTesting.TestHost]
+  files : @Effect.Provided[@UiHtmlTesting.TestFiles]
+}
+
+///|
+impl @Effect.HasScope for FilesScopeEnv with fn scope_cap(self) {
+  self.scope
+}
+
+///|
+impl @UiTesting.HasTestHost for FilesScopeEnv with fn test_host_cap(self) {
+  self.host
+}
+
+///|
+impl @UiHtmlTesting.HasTestFiles for FilesScopeEnv with fn test_files_cap(self) {
+  self.files
+}
+
+///|
+async test "TestFiles choose and test_files_dismiss settle pending html_pick commands" {
+  let comp : @Ui.UiComp[Unit, String, FilesMsg, @Effect.NoEnv] = @UiHtml.html_component(
+    "FilePicker",
+    init=fn(ctx) { ctx.set("idle") },
+    update=fn(ctx, msg) {
+      match msg {
+        OpenPicker =>
+          ctx.run_one(
+            @UiHtml.html_pick(fn(picked) { GotFiles(picked) }, accept=[".txt"]),
+          )
+        GotFiles(picked) => {
+          let names = picked.files().map(fn(f) { f.name() }).join(",")
+          ctx.set(
+            "opened=" +
+            picked.opened().to_string() +
+            ";count=" +
+            picked.files().length().to_string() +
+            ";names=" +
+            names,
+          )
+        }
+      }
+    },
+    view=fn(h, status) {
+      @UiHtml.html_div(h).children([
+        @UiHtml.html_button(h).on("click", OpenPicker).text_child("Attach"),
+        @UiHtml.html_span(h).text_child(status),
+      ])
+    },
+  )
+  let prog : @Effect.Effect[
+    (Int32, String, Int32, String, Int32),
+    Error,
+    FilesScopeEnv,
+  ] = @Effect.gen(g => {
+    let tf = @UiHtmlTesting.test_files().bind(g)
+    let root = @UiTesting.mount_test_root(comp, ()).bind(g)
+    root.click_text("Attach")
+    @UiTesting.test_host_settle().bind(g)
+    let pending_before_choose = tf.pending().length().to_int()
+    @UiHtmlTesting.test_files_choose([
+      @UiHtml.WebFile::from_text("notes.txt", "hi"),
+    ]).bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    let after_choose = root.model()
+
+    root.click_text("Attach")
+    @UiTesting.test_host_settle().bind(g)
+    let pending_before_dismiss = tf.pending().length().to_int()
+    @UiHtmlTesting.test_files_dismiss().bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    let after_dismiss = root.model()
+    let pending_after_dismiss = tf.pending().length().to_int()
+    (
+      pending_before_choose, after_choose, pending_before_dismiss, after_dismiss,
+      pending_after_dismiss,
+    )
+  })
+  let with_scope : @Effect.Effect[
+    (Int32, String, Int32, String, Int32),
+    Error,
+    FilesHostEnv,
+  ] = prog.scoped_some(fn(hf, scope) {
+    { scope, host: hf.host, files: hf.files, }
+  })
+  let tf_layer : @Effect.Layer[
+    @Effect.Provided[@UiHtmlTesting.TestFiles],
+    Error,
+    @Effect.Provided[@UiTesting.TestHost],
+  ] = @UiHtmlTesting.test_files_layer()
+  let with_tf : @Effect.Effect[
+    (Int32, String, Int32, String, Int32),
+    Error,
+    @Effect.Provided[@UiTesting.TestHost],
+  ] = with_scope.provide_layer_some(tf_layer, fn(host, files) {
+    { host, files, }
+  })
+  let th_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let (p1, m1, p2, m2, p3) = @Async.wait(
+    with_tf.provide_layer_some(th_layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_eq(p1, 1)
+  assert_eq(m1, "opened=true;count=1;names=notes.txt")
+  assert_eq(p2, 1)
+  assert_eq(m2, "opened=true;count=0;names=")
+  assert_eq(p3, 0)
+}
