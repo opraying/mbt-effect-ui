@@ -1498,11 +1498,9 @@ pub fn[S] ffi_schema_or_any(schema : S?) -> Js {
 }
 
 ///|
-/// The `model` Schema used when a component gives no `model_schema`. JS primitives (MoonBit
-/// `Unit`, `Bool`, `Int`, `Double`, `String`) round-trip through JSON exactly and are shipped.
-/// Objects are refused: MoonBit enums, `Map`, `Int64`, ... would come back corrupted (`Schema.Any`
-/// silently turned `Route::List(All)` into `{"_0":0}`), so the server ships no state for that
-/// component and the client re-runs `init` for it (upstream "deferred" path, with a warning).
+/// The `model` Schema used when a component gives no `model_schema`; see [ffi_mbt_data_schema].
+/// A refused Model is not shipped: the client re-runs `init` for that component (upstream
+/// "deferred" path, with a warning).
 pub fn[S] ffi_model_schema_or_unshipped(schema : S?) -> Js {
   match schema {
     Some(s) => js(s)
@@ -1511,28 +1509,130 @@ pub fn[S] ffi_model_schema_or_unshipped(schema : S?) -> Js {
 }
 
 ///|
-#module("effect/Schema")
-extern "js" fn ffi_schema_make_filter(predicate : Js, annotations : Js) -> Js = "makeFilter"
-
-///|
-extern "js" fn ffi_primitive_model_check(message : String) -> Js =
+/// Whether a MoonBit value survives a JSON round trip unchanged: primitives (finite numbers),
+/// tuples, `Array`s without `None` holes, and structs whose fields all qualify. Enums (their
+/// `$tag` lives on the prototype, which JSON drops), `Map`, `Int64`, `BigInt`, `Bytes`,
+/// `Json`, NaN and cycles do not.
+extern "js" fn ffi_mbt_data_check(message : String) -> Js =
   #| (message) => [
-  #|   (u) => u === undefined || u === null || typeof u === "boolean" ||
-  #|     typeof u === "number" || typeof u === "string",
+  #|   (u) => {
+  #|     const seen = new Set();
+  #|     const builtin = (v) => Array.isArray(v) || ArrayBuffer.isView(v) || v instanceof ArrayBuffer ||
+  #|       v instanceof Map || v instanceof Set || v instanceof Date || v instanceof RegExp ||
+  #|       v instanceof Error || v instanceof Promise || v instanceof WeakMap || v instanceof WeakSet;
+  #|     const ok = (v, inArray) => {
+  #|       if (v === undefined) return !inArray;
+  #|       if (v === null) return true;
+  #|       const t = typeof v;
+  #|       if (t === "boolean" || t === "string") return true;
+  #|       if (t === "number") return Number.isFinite(v);
+  #|       if (t !== "object" || seen.has(v)) return false;
+  #|       seen.add(v);
+  #|       let r;
+  #|       if (Array.isArray(v)) {
+  #|         r = Object.getPrototypeOf(v) === Array.prototype && v.length === Object.keys(v).length &&
+  #|           v.every((x) => ok(x, true));
+  #|       } else {
+  #|         const p = Object.getPrototypeOf(v);
+  #|         // A MoonBit struct is a class instance with only own data fields; an enum keeps its
+  #|         // `$tag` on the prototype, which JSON drops.
+  #|         const plain = p === Object.prototype || p === null ||
+  #|           (!builtin(v) && !("$tag" in p) && Object.getOwnPropertyNames(p).every((k) => k === "constructor") &&
+  #|             Object.getPrototypeOf(p) === Object.prototype);
+  #|         r = plain && Object.getOwnPropertySymbols(v).length === 0 &&
+  #|           Object.values(v).every((x) => ok(x, false));
+  #|       }
+  #|       seen.delete(v);
+  #|       return r;
+  #|     };
+  #|     return ok(u, false);
+  #|   },
   #|   { message },
   #| ]
 
 ///|
-extern "js" fn ffi_schema_check(schema : Js, filter : Js) -> Js =
-  #| (schema, filter) => schema.check(filter)
+#module("effect/Schema")
+extern "js" fn ffi_schema_decode_to(to : Js, transformation : Js) -> Js = "decodeTo"
 
 ///|
-extern "js" fn ffi_pair_fst(p : Js) -> Js =
-  #| (p) => p[0]
+#module("effect/SchemaTransformation")
+extern "js" fn ffi_transform_effect(options : Js) -> Js = "transformEffect"
 
 ///|
-extern "js" fn ffi_pair_snd(p : Js) -> Js =
-  #| (p) => p[1]
+/// An `InvalidValue` issue carrying `message` (how Schema turns a filter's string result into
+/// an issue). It leaves the value out: that is user data and may be large.
+#module("effect/SchemaIssue")
+extern "js" fn ffi_issue_from_message(message : String) -> Js = "makeSingle"
+
+///|
+#module("effect/Effect")
+extern "js" fn ffi_effect_succeed_js(value : Js) -> Js = "succeed"
+
+///|
+#module("effect/Effect")
+extern "js" fn ffi_effect_fail_js(error : Js) -> Js = "fail"
+
+///|
+extern "js" fn ffi_transform_opts(
+  decode : (Js) -> Js,
+  encode : (Js) -> Js,
+) -> Js =
+  #| (decode, encode) => ({ decode: (u) => decode(u), encode: (u) => encode(u) })
+
+///|
+extern "js" fn ffi_pipe(value : Js, f : Js) -> Js =
+  #| (value, f) => value.pipe(f)
+
+///|
+extern "js" fn ffi_call_check(check : Js, value : Js) -> Bool =
+  #| (check, value) => check[0](value)
+
+///|
+/// A `Schema.Any` whose *encoding* fails with `message` for values [ffi_mbt_data_check]
+/// rejects. Decoding and the type guard accept anything, so in-memory uses (query patches,
+/// equality) are unaffected; only shipping the value through JSON is refused. Used as the default
+/// for Schemas whose values upstream ships across SSR hydration (Model, props, query values):
+/// `Schema.Any` there silently corrupted MoonBit enums (`Route::List(All)` hydrated as
+/// `{"_0":0}`).
+pub fn ffi_mbt_data_schema(message : String) -> Js {
+  let check = ffi_mbt_data_check(message)
+  let transformation = ffi_transform_effect(
+    ffi_transform_opts(ffi_effect_succeed_js, fn(u) {
+      if ffi_call_check(check, u) {
+        ffi_effect_succeed_js(u)
+      } else {
+        ffi_effect_fail_js(ffi_issue_from_message(message))
+      }
+    }),
+  )
+  ffi_pipe(
+    cached_schema_any,
+    ffi_schema_decode_to(cached_schema_any, transformation),
+  )
+}
+
+///|
+let cached_props_schema : Ref[Js?] = { val: None, }
+
+///|
+/// The `props` Schema used when a component gives no `props_schema`; see [ffi_mbt_data_schema].
+pub fn[S] ffi_props_schema_or_data(schema : S?) -> Js {
+  match schema {
+    Some(s) => js(s)
+    None =>
+      match cached_props_schema.val {
+        Some(s) => s
+        None => {
+          let s = ffi_mbt_data_schema(
+            "no props_schema: these MoonBit props don't survive JSON, so they are left out of the SSR state " +
+            "(pass props_schema=AnySchema::from(schema_from_json()) to ship them)",
+          )
+          cached_props_schema.val = Some(s)
+          s
+        }
+      }
+  }
+}
 
 ///|
 let cached_unshipped_model_schema : Ref[Js?] = { val: None, }
@@ -1542,13 +1642,9 @@ fn ffi_unshipped_model_schema() -> Js {
   match cached_unshipped_model_schema.val {
     Some(s) => s
     None => {
-      let check = ffi_primitive_model_check(
-        "no model_schema: this MoonBit Model is not sent to the client, which re-runs init " +
-        "(pass model_schema=AnySchema::from(schema_from_json()) to hydrate it)",
-      )
-      let s = ffi_schema_check(
-        cached_schema_any,
-        ffi_schema_make_filter(ffi_pair_fst(check), ffi_pair_snd(check)),
+      let s = ffi_mbt_data_schema(
+        "no model_schema: this MoonBit Model doesn't survive JSON, so it is not sent to the client, " +
+        "which re-runs init (pass model_schema=AnySchema::from(schema_from_json()) to hydrate it)",
       )
       cached_unshipped_model_schema.val = Some(s)
       s

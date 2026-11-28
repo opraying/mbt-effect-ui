@@ -64,6 +64,30 @@ fn[T] resolve_any_schema(schema : AnySchema[T]?) -> @ffi.Js {
 }
 
 ///|
+let cached_query_value_schema : Ref[@ffi.Js?] = { val: None, }
+
+///|
+/// Query values are dehydrated into the SSR state, so the default only ships values that survive
+/// JSON (see `@ffi.ffi_mbt_data_schema`); others are left out and the client refetches them.
+fn[T] resolve_query_value_schema(schema : AnySchema[T]?) -> @ffi.Js {
+  match schema {
+    Some(s) => @ffi.js(s)
+    None =>
+      match cached_query_value_schema.val {
+        Some(s) => s
+        None => {
+          let s = @ffi.ffi_mbt_data_schema(
+            "no value_schema: this MoonBit query value doesn't survive JSON, so it is left out of the SSR " +
+            "state and the client fetches it again (pass value_schema=AnySchema::from(schema_from_json()))",
+          )
+          cached_query_value_schema.val = Some(s)
+          s
+        }
+      }
+  }
+}
+
+///|
 /// Define a named Command whose Effect body transforms `Args` into `A` (usually a message).
 ///
 /// - **Extension**: Typed polymorphic Command builder wrapping `@effect/ui/Command.make`.
@@ -380,7 +404,7 @@ pub fn[Args, A, E] QueryKey::make(
     ffi_query_service_factory(),
     name,
     resolve_any_schema(args_schema),
-    resolve_any_schema(value_schema),
+    resolve_query_value_schema(value_schema),
     resolve_any_schema(error_schema),
     @ffi.js(stale_time),
   ).cast()

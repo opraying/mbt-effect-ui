@@ -201,6 +201,31 @@ async test "a Model without model_schema is not shipped (client re-runs init) in
   let state = ssr.serialize_state()
   // Raw JS for a MoonBit enum would be `{"_0":3}` with its tag lost; it must not be shipped at all.
   assert_false(state.contains("\"_0\""))
-  assert_true(state.contains("~deferred"))
-  assert_true(state.contains("/EnumModel"))
+  assert_true(state.contains("\"~deferred\":[\"/EnumModel\"]"))
+  assert_false(state.contains("\"/EnumModel\":"))
+}
+
+///|
+struct Pos {
+  x : Int32
+  y : Int32
+}
+
+///|
+async test "a struct Model survives JSON, so it ships without model_schema" {
+  let comp : @Ui.UiComp[Pos, Pos, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+    "StructModel",
+    init=fn(ctx) { ctx.set({ x: ctx.props().x + 1, y: ctx.props().y, }) },
+    update=fn(ctx, _) { ctx.set(ctx.model()) },
+    view=fn(h, m) { @UiHtml.html_p(h).text_child("\{m.x},\{m.y}") },
+  )
+  let ssr = @Async.wait(
+    (
+      @UiHtml.render_to_html(comp, { x: 1, y: 2, }) :
+      @Effect.Effect[@UiHtml.SsrResult[Pos], @Effect.NoError, @Effect.NoEnv]),
+  )
+  let state = ssr.serialize_state()
+  assert_true(ssr.html().contains("2,2"))
+  assert_true(state.contains("\"/StructModel\":{\"x\":2,\"y\":2}"))
+  assert_true(state.contains("\"~deferred\":[]"))
 }

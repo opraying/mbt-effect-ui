@@ -398,3 +398,115 @@ async test "TestFiles choose and test_files_dismiss settle pending html_pick com
   assert_eq(m2, "opened=true;count=0;names=")
   assert_eq(p3, 0)
 }
+
+///|
+struct Plan {
+  name : String
+  seats : Int32
+}
+
+///|
+enum Tier {
+  Free
+  Pro(Int32)
+}
+
+///|
+/// Server-renders, then verifies hydration, of a component with one query returning `value`
+/// and no `value_schema`. Returns the SSR state and the number of fetches.
+async fn[A] query_default_schema_roundtrip(
+  name : String,
+  value : A,
+  label : (A) -> String,
+  verify~ : Bool = true,
+) -> (String, Int32) {
+  let fetches : Ref[Int32] = { val: 0, }
+  let q : @Ui.BoundQuery[String, A, @Effect.NoError] = @Ui.BoundQuery::make(
+    "uiHtmlTestingTest/" + name,
+    fn(_id : String) {
+      @Effect.sync(fn() {
+        fetches.val += 1
+        value
+      })
+    },
+    args_schema=@Ui.AnySchema::from(@Schema.string()),
+  )
+  let comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+    name,
+    init=fn(ctx) { ctx.set(1) },
+    update=fn(ctx, _msg : Unit) { ctx.set(ctx.model()) },
+    queries=[q.comp_query("q", fn(p : String, _m : Int32) { Some(p) })],
+    view=fn(h, _m) {
+      let res : @Atom.AsyncResult[A, @Effect.NoError] = h.query_result("q")
+      @UiHtml.html_p(h).text_child(
+        match res.view() {
+          @Atom.Success(v) => label(v)
+          _ => "..."
+        },
+      )
+    },
+  ).provide_query(q)
+  let ssr = @Async.wait(
+    (
+      @UiHtml.render_to_html(comp, "x") :
+      @Effect.Effect[@UiHtml.SsrResult[Int32], @Effect.NoError, @Effect.NoEnv]),
+  )
+  let state = ssr.serialize_state()
+  if !verify {
+    return (state, fetches.val)
+  }
+  let verify : @Effect.Effect[Array[String], Error, SsrEnv] = @UiHtmlTesting.ssr_verify_typed(
+      comp, "x",
+    )
+    .map_error(fn(e) { (e : Error) })
+    .map(fn(out) { out.adopted() })
+  let host_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let clock_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = @Testing.test_clock_layer()
+  let layer = host_layer.provide_merge(clock_layer, fn(r, _clock) { r })
+  let _ = @Async.wait(
+    verify
+    .scoped_some(fn(host, scope) { { scope, host, } })
+    .provide_layer_some(layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  (state, fetches.val)
+}
+
+///|
+async test "query values without value_schema: structs hydrate, enums are refetched instead of corrupted" {
+  // 1 fetch for render_to_html, 1 for ssr_verify's server render; the client adopts the state.
+  let (state, fetches) = query_default_schema_roundtrip(
+    "PlanQuery",
+    { name: "team", seats: 5, },
+    fn(p) { "\{p.name}:\{p.seats}" },
+  )
+  assert_true(state.contains("{\"name\":\"team\",\"seats\":5}"))
+  assert_eq(fetches, 2)
+  // An enum would hydrate as {"_0":3} with its tag lost. Upstream leaves the entry out (with a
+  // warning) and defers the component, so the client fetches it instead of adopting markup.
+  let (state, fetches) = query_default_schema_roundtrip(
+    "TierQuery",
+    Tier::Pro(3),
+    fn(t) {
+      match t {
+        Free => "free"
+        Pro(n) => "pro \{n}"
+      }
+    },
+    verify=false,
+  )
+  assert_eq(state, "{\"~deferred\":[\"/TierQuery\"],\"~query\":{}}")
+  assert_eq(fetches, 1)
+  let (state, _) = query_default_schema_roundtrip(
+    "FreeTierQuery",
+    Tier::Free,
+    fn(t) { if t is Free { "free" } else { "pro" } },
+    verify=false,
+  )
+  assert_eq(state, "{\"~deferred\":[\"/FreeTierQuery\"],\"~query\":{}}")
+}

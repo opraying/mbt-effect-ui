@@ -280,6 +280,8 @@ pub fn ffi_match_effect(Js, Js) -> Js
 
 pub fn ffi_match_handlers((Js) -> Js, (Js) -> Js) -> Js
 
+pub fn ffi_mbt_data_schema(String) -> Js
+
 pub fn ffi_metadata_input(Js) -> Js
 
 pub fn ffi_metadata_output(Js) -> Js
@@ -315,6 +317,8 @@ pub fn ffi_parse_json_safe(String) -> Js
 pub fn ffi_pos_infinity() -> Double
 
 pub fn ffi_promise(() -> Js) -> Js
+
+pub fn[S] ffi_props_schema_or_data(S?) -> Js
 
 pub fn ffi_provide_layer(Js, Js) -> Js
 
