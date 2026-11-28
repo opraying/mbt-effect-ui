@@ -516,12 +516,9 @@ pub fn TasksApp::component(
     queries=[self.tasks_slot.decl(), self.task_slot.decl()],
     subscriptions=fn(_, _) {
       [
-        @Ui.SubItem::from_atom(
-          "tasks/pushes",
-          store.registry(),
-          store.changes(),
-          fn(n) { Pushed(n) },
-        ),
+        @Ui.SubItem::from_pubsub("tasks/pushes", store.changes(), fn(n) {
+          Pushed(n)
+        }),
       ]
     },
     view=fn(h, m) {

@@ -1,13 +1,14 @@
 // In-memory stand-in for a remote task API. Every call is an Effect with a typed
-// `ApiError`, and every mutation bumps an `Atom` the UI subscribes to (a server push).
+// `ApiError`, and every mutation publishes a version to a `PubSub` the UI subscribes to (a
+// server push).
 
 ///|
 /// The task "server". Share one instance between the app and its tests.
 pub struct TaskStore {
   priv tasks : Array[Task]
   priv mut next_id : Int32
-  priv registry : @Atom.Registry
-  priv changes : @Atom.Atom[Int32, Int32]
+  priv mut version : Int32
+  priv changes : @State.PubSub[Int32]
   priv mut fetches : Int32
 }
 
@@ -16,8 +17,8 @@ pub fn TaskStore::new(seed : ArrayView[String]) -> TaskStore {
   let store = {
     tasks: [],
     next_id: 1,
-    registry: @Atom.Registry::make(),
-    changes: @Atom.state(0),
+    version: 0,
+    changes: unbounded_pubsub(),
     fetches: 0,
   }
   for title in seed {
@@ -43,7 +44,22 @@ fn TaskStore::insert(self : TaskStore, title : String) -> Task {
 
 ///|
 fn TaskStore::bump(self : TaskStore) -> Unit {
-  self.registry.set(self.changes, self.registry.get(self.changes) + 1)
+  self.version += 1
+  // Unbounded, so publishing never suspends; a `false` only means the hub was shut down.
+  self.changes.publish_unsafe(self.version) |> ignore
+}
+
+///|
+fn unbounded_pubsub() -> @State.PubSub[Int32] {
+  let make : @Effect.Effect[
+    @State.PubSub[Int32],
+    @Effect.NoError,
+    @Effect.NoEnv,
+  ] = @State.PubSub::unbounded()
+  match make.run_sync_exit() {
+    Success(hub) => hub
+    Failure(_) => abort("PubSub.unbounded cannot fail")
+  }
 }
 
 ///|
@@ -53,13 +69,8 @@ pub fn TaskStore::fetches(self : TaskStore) -> Int32 {
 }
 
 ///|
-pub fn TaskStore::registry(self : TaskStore) -> @Atom.Registry {
-  self.registry
-}
-
-///|
 /// Mutation counter pushed to subscribers.
-pub fn TaskStore::changes(self : TaskStore) -> @Atom.Atom[Int32, Int32] {
+pub fn TaskStore::changes(self : TaskStore) -> @State.PubSub[Int32] {
   self.changes
 }
 

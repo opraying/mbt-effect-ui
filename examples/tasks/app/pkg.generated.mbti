@@ -4,8 +4,8 @@ package "opraying/ui/examples/tasks/app"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
-  "opraying/effect/Atom",
   "opraying/effect/Effect",
+  "opraying/effect/State",
   "opraying/ui/Ui",
 }
 
@@ -99,14 +99,13 @@ pub type TaskApi
 pub struct TaskStore {
   // private fields
 }
-pub fn TaskStore::changes(Self) -> @Atom.Atom[Int32, Int32]
+pub fn TaskStore::changes(Self) -> @State.PubSub[Int32]
 pub fn TaskStore::create(Self, String) -> @Effect.Effect[Task, ApiError, @Effect.NoEnv]
 pub fn TaskStore::delete(Self, Int32) -> @Effect.Effect[Int32, ApiError, @Effect.NoEnv]
 pub fn TaskStore::fetches(Self) -> Int32
 pub fn TaskStore::get(Self, Int32) -> @Effect.Effect[Task, ApiError, @Effect.NoEnv]
 pub fn TaskStore::list(Self) -> @Effect.Effect[Array[Task], ApiError, @Effect.NoEnv]
 pub fn TaskStore::new(ArrayView[String]) -> Self
-pub fn TaskStore::registry(Self) -> @Atom.Registry
 pub fn TaskStore::set_status(Self, Int32, Status) -> @Effect.Effect[Task, ApiError, @Effect.NoEnv]
 
 pub struct TasksApp {

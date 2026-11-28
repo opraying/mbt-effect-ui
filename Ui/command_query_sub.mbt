@@ -1042,30 +1042,6 @@ pub fn[A, Msg, R] SubItem::from_pubsub(
 }
 
 ///|
-/// Subscribe a component synchronously to an Effect reactive `Atom` in `Registry` via `Subscription.direct`.
-///
-/// - **Extension**: Direct synchronous `@Atom.Atom` bridge over `@effect/ui/Subscription.direct`.
-pub fn[A, W, Msg, R] SubItem::from_atom(
-  name : String,
-  registry : @Atom.Registry,
-  atom : @Atom.Atom[A, W],
-  map : (A) -> Msg,
-  immediate~ : Bool = false,
-) -> SubItem[Msg, R] {
-  let boxed_map = fn(a : A) -> @ffi.Js { @ffi.box_value(map(a)) }
-  ffi_sub_direct(name, @ffi.ffi_undefined(), @ffi.js(boxed_map), fn(
-    _ctx : @ffi.Js,
-    controls : @ffi.Js,
-  ) -> () -> Unit {
-    ffi_direct_attach_atom(controls, fn(
-      on_val : (@ffi.Js) -> Unit,
-    ) -> () -> Unit {
-      registry.subscribe(atom, fn(a : A) { on_val(@ffi.js(a)) }, immediate~)
-    })
-  }).cast()
-}
-
-///|
 /// Construct a keyed Subscription driven by an Effect `Stream`.
 ///
 /// - **Extension**: Typed Stream subscription wrapper over `@effect/ui/Subscription.make`.
@@ -1093,24 +1069,6 @@ extern "js" fn ffi_sub_make(
 ) -> @ffi.Js = "make"
 
 ///|
-#module("@effect/ui/Subscription")
-extern "js" fn ffi_sub_direct(
-  name : String,
-  deps : @ffi.Js,
-  state : @ffi.Js,
-  attach : (@ffi.Js, @ffi.Js) -> () -> Unit,
-) -> @ffi.Js = "direct"
-
-///|
-extern "js" fn ffi_direct_attach_atom(
-  controls : @ffi.Js,
-  subscribe_fn : ((@ffi.Js) -> Unit) -> () -> Unit,
-) -> () -> Unit =
-  #| (controls, subscribeFn) => subscribeFn((val) => {
-  #|   controls.enter((latestMap) => controls.emit(latestMap(val)));
-  #| })
-
-///|
 extern "js" fn ffi_sub_stream(sub : @ffi.Js) -> @ffi.Js =
   #| (s) => s.stream
 
@@ -1121,7 +1079,7 @@ extern "js" fn ffi_sub_with_stream(
   f : (@ffi.Js) -> @ffi.Js,
 ) -> @ffi.Js =
   #| (s, st, f) => {
-  #|   // `Subscription.direct` (Atom bridge, OpenTUI/Browser host listeners) never runs `stream`:
+  #|   // `Subscription.direct` (host listeners such as OpenTUI's) never runs `stream`:
   #|   // it dispatches through the `direct` connector, so map its `emit` as well.
   #|   const DIRECT = Symbol.for("@effect/ui/Subscription/direct");
   #|   const connect = s[DIRECT];

@@ -26,6 +26,7 @@ Sibling conventions follow `mbt-effect` / `mbt-agent`.
 - **Boxing invariant.** Every MoonBit value handed to JS as a message, event, or Command result goes through `@ffi.box_value` (the component `update`/`on_emit` unbox it), because upstream reads `undefined` (MoonBit `()`) as "no message". `UiTesting/soundness_test.mbt` pins it.
 - **Requirement soundness.** No public fn may drop or invent a component/Effect requirement type. Mirror `@Effect` (`provide` exact, `provide_some(layer, proof)`), and add an inference case under `tests/inference/cases` for each new discharge path.
 - **Upstream triage.** Record each upstream-related finding in `docs/UPSTREAM_BOUNDARIES.md` as upstream design, upstream inconsistency, or wrapper, together with the test that pins it.
+- **No integrations upstream doesn't have.** Wrap what `@effect/ui*` does, in MoonBit style. Don't add bridges to libraries upstream doesn't use. For example, there is no Atom subscription: upstream only uses the `AsyncResult` type from `effect/reactivity`. Subscriptions come from Effect sources (`Stream`, `PubSub`, `SubscriptionRef`).
 - **No generated TypeScript or JavaScript in git.** `check-tree.sh` and `ci.sh` fail on any stray `.ts`/`.js`/`.mts`/`.cjs` outside `examples/module/consumer.ts`.
 - **Zero `opraying/js` dependency.** DOM types (`DomDocument`, `DomElement`, `WebBlob`, `WebFile`) are `#external` handles in `UiHtml/dom_handles.mbt`.
 - **No non-test `moonbitlang/async` in library packages.** Library code wraps upstream Effects directly without `async fn` (`check-tree.sh` gate).

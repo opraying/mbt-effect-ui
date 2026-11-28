@@ -132,7 +132,7 @@ enum ParentMsg {
 enum SubMsg {
   FromRef(Int32)
   FromPub(String)
-  FromAtom(Int32)
+  FromDirect(Int32)
 }
 
 ///|
@@ -140,7 +140,7 @@ enum SubMsg {
 struct SubModel {
   ref_v : Int32
   pub_v : String
-  atom_v : Int32
+  direct_v : Int32
 }
 
 ///|
@@ -247,37 +247,28 @@ async test "StoryCursor resolve_service/fail_service and UiEmitComp child_on wor
 }
 
 ///|
-async test "SubItem bridges SubscriptionRef, PubSub, and Atom live in TestHost" {
-  let reg = @Atom.Registry::make()
-  let atom = @Atom.state(100)
+async test "SubItem bridges SubscriptionRef and PubSub live in TestHost" {
   let sub_prog : @Effect.Effect[SubModel, Error, TestScopeHost] = @Effect.gen(g => {
     let sref = @State.SubscriptionRef::make(1).bind(g)
     let ps : @State.PubSub[String] = @State.PubSub::unbounded().bind(g)
     let comp : @Ui.UiComp[Unit, SubModel, SubMsg, @Effect.NoEnv] = @Ui.UiComp::make(
       "SubBridge",
-      init=fn(ctx) { ctx.set({ ref_v: 0, pub_v: "", atom_v: 0, }) },
+      init=fn(ctx) { ctx.set({ ref_v: 0, pub_v: "", direct_v: 0, }) },
       update=fn(ctx, msg) {
         let cur = ctx.model()
         match msg {
           FromRef(v) => ctx.set({ ..cur, ref_v: v, })
           FromPub(s) => ctx.set({ ..cur, pub_v: s, })
-          FromAtom(a) => ctx.set({ ..cur, atom_v: a, })
+          FromDirect(a) => ctx.set({ ..cur, direct_v: a, })
         }
       },
-      view=fn(h, m) { h.text(m.atom_v.to_string()) },
+      view=fn(h, m) { h.text(m.direct_v.to_string()) },
       subscriptions=fn(_m, _p) {
         [
           @Ui.SubItem::from_subscription_ref("refSub", sref, fn(v) {
             FromRef(v)
           }),
           @Ui.SubItem::from_pubsub("pubSub", ps, fn(s) { FromPub(s) }),
-          @Ui.SubItem::from_atom(
-            "atomSub",
-            reg,
-            atom,
-            fn(a) { FromAtom(a) },
-            immediate=true,
-          ),
         ]
       },
     )
@@ -285,7 +276,6 @@ async test "SubItem bridges SubscriptionRef, PubSub, and Atom live in TestHost" 
     @UiTesting.test_host_settle().bind(g)
     sref.set(42).bind(g)
     ignore(ps.publish("hello-ps").bind(g))
-    reg.set(atom, 250)
     @UiTesting.test_host_settle().bind(g)
     root.model()
   })
@@ -298,7 +288,6 @@ async test "SubItem bridges SubscriptionRef, PubSub, and Atom live in TestHost" 
   )
   assert_eq(final_m.ref_v, 42)
   assert_eq(final_m.pub_v, "hello-ps")
-  assert_eq(final_m.atom_v, 250)
 }
 
 ///|
@@ -357,36 +346,28 @@ async test "Msg = Unit and Ev = Unit fire cleanly via ViewBuilder::on, on_with, 
 }
 
 ///|
-async test "SubItem::map maps direct Atom subscriptions, not only Stream ones" {
-  let reg = @Atom.Registry::make()
-  let atom = @Atom.state(1)
+async test "SubItem::map maps Subscription.direct subscriptions, not only Stream ones" {
+  let source = DirectSource::new()
   let prog : @Effect.Effect[SubModel, Error, TestScopeHost] = @Effect.gen(g => {
     let comp : @Ui.UiComp[Unit, SubModel, SubMsg, @Effect.NoEnv] = @Ui.UiComp::make(
       "SubMapDirect",
-      init=fn(ctx) { ctx.set({ ref_v: 0, pub_v: "", atom_v: 0, }) },
+      init=fn(ctx) { ctx.set({ ref_v: 0, pub_v: "", direct_v: 0, }) },
       update=fn(ctx, msg) {
         let cur = ctx.model()
         match msg {
           FromRef(v) => ctx.set({ ..cur, ref_v: v, })
           FromPub(s) => ctx.set({ ..cur, pub_v: s, })
-          FromAtom(a) => ctx.set({ ..cur, atom_v: a, })
+          FromDirect(a) => ctx.set({ ..cur, direct_v: a, })
         }
       },
-      view=fn(h, m) { h.text(m.atom_v.to_string()) },
+      view=fn(h, m) { h.text(m.direct_v.to_string()) },
       subscriptions=fn(_m, _p) {
-        [
-          @Ui.SubItem::from_atom("atomInt", reg, atom, fn(a : Int32) { a }).map(fn(
-              a,
-            ) {
-              FromAtom(a * 10)
-            },
-          ),
-        ]
+        [direct_int_sub("directInt", source).map(fn(a) { FromDirect(a * 10) })]
       },
     )
     let root = @UiTesting.mount_test_root(comp, ()).bind(g)
     @UiTesting.test_host_settle().bind(g)
-    reg.set(atom, 7)
+    source.push(7)
     @UiTesting.test_host_settle().bind(g)
     root.model()
   })
@@ -397,7 +378,7 @@ async test "SubItem::map maps direct Atom subscriptions, not only Stream ones" {
       @UiTesting.HasTestHost::test_host_cap(p)
     }),
   )
-  assert_eq(final_m.atom_v, 70)
+  assert_eq(final_m.direct_v, 70)
 }
 
 ///|
@@ -483,4 +464,61 @@ async test "typed ViewBuilder event helpers dispatch payload-derived messages" {
     }),
   )
   assert_eq(m, { text: "ada", on: true, key: "Enter", submits: 1, clicks: 1, })
+}
+
+///|
+/// A host event source, like the ones upstream host packages attach with `Subscription.direct`.
+struct DirectSource {
+  listeners : Array[(Int32) -> Unit]
+}
+
+///|
+fn DirectSource::new() -> DirectSource {
+  { listeners: [], }
+}
+
+///|
+fn DirectSource::push(self : DirectSource, value : Int32) -> Unit {
+  for l in self.listeners {
+    l(value)
+  }
+}
+
+///|
+fn direct_int_sub(
+  name : String,
+  source : DirectSource,
+) -> @Ui.SubItem[Int32, @Effect.NoEnv] {
+  ffi_direct_sub(name, fn(emit) {
+    source.listeners.push(emit)
+    fn() { source.listeners.clear() }
+  })
+}
+
+///|
+#module("@effect/ui/Subscription")
+extern "js" fn ffi_subscription_direct_raw(
+  name : String,
+  deps : @ffi.Js,
+  state : @ffi.Js,
+  attach : @ffi.Js,
+) -> @ffi.Js = "direct"
+
+///|
+extern "js" fn ffi_direct_attach(
+  listen : ((Int32) -> Unit) -> () -> Unit,
+) -> @ffi.Js =
+  #| (listen) => (_context, controls) => listen((v) => controls.emit(v))
+
+///|
+fn ffi_direct_sub(
+  name : String,
+  listen : ((Int32) -> Unit) -> () -> Unit,
+) -> @Ui.SubItem[Int32, @Effect.NoEnv] {
+  ffi_subscription_direct_raw(
+    name,
+    @ffi.ffi_undefined(),
+    @ffi.ffi_undefined(),
+    ffi_direct_attach(listen),
+  ).cast()
 }

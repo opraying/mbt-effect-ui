@@ -10,8 +10,7 @@ type UnitApi
 
 ///|
 fn unit_component(
-  reg : @Atom.Registry,
-  atom : @Atom.Atom[Int32, Int32],
+  hub : @State.PubSub[Unit],
 ) -> (
   @Ui.UiComp[Unit, Int32, Unit, @Effect.NoEnv],
   @Ui.CmdService[Unit, Unit, @Effect.NoError, @Effect.Provided[UnitApi]],
@@ -58,15 +57,7 @@ fn unit_component(
     },
     queries=[slot.decl()],
     subscriptions=fn(_, _) {
-      [
-        @Ui.SubItem::from_atom(
-          "unit/atom",
-          reg,
-          atom,
-          fn(_) { () },
-          immediate=false,
-        ),
-      ]
+      [@Ui.SubItem::from_pubsub("unit/pubsub", hub, fn(u) { u })]
     },
   )
   (
@@ -78,10 +69,9 @@ fn unit_component(
 
 ///|
 async test "Unit messages reach update from commands, events, subscriptions, and sends" {
-  let reg = @Atom.Registry::make()
-  let atom = @Atom.state(0)
-  let (comp, _, _) = unit_component(reg, atom)
   let prog : @Effect.Effect[Array[String], Error, @UiTesting.TestHostEnv] = @Effect.gen(g => {
+      let hub : @State.PubSub[Unit] = @State.PubSub::unbounded().bind(g)
+      let (comp, _, _) = unit_component(hub)
       let log = []
       let root = @UiTesting.mount_test_root(comp, ()).bind(g)
       @UiTesting.test_host_settle().bind(g)
@@ -89,7 +79,7 @@ async test "Unit messages reach update from commands, events, subscriptions, and
       root.click_text("tap")
       @UiTesting.test_host_settle().bind(g)
       log.push("event: " + root.text())
-      reg.set(atom, 1)
+      hub.publish(()).bind(g) |> ignore
       @UiTesting.test_host_settle().bind(g)
       log.push("subscription: " + root.text())
       root.send(())
@@ -112,10 +102,9 @@ async test "Unit messages reach update from commands, events, subscriptions, and
 
 ///|
 async test "Story settles Unit-valued queries and Unit service results" {
-  let reg = @Atom.Registry::make()
-  let atom = @Atom.state(0)
-  let (comp, svc, slot) = unit_component(reg, atom)
   let prog : @Effect.Effect[(Int32, Int32, Int32), Error, @Effect.ScopeOnly] = @Effect.gen(g => {
+      let hub : @State.PubSub[Unit] = @State.PubSub::unbounded().bind(g)
+      let (comp, svc, slot) = unit_component(hub)
       let c0 = @UiTesting.story_open(comp, ()).bind(g).loaded(slot, ())
       let a = c0.model()
       let c1 = c0.resolve_service(svc, ())

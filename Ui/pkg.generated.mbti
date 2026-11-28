@@ -700,7 +700,6 @@ pub type Shorthand
 
 #external
 pub type SubItem[Msg, R]
-pub fn[A, W, Msg, R] SubItem::from_atom(String, @Atom.Registry, @Atom.Atom[A, W], (A) -> Msg, immediate? : Bool) -> Self[Msg, R]
 pub fn[A, Msg, R] SubItem::from_pubsub(String, @State.PubSub[A], (A) -> Msg, dep_key? : String) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::from_stream(String, @Stream.Stream[Msg, @Effect.NoError, R], dep_key? : String) -> Self[Msg, R]
 pub fn[A, Msg, R] SubItem::from_subscription_ref(String, @State.SubscriptionRef[A], (A) -> Msg, dep_key? : String) -> Self[Msg, R]
