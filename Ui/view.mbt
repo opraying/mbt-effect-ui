@@ -296,7 +296,17 @@ pub fn[Msg, R] ViewBuilder::bool_attr(
   name : String,
   present : Bool,
 ) -> ViewBuilder[Msg, R] {
-  ffi_builder_attr(@ffi.js(self), name, @ffi.js(present)).cast()
+  // Upstream `attr` takes `string | undefined`: "" sets a boolean attribute, undefined removes it.
+  // (Passing a JS boolean rendered `disabled="false"`, which browsers treat as disabled.)
+  ffi_builder_attr(
+    @ffi.js(self),
+    name,
+    if present {
+      @ffi.js("")
+    } else {
+      @ffi.ffi_undefined()
+    },
+  ).cast()
 }
 
 ///|

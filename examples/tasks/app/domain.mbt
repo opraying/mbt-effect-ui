@@ -20,7 +20,7 @@ pub(all) struct Task {
 
 ///|
 /// Which tasks the list shows.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) enum Filter {
   All
   Active

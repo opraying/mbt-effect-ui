@@ -3,7 +3,7 @@
 
 ///|
 /// Every page of the app.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, @json.FromJson)
 pub(all) enum Route {
   List(Filter)
   Detail(Int32)

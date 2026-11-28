@@ -38,6 +38,10 @@ async test "SSR renders the list from one query fetch" {
   assert_eq(app.store.fetches(), 1)
   // The dehydrated cache carries the list, so the client does not refetch on hydrate.
   assert_true(ssr.serialize_state().contains("Ship release"))
+  // The Model ships through its derived JSON codec, not raw JS objects (enum tags survive).
+  let state = ssr.serialize_state()
+  assert_false(state.contains("\"_0\""))
+  assert_true(state.contains("\"route\""))
 }
 
 ///|

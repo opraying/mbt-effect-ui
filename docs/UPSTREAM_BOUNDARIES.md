@@ -18,6 +18,12 @@ Every surprising behaviour found while wrapping `@effect/ui` falls into one of t
 | Host listeners (Atom bridge, OpenTUI/Browser events) are `Subscription.direct` connectors and never run `stream`. | `SubItem::map` maps both the stream and the direct connector. | `UiTesting/ui_testing_test.mbt` |
 | Mounting excludes only the host service from a component's requirements (`Exclude<R, Host>`). Everything else must be provided. | `mount_in_element`, `mount_test_root`, `ssr_verify_typed`, and `opentui_test_mount_typed` accept only `NoEnv` components. `mount_by_id` / `hydrate_by_id` / `render_to_html` carry `R` through. | inference cases 106/107 |
 
+| Every component declares a `model` Schema, and SSR ships the Model through its JSON codec. If encoding fails, the instance is "deferred" and the client builds it fresh. | Without `model_schema`, the wrapper ships only JS primitives (MoonBit `Unit`, `Bool`, `Int`, `Double`, `String`), which round-trip exactly. Any other Model is refused, so the client re-runs `init` and upstream logs a warning naming the fix. Models that should hydrate derive `ToJson`/`FromJson` and pass `model_schema=AnySchema::from(schema_from_json())`. `FormState` implements both codecs, so it can live inside such a Model. | `UiHtml/ui_html_test.mbt` (enum model), `examples/tasks/app/app_test.mbt`, browser e2e |
+| `View.attr(name, value)` takes `string \| undefined`, where `undefined` removes the attribute. | `bool_attr` maps `true` to `""` and `false` to `undefined`. | `UiHtml/ui_html_test.mbt` |
+| A child's `onEmit` record must cover every event tag (`onEmit[event._tag](event)`), and Kit components add events over time (`Dialog` gained `Settled`). | Kit helpers pass a function that routes known tags and ignores the rest. | browser e2e (tasks delete dialog) |
+| Kit is headless: popups have no box until the app styles them. | The example ships its own CSS; nothing to fix in the wrapper. | browser e2e |
+| `TestHost` does not model browser semantics (`disabled` attribute values, top-layer visibility, transitions). | Real-browser e2e for `examples/tasks` in `scripts/test-browser-e2e.sh`. | browser e2e |
+
 ## Upstream inconsistency
 
 | Behaviour | Wrapper response | Pinned by |
@@ -28,6 +34,9 @@ Every surprising behaviour found while wrapping `@effect/ui` falls into one of t
 
 - `UiComp::provide` / `UiEmitComp::provide` returned a component with an *arbitrary* requirement type. Any layer could "discharge" anything, which died at run time with `Service not found`. `provide` is now exact, and `provide_some(layer, proof)` handles partial provision. Pinned by inference cases 106, 108, and 109.
 - Mount and test helpers dropped the component's requirements. Pinned by inference case 107.
+- The default `model` Schema was `Schema.Any`, so a MoonBit Model holding an enum hydrated as `{"_0":0}` with the tag lost, and the client then rendered the wrong page. Found by the tasks browser e2e. The default no longer ships the Model; see above.
+- `bool_attr(name, false)` rendered `disabled="false"`, which browsers treat as disabled. Found by the tasks browser e2e.
+- Kit `onEmit` records crashed the parent component (`i[e._tag] is not a function`) on events they did not list. Found by the tasks browser e2e.
 - `QueryKey::{get, changes, prefetch}` needed a fetcher layer the types did not track. They are now private: imperative reads go through `BoundQuery` / `QueryKey::bind(fetcher)`, and `to_layer_effect` dependencies surface as the component's requirement. Pinned by `soundness_test.mbt` ("to_layer_effect fetcher dependencies…") and inference cases 100/101.
 - Unit results from Commands, `cmd_succeed`, HTML commands (`focus`/`blur`/`measure`/`pick`), Subscriptions, `StoryCursor::send`/`resolve_cmd`, `TestRoot::send`, and `emit` were passed unboxed.
 - `SubItem::map` skipped direct subscriptions.

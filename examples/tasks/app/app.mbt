@@ -31,6 +31,9 @@ pub(all) enum Msg {
 }
 
 ///|
+/// UI state. Derives JSON codecs so the server can ship it and the client hydrates it as is
+/// (`model_schema` below); without them the client would re-run `init` instead.
+#derive(ToJson, @json.FromJson)
 pub struct Model {
   route : Route
   draft : String
@@ -463,6 +466,7 @@ fn confirm_view(
           portal.children([
             parts
             .popup(@UiHtml.html_div(h))
+            .class_name("confirm-popup")
             .attr("data-testid", "confirm")
             .children([
               parts.title(@UiHtml.html_h2(h)).text_child("Delete this task?"),
@@ -496,6 +500,7 @@ pub fn TasksApp::component(
   let store = self.store
   let root : @Ui.UiComp[Route, Model, Msg, @Effect.Provided[TaskApi]] = @UiHtml.html_component(
     "TasksApp",
+    model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
     init=fn(ctx) {
       ctx.set({
         route: ctx.props(),

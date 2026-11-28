@@ -27,6 +27,13 @@ pub fn TaskStore::new(seed : ArrayView[String]) -> TaskStore {
 }
 
 ///|
+/// The demo data every entry point (SSR, hydrating client, tests) starts from, so server and
+/// client agree before the first mutation.
+pub fn seeded_store() -> TaskStore {
+  TaskStore::new(["Buy milk", "Ship release", "Call Ada"])
+}
+
+///|
 fn TaskStore::insert(self : TaskStore, title : String) -> Task {
   let task = { id: self.next_id, title, status: Todo, }
   self.next_id += 1

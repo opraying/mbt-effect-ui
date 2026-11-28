@@ -1,0 +1,12 @@
+// Server entry for the browser E2E: renders "/" into a full HTML document with dehydrated state.
+
+import {
+  "opraying/effect/Async",
+  "opraying/effect/Effect",
+  "opraying/ui/UiHtml",
+  "opraying/ui/examples/tasks/app",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"

@@ -328,7 +328,7 @@ extern "js" fn ffi_checkbox_opts(
   #| (checked, indeterminate, disabled, readOnly, required, name, key, onToggle, view) => {
   #|   const props = { checked, indeterminate, disabled, readOnly, required };
   #|   if (name !== undefined) props.name = name;
-  #|   const opts = { props, onEmit: { Toggled: (ev) => onToggle(Boolean(ev && ev.checked)) }, view };
+  #|   const opts = { props, onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({ Toggled: (ev) => onToggle(Boolean(ev && ev.checked)) }), view };
   #|   if (key !== undefined) opts.key = key;
   #|   return opts;
   #| }
@@ -570,7 +570,7 @@ extern "js" fn ffi_tabs_opts(
   #|   }
   #|   const opts = {
   #|     props: { value, tabs, orientation },
-  #|     onEmit: { Selected: (ev) => onSelect(String(ev && ev.value !== undefined ? ev.value : "")) },
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({ Selected: (ev) => onSelect(String(ev && ev.value !== undefined ? ev.value : "")) }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -725,10 +725,10 @@ extern "js" fn ffi_dialog_opts(
   #| (open, modal, topLayer, key, onOpenChange, view) => {
   #|   const opts = {
   #|     props: { open, modal, topLayer },
-  #|     onEmit: {
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({
   #|       RequestedOpen: () => onOpenChange(true),
   #|       RequestedClose: () => onOpenChange(false),
-  #|     },
+  #|     }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -903,7 +903,7 @@ extern "js" fn ffi_collapsible_opts(
   #| (open, disabled, keepMounted, key, onOpenChange, view) => {
   #|   const opts = {
   #|     props: { open, disabled, keepMounted },
-  #|     onEmit: { Toggled: (ev) => onOpenChange(Boolean(ev && ev.open)) },
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({ Toggled: (ev) => onOpenChange(Boolean(ev && ev.open)) }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -1007,7 +1007,7 @@ extern "js" fn ffi_accordion_opts(
   #| (value, multiple, disabled, keepMounted, orientation, key, onValueChange, view) => {
   #|   const opts = {
   #|     props: { value: Array.from(value), multiple, disabled, keepMounted, orientation },
-  #|     onEmit: { Toggled: (ev) => onValueChange(ev && ev.value ? ev.value : []) },
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({ Toggled: (ev) => onValueChange(ev && ev.value ? ev.value : []) }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -1346,7 +1346,7 @@ extern "js" fn ffi_radio_group_opts(
   #|   if (name !== undefined) props.name = name;
   #|   const opts = {
   #|     props,
-  #|     onEmit: { Picked: (ev) => onPick(String(ev && ev.value !== undefined ? ev.value : "")) },
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({ Picked: (ev) => onPick(String(ev && ev.value !== undefined ? ev.value : "")) }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -1478,10 +1478,10 @@ extern "js" fn ffi_tooltip_opts(
   #| (open, side, align, delay, disabled, describesTrigger, topLayer, key, onOpenChange, view) => {
   #|   const opts = {
   #|     props: { open, side, align, delay, disabled, describesTrigger, topLayer },
-  #|     onEmit: {
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({
   #|       RequestedOpen: () => onOpenChange(true),
   #|       RequestedClose: () => onOpenChange(false),
-  #|     },
+  #|     }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -1692,10 +1692,10 @@ extern "js" fn ffi_popover_opts(
   #| (open, side, align, modal, keepMounted, topLayer, key, onOpenChange, view) => {
   #|   const opts = {
   #|     props: { open, side, align, modal, keepMounted, topLayer },
-  #|     onEmit: {
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({
   #|       RequestedOpen: () => onOpenChange(true),
   #|       RequestedClose: () => onOpenChange(false),
-  #|     },
+  #|     }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -1991,11 +1991,11 @@ extern "js" fn ffi_select_opts(
   #|   if (name !== undefined) props.name = name;
   #|   const opts = {
   #|     props,
-  #|     onEmit: {
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })({
   #|       RequestedOpen: () => onOpenChange(true),
   #|       RequestedClose: () => onOpenChange(false),
   #|       Picked: (ev) => onPick(ev && ev.value !== undefined ? ev.value : null),
-  #|     },
+  #|     }),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;
@@ -2327,7 +2327,7 @@ extern "js" fn ffi_slider_opts(
   #|   }
   #|   const opts = {
   #|     props: { value, min, max, step, disabled, orientation },
-  #|     onEmit,
+  #|     onEmit: ((r) => (e) => { const f = e && typeof e === "object" ? r[e._tag] : undefined; return f === undefined ? undefined : f(e); })(onEmit),
   #|     view,
   #|   };
   #|   if (key !== undefined) opts.key = key;

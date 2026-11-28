@@ -27,7 +27,7 @@ pub fn[Props, Model, Msg, R] html_component(
     @ffi.ffi_component_def_opts(
       name,
       @ffi.ffi_schema_or_any(props_schema),
-      @ffi.ffi_schema_or_any(model_schema),
+      @ffi.ffi_model_schema_or_unshipped(model_schema),
       @ffi.ffi_schema_or_any(msg_schema),
       @ffi.ffi_undefined(),
       @ffi.ffi_undefined(),
@@ -74,7 +74,7 @@ pub fn[Props, Model, Msg, Ev, R] html_emit_component(
     @ffi.ffi_component_def_opts(
       name,
       @ffi.ffi_schema_or_any(props_schema),
-      @ffi.ffi_schema_or_any(model_schema),
+      @ffi.ffi_model_schema_or_unshipped(model_schema),
       @ffi.ffi_schema_or_any(msg_schema),
       @ffi.ffi_schema_or_any(events_schema),
       @ffi.ffi_undefined(),

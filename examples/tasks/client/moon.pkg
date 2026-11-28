@@ -1,0 +1,11 @@
+// Browser entry for the E2E: hydrates the server-rendered page against the same seeded store.
+
+import {
+  "opraying/effect/Effect",
+  "opraying/ui/UiHtml",
+  "opraying/ui/examples/tasks/app",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"

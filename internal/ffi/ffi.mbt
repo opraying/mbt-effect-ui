@@ -1498,6 +1498,65 @@ pub fn[S] ffi_schema_or_any(schema : S?) -> Js {
 }
 
 ///|
+/// The `model` Schema used when a component gives no `model_schema`. JS primitives (MoonBit
+/// `Unit`, `Bool`, `Int`, `Double`, `String`) round-trip through JSON exactly and are shipped.
+/// Objects are refused: MoonBit enums, `Map`, `Int64`, ... would come back corrupted (`Schema.Any`
+/// silently turned `Route::List(All)` into `{"_0":0}`), so the server ships no state for that
+/// component and the client re-runs `init` for it (upstream "deferred" path, with a warning).
+pub fn[S] ffi_model_schema_or_unshipped(schema : S?) -> Js {
+  match schema {
+    Some(s) => js(s)
+    None => ffi_unshipped_model_schema()
+  }
+}
+
+///|
+#module("effect/Schema")
+extern "js" fn ffi_schema_make_filter(predicate : Js, annotations : Js) -> Js = "makeFilter"
+
+///|
+extern "js" fn ffi_primitive_model_check(message : String) -> Js =
+  #| (message) => [
+  #|   (u) => u === undefined || u === null || typeof u === "boolean" ||
+  #|     typeof u === "number" || typeof u === "string",
+  #|   { message },
+  #| ]
+
+///|
+extern "js" fn ffi_schema_check(schema : Js, filter : Js) -> Js =
+  #| (schema, filter) => schema.check(filter)
+
+///|
+extern "js" fn ffi_pair_fst(p : Js) -> Js =
+  #| (p) => p[0]
+
+///|
+extern "js" fn ffi_pair_snd(p : Js) -> Js =
+  #| (p) => p[1]
+
+///|
+let cached_unshipped_model_schema : Ref[Js?] = { val: None, }
+
+///|
+fn ffi_unshipped_model_schema() -> Js {
+  match cached_unshipped_model_schema.val {
+    Some(s) => s
+    None => {
+      let check = ffi_primitive_model_check(
+        "no model_schema: this MoonBit Model is not sent to the client, which re-runs init " +
+        "(pass model_schema=AnySchema::from(schema_from_json()) to hydrate it)",
+      )
+      let s = ffi_schema_check(
+        cached_schema_any,
+        ffi_schema_make_filter(ffi_pair_fst(check), ffi_pair_snd(check)),
+      )
+      cached_unshipped_model_schema.val = Some(s)
+      s
+    }
+  }
+}
+
+///|
 /// Build `Component.define` / `Html.component` / `OpenTui.component` definition options.
 /// `events`, `elements`, and `queries` are omitted when `undefined`.
 pub extern "js" fn ffi_component_def_opts(

@@ -44,6 +44,24 @@ pub type FormValidator
 pub type FormState
 
 ///|
+/// `FormState` is plain JSON upstream, so a `Model` holding one can still derive `ToJson` /
+/// `FromJson` and hydrate through `schema_from_json()`.
+pub impl ToJson for FormState with fn to_json(self) {
+  @Schema.unknown_to_json(@ffi.js(self).cast())
+}
+
+///|
+pub impl @json.FromJson for FormState with fn from_json(json, path) {
+  match json {
+    { "values": Object(_), .. } => @ffi.js(@Schema.json_to_unknown(json)).cast()
+    _ =>
+      raise @json.JsonDecodeError(
+        (path, "FormState: expected an object with \"values\""),
+      )
+  }
+}
+
+///|
 /// One derived validation pass over a `FormState` (`Validator.validate(state)`).
 /// Compute it once per `view`/`update` and read every field from it instead of re-validating per field.
 #external

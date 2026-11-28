@@ -10,6 +10,8 @@ import {
 }
 
 // Values
+pub fn seeded_store() -> TaskStore
+
 pub fn task_routes() -> @Ui.TypedRoutes[Route]
 
 // Errors
@@ -22,7 +24,7 @@ pub(all) enum ApiError {
 }
 pub fn ApiError::message(Self) -> String
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Filter {
   All
   Active
@@ -32,6 +34,7 @@ pub fn Filter::from_key(String) -> Self
 pub fn Filter::key(Self) -> String
 pub fn Filter::matches(Self, Task) -> Bool
 
+#derive(@json.FromJson, @json.ToJson)
 pub struct Model {
   route : Route
   draft : String
@@ -59,7 +62,7 @@ pub(all) enum Msg {
   DismissFlash
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Route {
   List(Filter)
   Detail(Int32)

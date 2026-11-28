@@ -27,7 +27,7 @@ pub fn[Props, Model, Msg, R] opentui_make_component(
     @ffi.ffi_component_def_opts(
       name,
       @ffi.ffi_schema_or_any(props_schema),
-      @ffi.ffi_schema_or_any(model_schema),
+      @ffi.ffi_model_schema_or_unshipped(model_schema),
       @ffi.ffi_schema_or_any(msg_schema),
       @ffi.ffi_undefined(),
       @ffi.ffi_undefined(),

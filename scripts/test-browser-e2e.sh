@@ -408,6 +408,15 @@ fi
 "${ROOT}/node_modules/.bin/rolldown" "${CLIENT_JS}" \
   --format iife --platform browser --minify --file "${WORK}/client.iife.js" >/dev/null
 
+echo "==> building examples/tasks ssr + client (realistic app hydration)"
+(
+  cd "${ROOT}"
+  moon build examples/tasks/ssr examples/tasks/client --target js --release
+)
+"${MOON_NODE_OVERRIDE:-node}" "${ROOT}/_build/js/release/build/examples/tasks/ssr/ssr.js" > "${WORK}/tasks.html"
+"${ROOT}/node_modules/.bin/rolldown" "${ROOT}/_build/js/release/build/examples/tasks/client/client.js" \
+  --format iife --platform browser --minify --file "${WORK}/tasks.iife.js" >/dev/null
+
 PW_WS="${WORK}/pw-runner"
 mkdir -p "${PW_WS}"
 ln -sf "${WORK}/node_modules" "${PW_WS}/node_modules"
@@ -445,6 +454,9 @@ let index_url : String = "file://${WORK}/index.html"
 
 ///|
 let chrome_path : String = "${CHROME_BIN}"
+
+///|
+let tasks_url : String = "file://${WORK}/tasks.html"
 EOF
 
 cat > "${PW_WS}/main.mbt" <<'EOF'
@@ -460,6 +472,35 @@ fn assert_bool_eq(label : String, actual : Bool, expected : Bool) -> Unit {
   if actual != expected {
     abort("browser e2e failed [\{label}]: expected=\{expected}, actual=\{actual}")
   }
+}
+
+///|
+/// Poll a JS boolean expression (the UI updates asynchronously after each event).
+fn[R] wait_true(
+  page : @Playwright.Page,
+  label : String,
+  expr : String,
+) -> @Effect.Effect[Unit, @Errors.PlaywrightError, R] {
+  @Effect.gen(g => {
+    let mut ok = false
+    let mut tries = 0
+    while !ok && tries < 200 {
+      ok = page.evaluate_json("Boolean(" + expr + ")").bind(g) == "true"
+      if !ok {
+        @Effect.sleep(@Effect.Duration::millis(25)).bind(g)
+      }
+      tries += 1
+    }
+    if !ok {
+      let body = page.evaluate_json("document.body.innerText").bind(g)
+      abort("browser e2e failed [\{label}]: \{expr} never held; body=\{body}")
+    }
+  })
+}
+
+///|
+fn has_text(text : String) -> String {
+  "document.body.innerText.includes(" + ToJson::to_json(text).stringify() + ")"
 }
 
 ///|
@@ -568,6 +609,73 @@ async fn main {
     assert_bool_eq("dialog closed on Escape", dlg_popup.is_visible().bind(g), false)
 
     page.close().bind(g)
+
+    // 6. examples/tasks: hydrate a realistic app and drive it like a user.
+    let tasks = browser.new_page().bind(g)
+    ignore(tasks.goto(tasks_url).bind(g))
+    tasks.wait_for_load_state().bind(g)
+    wait_true(tasks, "tasks hydrated", "globalThis.__tasksBooted === true").bind(g)
+    wait_true(tasks, "ssr list", has_text("Buy milk") + " && " + has_text("3 left")).bind(g)
+    assert_str_eq(
+      "tasks: no client refetch after hydration",
+      tasks.evaluate_json("globalThis.__tasksFetches()").bind(g),
+      "0",
+    )
+    let submit = tasks.locator("[data-testid=new-task] button[type=submit]")
+    submit.click().bind(g)
+    wait_true(tasks, "required title", has_text("Give the task a title")).bind(g)
+    tasks.get_by_test_id("title").fill("Write docs").bind(g)
+    submit.click().bind(g)
+    wait_true(
+      tasks,
+      "created",
+      has_text("Added \"Write docs\"") + " && " + has_text("4 left"),
+    ).bind(g)
+    tasks.get_by_label("Mark Buy milk done").click().bind(g)
+    wait_true(tasks, "toggled", has_text("3 left")).bind(g)
+    assert_str_eq(
+      "tasks: checkbox aria-checked",
+      tasks
+      .get_by_label("Mark Buy milk done")
+      .get_attribute("aria-checked")
+      .bind(g)
+      .unwrap_or("none"),
+      "true",
+    )
+    tasks.locator("[role=tablist] > [role=tab]:nth-of-type(3)").click().bind(g)
+    wait_true(
+      tasks,
+      "done filter",
+      has_text("Buy milk") + " && !" + has_text("Ship release"),
+    ).bind(g)
+    tasks.locator("[role=tablist] > [role=tab]:nth-of-type(1)").click().bind(g)
+    wait_true(tasks, "all filter", has_text("Ship release")).bind(g)
+    tasks.get_by_test_id("delete-2").click().bind(g)
+    let confirm = tasks.get_by_test_id("confirm")
+    confirm
+    .wait_for(
+      options=@Model.LocatorWaitOptions::make(
+        state=@Model.LocatorState::Visible,
+        timeout=5000,
+      ),
+    )
+    .bind(g)
+    tasks.get_by_test_id("confirm-delete").click().bind(g)
+    wait_true(
+      tasks,
+      "deleted",
+      has_text("Deleted task #2") + " && !document.querySelector('[data-testid=task-2]')",
+    ).bind(g)
+    tasks.get_by_test_id("open-3").click().bind(g)
+    wait_true(tasks, "detail", has_text("Status: to do")).bind(g)
+    tasks.get_by_test_id("back").click().bind(g)
+    wait_true(tasks, "back to list", "Boolean(document.querySelector('[data-testid=task-3]'))").bind(g)
+    assert_str_eq(
+      "tasks: no runtime errors",
+      tasks.evaluate_json("globalThis.__tasksErrors").bind(g),
+      "[]",
+    )
+    tasks.close().bind(g)
   })
   try prog.provide_layer(layer) |> @Async.wait catch {
     err => abort("playwright browser e2e error: \{err}")

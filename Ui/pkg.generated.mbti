@@ -418,6 +418,8 @@ pub fn FormRule::min_length(Int32, message? : String) -> Self
 
 #external
 pub type FormState
+pub impl @json.FromJson for FormState
+pub impl @json.ToJson for FormState
 
 #external
 pub type FormValidator

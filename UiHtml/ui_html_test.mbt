@@ -7,6 +7,7 @@ enum HtmlMsg {
 async test "Html component renders SSR HTML, safe serialized state, and formatted document" {
   let page_comp : @Ui.UiComp[Unit, Int32, HtmlMsg, @Effect.NoEnv] = @UiHtml.html_component(
     "CounterPage",
+    model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
     init=fn(ctx) { ctx.set(42) },
     update=fn(ctx, msg) {
       match msg {
@@ -141,4 +142,65 @@ async test "html_server_serialize_state escapes script-breaking characters on Ss
   assert_eq(serialized, ssr.serialize_state())
   assert_false(serialized.contains("</script>"))
   assert_true(serialized.contains("\\u003c/script>"))
+}
+
+///|
+async test "bool_attr renders a present boolean attribute and omits an absent one" {
+  let comp : @Ui.UiComp[Unit, Unit, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+    "BoolAttrs",
+    init=fn(ctx) { ctx.set(()) },
+    update=fn(ctx, _) { ctx.set(()) },
+    view=fn(h, _) {
+      @UiHtml.html_div(h).children([
+        @UiHtml.html_button(h).bool_attr("disabled", true).text_child("on"),
+        @UiHtml.html_button(h).bool_attr("disabled", false).text_child("off"),
+      ])
+    },
+  )
+  let ssr = @Async.wait(
+    (
+      @UiHtml.render_to_html(comp, ()) :
+      @Effect.Effect[@UiHtml.SsrResult[Unit], @Effect.NoError, @Effect.NoEnv]),
+  )
+  let html = ssr.html()
+  assert_true(
+    html.contains("<button disabled>on</button>") ||
+    html.contains("<button disabled=\"\">on</button>"),
+  )
+  assert_true(html.contains("<button>off</button>"))
+  assert_false(html.contains("\"false\""))
+}
+
+///|
+enum Mode {
+  Idle
+  Busy(Int32)
+}
+
+///|
+async test "a Model without model_schema is not shipped (client re-runs init) instead of corrupted" {
+  let comp : @Ui.UiComp[Unit, Mode, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+    "EnumModel",
+    init=fn(ctx) { ctx.set(Busy(3)) },
+    update=fn(ctx, _) { ctx.set(Idle) },
+    view=fn(h, m) {
+      @UiHtml.html_p(h).text_child(
+        match m {
+          Idle => "idle"
+          Busy(n) => "busy \{n}"
+        },
+      )
+    },
+  )
+  let ssr = @Async.wait(
+    (
+      @UiHtml.render_to_html(comp, ()) :
+      @Effect.Effect[@UiHtml.SsrResult[Mode], @Effect.NoError, @Effect.NoEnv]),
+  )
+  assert_true(ssr.html().contains("busy 3"))
+  let state = ssr.serialize_state()
+  // Raw JS for a MoonBit enum would be `{"_0":3}` with its tag lost; it must not be shipped at all.
+  assert_false(state.contains("\"_0\""))
+  assert_true(state.contains("~deferred"))
+  assert_true(state.contains("/EnumModel"))
 }

@@ -284,6 +284,8 @@ pub fn ffi_metadata_input(Js) -> Js
 
 pub fn ffi_metadata_output(Js) -> Js
 
+pub fn[S] ffi_model_schema_or_unshipped(S?) -> Js
+
 pub fn ffi_new_error(String) -> Js
 
 pub fn ffi_null() -> Js

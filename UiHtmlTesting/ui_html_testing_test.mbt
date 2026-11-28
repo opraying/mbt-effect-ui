@@ -23,6 +23,7 @@ impl @UiTesting.HasTestHost for SsrEnv with fn test_host_cap(self) {
 async test "HappyDomWindow renders SSR HTML and hydrates live container, plus Ssr.ssr verification" {
   let comp : @Ui.UiComp[Unit, Int32, HydrateMsg, @Effect.NoEnv] = @UiHtml.html_component(
     "HydratedCounter",
+    model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
     init=fn(ctx) { ctx.set(5) },
     update=fn(ctx, msg) {
       match msg {
@@ -207,6 +208,7 @@ async test "Declarative CompQuery + provide_query hydrates SSR query without cli
   )
   let base_comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @UiHtml.html_component(
     "QuerySsrProfile",
+    model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
     init=fn(ctx) { ctx.set(1) },
     update=fn(ctx, _msg : Unit) { ctx.set(ctx.model()) },
     queries=[
