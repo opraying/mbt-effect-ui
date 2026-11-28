@@ -194,7 +194,7 @@ async test "ssr_verify_typed adopts MoonBit ADT model and mount_by_id returns Ui
 ///|
 async test "Declarative CompQuery + provide_query hydrates SSR query without client refetch" {
   let fetch_count : Ref[Int32] = { val: 0, }
-  let profile_q : @Ui.BoundQuery[String, String, @Effect.NoError, @Effect.NoEnv] = @Ui.BoundQuery::make(
+  let profile_q : @Ui.BoundQuery[String, String, @Effect.NoError] = @Ui.BoundQuery::make(
     "uiHtmlTestingTest/profileQuery",
     fn(id : String) {
       @Effect.sync(fn() {

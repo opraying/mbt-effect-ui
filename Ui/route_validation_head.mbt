@@ -44,6 +44,12 @@ pub type FormValidator
 pub type FormState
 
 ///|
+/// One derived validation pass over a `FormState` (`Validator.validate(state)`).
+/// Compute it once per `view`/`update` and read every field from it instead of re-validating per field.
+#external
+pub type FormReport
+
+///|
 /// Derived UI validation state for a form field, suitable for MoonBit pattern matching.
 #derive(Eq, Debug)
 pub(all) enum FieldView[A] {
@@ -311,7 +317,8 @@ pub fn[R, E, RIn] TypedRoutes::memory_layer(
 }
 
 ///|
-/// Read and decode the current URL route `R?` from `Router`.
+/// Read and decode the current URL route from `Router`. Returns `None` only when `decode` rejects the
+/// matched route; upstream `Router.currentRoute` dies (defect) if the URL matches no route in the union.
 ///
 /// - **Extension**: Typed current-route Effect reader on `TypedRoutes`.
 pub fn[R, E, Env : HasRouter] TypedRoutes::current(
@@ -588,19 +595,39 @@ pub fn FormValidator::submit(
 ///
 /// - **Extension**: Aggregate form validity helper over `Validation.validate`.
 pub fn FormValidator::is_valid(self : FormValidator, state : FormState) -> Bool {
-  !ffi_val_is_invalid(@ffi.js(self), @ffi.js(state))
+  self.validate(state).is_valid()
 }
 
 ///|
-/// Derive the `FieldView[String]` algebraic state for `field` at `state`.
+/// Run one validation pass over `state` and return a `FormReport` that answers every field query.
+/// Prefer this over repeated `FormValidator::field_view` calls when rendering several fields:
+/// each `field_view` call validates the whole form again.
 ///
-/// - **Extension**: ADT field projection over `Validation.validate(state).fields[field]`.
-pub fn FormValidator::field_view(
+/// - **Extension**: Single-pass `Validation.validate(state)` snapshot.
+pub fn FormValidator::validate(
   self : FormValidator,
   state : FormState,
+) -> FormReport {
+  ffi_val_validate(@ffi.js(self), @ffi.js(state)).cast()
+}
+
+///|
+/// Return `true` when every field in this report satisfies validation (`!report.invalid`).
+///
+/// - **Extension**: Aggregate validity accessor on a `Validation.validate` snapshot.
+pub fn FormReport::is_valid(self : FormReport) -> Bool {
+  !ffi_report_invalid(@ffi.js(self))
+}
+
+///|
+/// Derive the `FieldView[String]` algebraic state for `field` from this report without re-validating.
+///
+/// - **Extension**: ADT field projection over `Validation.validate(state).fields[field]`.
+pub fn FormReport::field_view(
+  self : FormReport,
   field : String,
 ) -> FieldView[String] {
-  let raw_f = ffi_val_field(@ffi.js(self), @ffi.js(state), field)
+  let raw_f = ffi_report_field(@ffi.js(self), field)
   let tag = ffi_val_field_tag(raw_f)
   let val = ffi_val_field_value(raw_f)
   match tag {
@@ -613,6 +640,18 @@ pub fn FormValidator::field_view(
     }
     _ => NotValidated(val)
   }
+}
+
+///|
+/// Derive the `FieldView[String]` algebraic state for `field` at `state`.
+///
+/// - **Extension**: ADT field projection over `Validation.validate(state).fields[field]`.
+pub fn FormValidator::field_view(
+  self : FormValidator,
+  state : FormState,
+  field : String,
+) -> FieldView[String] {
+  self.validate(state).field_view(field)
 }
 
 ///|
@@ -710,16 +749,16 @@ extern "js" fn ffi_val_submit(v : @ffi.Js, state : @ffi.Js) -> @ffi.Js =
   #| (v, s) => v.validator.submit(s)
 
 ///|
-extern "js" fn ffi_val_is_invalid(v : @ffi.Js, state : @ffi.Js) -> Bool =
-  #| (v, s) => Boolean(v.validator.validate(s).invalid)
+extern "js" fn ffi_val_validate(v : @ffi.Js, state : @ffi.Js) -> @ffi.Js =
+  #| (v, s) => v.validator.validate(s)
 
 ///|
-extern "js" fn ffi_val_field(
-  v : @ffi.Js,
-  state : @ffi.Js,
-  field : String,
-) -> @ffi.Js =
-  #| (v, s, f) => v.validator.validate(s).fields[f]
+extern "js" fn ffi_report_invalid(report : @ffi.Js) -> Bool =
+  #| (r) => Boolean(r.invalid)
+
+///|
+extern "js" fn ffi_report_field(report : @ffi.Js, field : String) -> @ffi.Js =
+  #| (r, f) => r.fields[f]
 
 ///|
 extern "js" fn ffi_val_field_tag(f : @ffi.Js) -> String =

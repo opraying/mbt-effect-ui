@@ -66,11 +66,75 @@ pub type ProgressParts
 pub type SliderParts
 
 ///|
-/// Build a minimal Typeahead `State` positioned at the start of an item list.
+/// Keyboard typeahead buffer stored in a component `Model` (`@effect/ui-kit/Typeahead.State`).
+/// `typed_from` and `matched` are item indices, `-1` meaning "none".
+#derive(Eq, Debug)
+pub struct TypeaheadState {
+  typed : String
+  typed_from : Int32
+  matched : Int32
+}
+
+///|
+/// The empty typeahead buffer (`Typeahead.initial`).
 ///
-/// - **Extension**: Constructor for `Typeahead.step` state tuple.
-pub fn typeahead_initial() -> (String, Double, Double) {
-  ("", -1.0, -1.0)
+/// - **Extension**: Typed `Typeahead.initial` constant.
+pub fn TypeaheadState::initial() -> TypeaheadState {
+  { typed: "", typed_from: -1, matched: -1, }
+}
+
+///|
+/// Whether the user is mid-word, so a space key extends the search instead of activating (`Typeahead.isTyping`).
+///
+/// - **Extension**: Pure MoonBit `Typeahead.isTyping`.
+pub fn TypeaheadState::is_typing(self : TypeaheadState) -> Bool {
+  self.typed != ""
+}
+
+///|
+/// Clear the typed buffer while keeping the last match (`Typeahead.reset`).
+///
+/// - **Extension**: Pure MoonBit `Typeahead.reset`.
+pub fn TypeaheadState::reset(self : TypeaheadState) -> TypeaheadState {
+  if self.typed == "" {
+    self
+  } else {
+    { ..self, typed: "", }
+  }
+}
+
+///|
+/// Append `key` and search `items` (`Typeahead.step`), returning the next state and the matched index.
+/// `from` is the currently highlighted index searches start after when the buffer is empty.
+///
+/// - **Extension**: Typed `Typeahead.step` wrapper returning `(TypeaheadState, Int32?)`.
+pub fn TypeaheadState::advance(
+  self : TypeaheadState,
+  key : String,
+  items : ArrayView[Item],
+  from? : Int32,
+) -> (TypeaheadState, Int32?) {
+  let typed_from = self.typed_from.to_double()
+  let matched = self.matched.to_double()
+  let step = match from {
+    Some(f) =>
+      typeahead_step(
+        typed=self.typed,
+        typed_from~,
+        matched~,
+        key,
+        items,
+        from=f.to_double(),
+      )
+    None => typeahead_step(typed=self.typed, typed_from~, matched~, key, items)
+  }
+  let idx = @ffi.ffi_to_int32(ffi_step_index(@ffi.js(step)))
+  let next : TypeaheadState = {
+    typed: ffi_step_state_str(@ffi.js(step), "typed"),
+    typed_from: ffi_step_state_num(@ffi.js(step), "typedFrom").to_int(),
+    matched: ffi_step_state_num(@ffi.js(step), "matched").to_int(),
+  }
+  (next, if idx < 0 { None } else { Some(idx) })
 }
 
 ///|
@@ -92,42 +156,6 @@ extern "js" fn ffi_typeahead_item(
   disabled : Bool,
 ) -> @ffi.Js =
   #| (id, label, disabled) => ({ id, label, textValue: label, disabled })
-
-///|
-/// Run one typeahead search step using the previous `(typed, typed_from, matched)` state tuple.
-///
-/// - **Extension**: Tuple-state wrapper delegating to `typeahead_step`.
-pub fn typeahead_advance(
-  state : (String, Double, Double),
-  key : String,
-  items : ArrayView[Item],
-  from? : Double,
-) -> ((String, Double, Double), Int32) {
-  let step = match from {
-    Some(f) =>
-      typeahead_step(
-        typed=state.0,
-        typed_from=state.1,
-        matched=state.2,
-        key,
-        items,
-        from=f,
-      )
-    None =>
-      typeahead_step(
-        typed=state.0,
-        typed_from=state.1,
-        matched=state.2,
-        key,
-        items,
-      )
-  }
-  let idx = @ffi.ffi_to_int32(ffi_step_index(@ffi.js(step)))
-  let next_typed = ffi_step_state_str(@ffi.js(step), "typed")
-  let next_from = ffi_step_state_num(@ffi.js(step), "typedFrom")
-  let next_matched = ffi_step_state_num(@ffi.js(step), "matched")
-  ((next_typed, next_from, next_matched), idx)
-}
 
 ///|
 extern "js" fn ffi_step_index(step : @ffi.Js) -> @ffi.Js =
@@ -152,12 +180,30 @@ pub fn virtual_list_window(
   viewport_height : Double,
   overscan~ : Int32 = 2,
 ) -> (Int32, Int32) {
-  let start_raw = (scroll_top / item_height).to_int() - overscan
-  let start = if start_raw < 0 { 0 } else { start_raw }
-  let visible = (viewport_height / item_height).ceil().to_int() + overscan * 2
-  let end_raw = start + visible
-  let end = if end_raw > count { count } else { end_raw }
+  // Degenerate inputs (empty list, zero/negative/NaN row height) yield an empty window
+  // instead of dividing by zero; the result always satisfies 0 <= start <= end <= count.
+  if count <= 0 || !(item_height > 0.0) {
+    return (0, 0)
+  }
+  let ov = if overscan < 0 { 0 } else { overscan }
+  let top = if scroll_top > 0.0 { scroll_top } else { 0.0 }
+  let height = if viewport_height > 0.0 { viewport_height } else { 0.0 }
+  let first = (top / item_height).floor().to_int()
+  let start = clamp_int(first - ov, 0, count)
+  let visible = (height / item_height).ceil().to_int()
+  let end = clamp_int(first + visible + ov, start, count)
   (start, end)
+}
+
+///|
+fn clamp_int(v : Int32, lo : Int32, hi : Int32) -> Int32 {
+  if v < lo {
+    lo
+  } else if v > hi {
+    hi
+  } else {
+    v
+  }
 }
 
 ///|

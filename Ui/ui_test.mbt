@@ -58,7 +58,7 @@ test "UiRoute parses parameters and prints canonical routes" {
 ///|
 async test "QueryKey caches and invalidates values with Query cache layer" {
   let mut calls = 0
-  let q : @Ui.QueryKey[String, String, @Effect.NoError, @Effect.NoEnv] = @Ui.QueryKey::make(
+  let q : @Ui.QueryKey[String, String, @Effect.NoError] = @Ui.QueryKey::make(
     "uiTest/greet",
     stale_time=@Effect.Duration::minutes(5),
   )
@@ -73,10 +73,10 @@ async test "QueryKey caches and invalidates values with Query cache layer" {
     Error,
     @Effect.Provided[@Ui.Cache],
   ] = @Effect.gen(g => {
-    let a = q.get("world").bind(g)
-    let b = q.get("world").bind(g)
+    let a = q.get("world").widen().bind(g)
+    let b = q.get("world").widen().bind(g)
     q.invalidate(args="world").bind(g)
-    let c = q.get("world").bind(g)
+    let c = q.get("world").widen().bind(g)
     (a, b, c)
   })
   let with_q = prog.provide_layer_some(q_layer, fn(cache, _) { cache })
@@ -155,7 +155,7 @@ async test "QueryKey peek/changes with AsyncResult and BoundQuery cache layer" {
   let schema : @Ui.AnySchema[SchemaBox] = @Ui.AnySchema::from(
     @Ui.schema_from_json(),
   )
-  let bound : @Ui.BoundQuery[String, SchemaBox, @Effect.NoError, @Effect.NoEnv] = @Ui.BoundQuery::make(
+  let bound : @Ui.BoundQuery[String, SchemaBox, @Effect.NoError] = @Ui.BoundQuery::make(
     "uiTest/boundBox",
     fn(id) { @Effect.succeed({ id, count: 9, }) },
     stale_time=@Effect.Duration::minutes(2),
@@ -172,7 +172,7 @@ async test "QueryKey peek/changes with AsyncResult and BoundQuery cache layer" {
       @Atom.Initial => true
       _ => false
     }
-    let got = bound.get("alpha").bind(g)
+    let got = bound.get("alpha").widen().bind(g)
     let after = bound.peek("alpha").bind(g)
     let after_cnt = match after.view() {
       @Atom.Success(v) => v.count
@@ -299,4 +299,115 @@ async test "TypedRoutes memory layer reads and decodes current ADT route" {
   )
   let cur = @Async.wait(typed.current().provide_layer(r_layer))
   assert_eq(cur, Some(User("99")))
+}
+
+///|
+test "schema_from_json decodes in one pass, rejects bad shapes as SchemaError, and round-trips" {
+  let schema : @Schema.Schema[SchemaBox, @Schema.Unknown] = @Ui.schema_from_json()
+  let decoded = schema.decode_unknown_sync(
+    @Schema.json_to_unknown({ "id": "b1", "count": 7 }),
+  ) catch {
+    err => fail("unexpected decode failure: " + err.to_string())
+  }
+  assert_eq(decoded, { id: "b1", count: 7, })
+  let bad : SchemaBox? = Some(
+    schema.decode_unknown_sync(@Schema.json_to_unknown({ "id": 1 })),
+  ) catch {
+    _ => None
+  }
+  assert_true(bad is None)
+  let encoded = schema.encode_sync(decoded) catch {
+    err => fail("unexpected encode failure: " + err.to_string())
+  }
+  assert_eq(@Schema.unknown_to_json(encoded), ToJson::to_json(decoded))
+}
+
+///|
+test "FormValidator::validate returns one FormReport answering every field" {
+  let v = @Ui.FormValidator::make_strings(
+    [
+      @Ui.form_field("email", required="Email required", rules=[
+        @Ui.FormRule::email(),
+      ]),
+      @Ui.form_field("code", required="Code required", rules=[
+        @Ui.FormRule::min_length(4),
+      ]),
+    ],
+    mode=@Ui.ValidationMode::OnChange,
+  )
+  let report = v.validate(v.change(v.init(), "email", "bad"))
+  assert_false(report.is_valid())
+  match report.field_view("email") {
+    @Ui.Invalid(val, errs) => {
+      assert_eq(val, "bad")
+      assert_true(errs.length() >= 1)
+    }
+    other => fail("expected Invalid, got " + Show::to_string(other))
+  }
+  match report.field_view("code") {
+    @Ui.NotValidated(val) => assert_eq(val, "")
+    other => fail("expected NotValidated, got " + Show::to_string(other))
+  }
+  match report.field_view("missing") {
+    @Ui.NotValidated(val) => assert_eq(val, "")
+    other => fail("expected NotValidated, got " + Show::to_string(other))
+  }
+  let ok = v.validate(
+    v.change(v.change(v.init(), "email", "ada@effect.website"), "code", "abcd"),
+  )
+  assert_true(ok.is_valid())
+}
+
+///|
+async test "BoundQuery reads need only the Cache; QueryKey::to_layer_effect builds fetchers once" {
+  let mut calls = 0
+  let bound : @Ui.BoundQuery[String, String, @Effect.NoError] = @Ui.BoundQuery::make(
+    "uiTest/selfContained",
+    fn(id) {
+      calls += 1
+      @Effect.succeed("v:" + id)
+    },
+  )
+  // Only the shared cache is provided: the fetcher travels with the BoundQuery.
+  let cache_only : @Effect.Layer[
+    @Effect.Provided[@Ui.Cache],
+    Error,
+    @Effect.NoEnv,
+  ] = @Ui.query_cache_layer()
+  let prog : @Effect.Effect[
+    (String, String),
+    Error,
+    @Effect.Provided[@Ui.Cache],
+  ] = @Effect.gen(g => {
+    bound.prefetch("p").bind(g)
+    let a = bound.get("a").widen().bind(g)
+    let b = bound.get("a").widen().bind(g)
+    (a, b)
+  })
+  let (a, b) = @Async.wait(prog.provide_layer(cache_only))
+  assert_eq(a, "v:a")
+  assert_eq(b, "v:a")
+  assert_true(calls >= 1)
+  let mut builds = 0
+  let q : @Ui.QueryKey[String, String, @Effect.NoError] = @Ui.QueryKey::make(
+    "uiTest/effectful",
+  )
+  let q_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.Provided[@Ui.Cache]] = q
+    .to_layer_effect(
+      @Effect.sync(fn() {
+        builds += 1
+        fn(name : String) { @Effect.succeed("svc:" + name) }
+      }),
+    )
+    .relax()
+  let prog2 : @Effect.Effect[String, Error, @Effect.Provided[@Ui.Cache]] = q
+    .get("x")
+    .widen()
+  let got = @Async.wait(
+    prog2
+    .provide_layer_some(q_layer, fn(cache, _) { cache })
+    .provide_layer(@Ui.query_cache_layer()),
+  )
+  assert_eq(got, "svc:x")
+  assert_eq(builds, 1)
 }

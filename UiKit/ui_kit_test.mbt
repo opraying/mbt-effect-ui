@@ -26,18 +26,17 @@ test "Typeahead search steps match prefix, disabled skipping, and VirtualList wi
     @UiKit.typeahead_item("b", "Beta", disabled=true),
     @UiKit.typeahead_item("g", "Gamma"),
   ]
-  let st0 = @UiKit.typeahead_initial()
-  let (st1, idx1) = @UiKit.typeahead_advance(st0, "g", items)
-  assert_eq(idx1, 2)
-  assert_true(
-    @UiKit.typeahead_is_typing(typed=st1.0, typed_from=st1.1, matched=st1.2),
-  )
-  let reset_st = @UiKit.typeahead_reset(
-    typed=st1.0,
-    typed_from=st1.1,
-    matched=st1.2,
-  )
-  assert_eq(reset_st.typed(), "")
+  let st0 = @UiKit.TypeaheadState::initial()
+  let (st1, idx1) = st0.advance("g", items)
+  assert_eq(idx1, Some(2))
+  assert_true(st1.is_typing())
+  assert_eq(st1.matched, 2)
+  // "b" only matches the disabled "Beta": no match, buffer cleared, last match kept.
+  let (st2, idx2) = st1.reset().advance("b", items)
+  assert_eq(idx2, None)
+  assert_eq(st2.matched, 2)
+  assert_false(st2.is_typing())
+  assert_eq(st1.reset().typed, "")
   let (win_start, win_end) = @UiKit.virtual_list_window(
     100,
     20.0,
@@ -47,6 +46,22 @@ test "Typeahead search steps match prefix, disabled skipping, and VirtualList wi
   )
   assert_eq(win_start, 9)
   assert_eq(win_end, 16)
+}
+
+///|
+test "virtual_list_window clamps degenerate inputs to 0 <= start <= end <= count" {
+  assert_eq(@UiKit.virtual_list_window(0, 20.0, 0.0, 100.0), (0, 0))
+  assert_eq(@UiKit.virtual_list_window(10, 0.0, 0.0, 100.0), (0, 0))
+  assert_eq(@UiKit.virtual_list_window(10, -1.0, 0.0, 100.0), (0, 0))
+  assert_eq(@UiKit.virtual_list_window(10, 20.0, 10000.0, 100.0), (10, 10))
+  assert_eq(
+    @UiKit.virtual_list_window(10, 20.0, -50.0, 100.0, overscan=2),
+    (0, 7),
+  )
+  assert_eq(
+    @UiKit.virtual_list_window(100, 20.0, 0.0, 100.0, overscan=-3),
+    (0, 5),
+  )
 }
 
 ///|

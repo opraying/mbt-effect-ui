@@ -196,7 +196,7 @@ pub enum E2EMsg {
 
 ///|
 pub fn make_e2e_app() -> @Ui.UiComp[Unit, E2EModel, E2EMsg, @Effect.NoEnv] {
-  let banner_q : @Ui.BoundQuery[String, String, @Effect.NoError, @Effect.NoEnv] = @Ui.BoundQuery::make(
+  let banner_q : @Ui.BoundQuery[String, String, @Effect.NoError] = @Ui.BoundQuery::make(
     "e2e/bannerQuery",
     fn(key : String) {
       @Effect.sync(fn() {

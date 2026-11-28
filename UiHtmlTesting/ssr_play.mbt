@@ -122,10 +122,12 @@ extern "js" fn ffi_hd_restore_globals(state : @ffi.Js) -> @ffi.Js =
 ///|
 /// Render `component` on the server, hydrate it in an isolated test document, and verify adoption.
 /// Requires Node `TestHost` + `Scope` + `Ssr` happy-dom runtime.
+/// The component must already have every service it requires provided (`NoEnv`): discharge
+/// them with `UiComp::provide` / `provide_some` first, so a missing service is a compile error.
 ///
 /// - **Extension**: Typed SSR-and-hydrate helper delegating to generated `ssr`.
-pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(
-  component : @Ui.UiComp[Props, Model, Msg, RC],
+pub fn[Props, Model, Msg, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(
+  component : @Ui.UiComp[Props, Model, Msg, @Effect.NoEnv],
   props : Props,
 ) -> @Effect.Effect[Ssr, SsrError, R] {
   let _cap_scope : (R) -> @Effect.Provided[@Effect.Scope] = @Effect.HasScope::scope_cap

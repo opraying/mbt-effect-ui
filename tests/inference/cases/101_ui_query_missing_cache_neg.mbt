@@ -3,8 +3,8 @@
 
 ///|
 fn missing_query_cache() -> @Effect.Effect[String, Error, @Effect.NoEnv] {
-  let q : @Ui.QueryKey[String, String, @Effect.NoError, @Effect.NoEnv] = @Ui.QueryKey::make(
+  let q : @Ui.QueryKey[String, String, @Effect.NoError] = @Ui.QueryKey::make(
     "infer/missing",
   )
-  q.get("world")
+  q.get("world").widen()
 }

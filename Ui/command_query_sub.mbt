@@ -18,7 +18,12 @@ pub type CmdService[Args, A, E, R]
 ///|
 /// A defined shared Query backed by `@effect/ui/Query.Service`.
 #external
-pub type QueryKey[Args, A, E, R]
+pub type QueryKey[Args, A, E]
+
+///|
+/// What a Command run invalidates when it exits (`Query.Target`): a whole query or one entry.
+#external
+pub type QueryTarget
 
 ///|
 /// A keyed Subscription stream returned from a component's `subscriptions` callback.
@@ -74,7 +79,7 @@ pub fn[Args, A, R] CmdDef::make(
     false,
   )
   ffi_command_make(name, opts, fn(args : @ffi.Js) -> @ffi.Js {
-    @ffi.js(run(args.cast()))
+    @ffi.js(run(args.cast()).map(@ffi.box_value))
   }).cast()
 }
 
@@ -94,7 +99,7 @@ pub fn[Args, A, R] CmdDef::make_stream(
     true,
   )
   ffi_command_make(name, opts, fn(args : @ffi.Js) -> @ffi.Js {
-    @ffi.js(run(args.cast()))
+    @ffi.js(run(args.cast()).map(@ffi.box_value))
   }).cast()
 }
 
@@ -139,12 +144,34 @@ pub fn[Args, A, E, R] CmdService::make(
   args_schema? : AnySchema[Args],
   success_schema? : AnySchema[A],
   error_schema? : AnySchema[E],
+  invalidates? : (Args) -> Array[QueryTarget],
+  optimistic? : (Args) -> Array[Patch],
 ) -> CmdService[Args, A, E, R] {
+  let to_targets = fn(f : (Args) -> Array[QueryTarget]) -> @ffi.Js {
+    @ffi.js(fn(args : @ffi.Js) -> FixedArray[@ffi.Js] {
+      let ts = f(args.cast())
+      FixedArray::makei(ts.length(), fn(i) { @ffi.js(ts[i]) })
+    })
+  }
+  let to_patches = fn(f : (Args) -> Array[Patch]) -> @ffi.Js {
+    @ffi.js(fn(args : @ffi.Js) -> FixedArray[@ffi.Js] {
+      let ps = f(args.cast())
+      FixedArray::makei(ps.length(), fn(i) { @ffi.js(ps[i]) })
+    })
+  }
   let opts = ffi_cmd_service_opts(
     resolve_any_schema(args_schema),
     resolve_any_schema(success_schema),
     resolve_any_schema(error_schema),
     mode.to_js_str(),
+    match invalidates {
+      Some(f) => to_targets(f)
+      None => @ffi.ffi_undefined()
+    },
+    match optimistic {
+      Some(f) => to_patches(f)
+      None => @ffi.ffi_undefined()
+    },
   )
   ffi_build_cmd_service(ffi_command_service_factory(), key, opts).cast()
 }
@@ -159,8 +186,15 @@ extern "js" fn ffi_cmd_service_opts(
   success_schema : @ffi.Js,
   error_schema : @ffi.Js,
   mode : String,
+  invalidates : @ffi.Js,
+  optimistic : @ffi.Js,
 ) -> @ffi.Js =
-  #| (args, success, error, mode) => ({ args, success, error, mode })
+  #| (args, success, error, mode, invalidates, optimistic) => {
+  #|   const o = { args, success, error, mode };
+  #|   if (invalidates !== undefined) o.invalidates = invalidates;
+  #|   if (optimistic !== undefined) o.optimistic = optimistic;
+  #|   return o;
+  #| }
 
 ///|
 extern "js" fn ffi_build_cmd_service(
@@ -221,8 +255,8 @@ pub fn[Args, A, E, Msg, R] CmdService::issue_match(
 ) -> IssuedCmd[Msg, R] {
   let unmatched = ffi_cmd_call(@ffi.js(self), @ffi.js(args))
   let opts = ffi_cmd_match_opts(
-    fn(a : @ffi.Js) -> @ffi.Js { @ffi.js(on_success(a.cast())) },
-    fn(e : @ffi.Js) -> @ffi.Js { @ffi.js(on_failure(e.cast())) },
+    fn(a : @ffi.Js) -> @ffi.Js { @ffi.box_value(on_success(a.cast())) },
+    fn(e : @ffi.Js) -> @ffi.Js { @ffi.box_value(on_failure(e.cast())) },
   )
   ffi_cmd_match(unmatched, opts).cast()
 }
@@ -298,7 +332,7 @@ fn get_succeed_def() -> @ffi.Js {
 ///
 /// - **Extension**: Zero-definition-alloc immediate message Command helper.
 pub fn[Msg, R] cmd_succeed(msg : Msg) -> IssuedCmd[Msg, R] {
-  ffi_cmd_call(get_succeed_def(), @ffi.js(msg)).cast()
+  ffi_cmd_call(get_succeed_def(), @ffi.box_value(msg)).cast()
 }
 
 ///|
@@ -335,13 +369,13 @@ pub fn[Msg, R] IssuedCmd::to_raw(self : IssuedCmd[Msg, R]) -> Issued = "%identit
 /// Define a keyed `QueryKey` backed by `@effect/ui/Query.Service` with `@Effect.Duration` `stale_time` (defaults to 5 minutes).
 ///
 /// - **Extension**: Typed Query definition builder over `@effect/ui/Query.Service`.
-pub fn[Args, A, E, R] QueryKey::make(
+pub fn[Args, A, E] QueryKey::make(
   name : String,
   stale_time~ : @Effect.Duration = @Effect.Duration::minutes(5),
   args_schema? : AnySchema[Args],
   value_schema? : AnySchema[A],
   error_schema? : AnySchema[E],
-) -> QueryKey[Args, A, E, R] {
+) -> QueryKey[Args, A, E] {
   ffi_build_query_service(
     ffi_query_service_factory(),
     name,
@@ -377,36 +411,59 @@ extern "js" fn ffi_build_query_service(
   #| })
 
 ///|
-/// Build a Query fetcher layer for `QueryKey`, providing the query service for cache reads.
-///
-/// - **Extension**: Typed Query fetcher Layer builder over `@effect/ui/Query.Service.toLayer`.
-pub fn[Args, A, E, R] QueryKey::to_layer(
-  self : QueryKey[Args, A, E, R],
-  fetcher : (Args) -> @Effect.Effect[A, E, R],
-) -> @Effect.Layer[@Effect.NoEnv, Error, R] {
-  ffi_query_to_layer(@ffi.js(self), fn(args : @ffi.Js) -> @ffi.Js {
-    @ffi.js(fetcher(@ffi.ffi_unbox_msg(args).cast()))
-  }).cast()
+fn[Args, A, E] wrap_fetcher(
+  fetcher : (Args) -> @Effect.Effect[A, E, @Effect.NoEnv],
+) -> (@ffi.Js) -> @ffi.Js {
+  fn(args) { @ffi.js(fetcher(@ffi.ffi_unbox_msg(args).cast())) }
 }
 
 ///|
-extern "js" fn ffi_query_to_layer(
-  q : @ffi.Js,
-  fetcher : (@ffi.Js) -> @ffi.Js,
-) -> @ffi.Js =
+/// Build the fetcher Layer for this query (`Query.Service.toLayer(fn)`).
+/// Upstream calls the fetcher with no services, so it must be self-contained (`NoEnv`);
+/// build fetchers that need services with `QueryKey::to_layer_effect`.
+///
+/// - **Extension**: Typed Query fetcher Layer builder over `@effect/ui/Query.Service.toLayer`.
+pub fn[Args, A, E] QueryKey::to_layer(
+  self : QueryKey[Args, A, E],
+  fetcher : (Args) -> @Effect.Effect[A, E, @Effect.NoEnv],
+) -> @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] {
+  ffi_query_to_layer(@ffi.js(self), @ffi.js(wrap_fetcher(fetcher))).cast()
+}
+
+///|
+/// Build the fetcher Layer from an Effect that resolves services `RImpl` once per Layer build
+/// and returns the self-contained fetcher (`Query.Service.toLayer(Effect.gen(...))`).
+///
+/// - **Extension**: Typed effectful Query fetcher Layer builder over `@effect/ui/Query.Service.toLayer`.
+pub fn[Args, A, E, RImpl] QueryKey::to_layer_effect(
+  self : QueryKey[Args, A, E],
+  build : @Effect.Effect[
+    (Args) -> @Effect.Effect[A, E, @Effect.NoEnv],
+    Error,
+    RImpl,
+  ],
+) -> @Effect.Layer[@Effect.NoEnv, Error, RImpl] {
+  let eff = build.map(fn(f) { wrap_fetcher(f) })
+  ffi_query_to_layer(@ffi.js(self), @ffi.js(eff)).cast()
+}
+
+///|
+extern "js" fn ffi_query_to_layer(q : @ffi.Js, fetcher : @ffi.Js) -> @ffi.Js =
   #| (q, fetcher) => q.toLayer(fetcher)
 
 ///|
-/// Read a query entry from the cache (fetching once via its layer if cold or stale).
+/// Read a query entry from the cache, fetching once if cold or stale, failing with the query's typed `E`.
+/// The fetcher Layer (`QueryKey::to_layer`) must be provided by the caller; `BoundQuery::get`
+/// carries its own fetcher and needs only the `Cache`.
 ///
 /// - **Extension**: Typed Query cache read wrapper over `@effect/ui/Query.Service.get`.
-pub fn[Args, A, E, RC, R : HasCache] QueryKey::get(
-  self : QueryKey[Args, A, E, RC],
+pub fn[Args, A, E, R : HasCache] QueryKey::get(
+  self : QueryKey[Args, A, E],
   args : Args,
-) -> @Effect.Effect[A, Error, R] {
+) -> @Effect.Effect[A, E, R] {
   let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
   ignore(_cap)
-  ffi_query_get(@ffi.js(self), @ffi.js(args)).cast()
+  ffi_query_get(@ffi.js(self), @ffi.ffi_box_msg(@ffi.js(args))).cast()
 }
 
 ///|
@@ -417,13 +474,13 @@ extern "js" fn ffi_query_get(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
 /// Inspect the current cached `AsyncResult[A, E]` without triggering a fetch.
 ///
 /// - **Extension**: Typed non-fetching cache peek returning `@Atom.AsyncResult[A, E]`.
-pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::peek(
-  self : QueryKey[Args, A, E, RC],
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::peek(
+  self : QueryKey[Args, A, E],
   args : Args,
 ) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R] {
   let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
   ignore(_cap)
-  ffi_query_peek(@ffi.js(self), @ffi.js(args)).cast()
+  ffi_query_peek(@ffi.js(self), @ffi.ffi_box_msg(@ffi.js(args))).cast()
 }
 
 ///|
@@ -432,15 +489,16 @@ extern "js" fn ffi_query_peek(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
 
 ///|
 /// Stream every `@Atom.AsyncResult[A, E]` state transition for `args`.
+/// Like `QueryKey::get`, requires the fetcher Layer from the caller.
 ///
 /// - **Extension**: Typed reactive Query watcher over `@effect/ui/Query.Service.changes`.
-pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::changes(
-  self : QueryKey[Args, A, E, RC],
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::changes(
+  self : QueryKey[Args, A, E],
   args : Args,
 ) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R] {
   let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
   ignore(_cap)
-  ffi_query_changes(@ffi.js(self), @ffi.js(args)).cast()
+  ffi_query_changes(@ffi.js(self), @ffi.ffi_box_msg(@ffi.js(args))).cast()
 }
 
 ///|
@@ -449,15 +507,16 @@ extern "js" fn ffi_query_changes(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
 
 ///|
 /// Trigger a background fetch if `args` is cold or stale.
+/// Like `QueryKey::get`, requires the fetcher Layer from the caller.
 ///
 /// - **Extension**: Typed Query prefetch wrapper over `@effect/ui/Query.Service.prefetch`.
-pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::prefetch(
-  self : QueryKey[Args, A, E, RC],
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::prefetch(
+  self : QueryKey[Args, A, E],
   args : Args,
 ) -> @Effect.Effect[Unit, Err, R] {
   let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
   ignore(_cap)
-  ffi_query_prefetch(@ffi.js(self), @ffi.js(args)).cast()
+  ffi_query_prefetch(@ffi.js(self), @ffi.ffi_box_msg(@ffi.js(args))).cast()
 }
 
 ///|
@@ -468,12 +527,14 @@ extern "js" fn ffi_query_prefetch(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
 /// Build an optimistic cache `Patch` for `args` over `@effect/ui/Query.Service.patch`.
 ///
 /// - **Extension**: Typed optimistic cache patch builder.
-pub fn[Args, A, E, R] QueryKey::patch(
-  self : QueryKey[Args, A, E, R],
+pub fn[Args, A, E] QueryKey::patch(
+  self : QueryKey[Args, A, E],
   args : Args,
   f : (A) -> A,
 ) -> Patch {
-  ffi_query_patch(@ffi.js(self), @ffi.js(args), fn(v : @ffi.Js) -> @ffi.Js {
+  ffi_query_patch(@ffi.js(self), @ffi.ffi_box_msg(@ffi.js(args)), fn(
+    v : @ffi.Js,
+  ) -> @ffi.Js {
     @ffi.js(f(v.cast()))
   }).cast()
 }
@@ -487,17 +548,40 @@ extern "js" fn ffi_query_patch(
   #| (q, args, f) => q.patch(args, f)
 
 ///|
+/// Every entry of this query, as a Command invalidation target (`Query.Target`).
+///
+/// - **Extension**: Whole-query invalidation target for `CmdService::make(invalidates=...)`.
+pub fn[Args, A, E] QueryKey::target(self : QueryKey[Args, A, E]) -> QueryTarget = "%identity"
+
+///|
+/// One entry of this query, as a Command invalidation target (`Query.Service.entry(args)`).
+///
+/// - **Extension**: Single-entry invalidation target for `CmdService::make(invalidates=...)`.
+pub fn[Args, A, E] QueryKey::entry(
+  self : QueryKey[Args, A, E],
+  args : Args,
+) -> QueryTarget {
+  ffi_query_entry(@ffi.js(self), @ffi.ffi_box_msg(@ffi.js(args))).cast()
+}
+
+///|
+extern "js" fn ffi_query_entry(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
+  #| (q, args) => q.entry(args)
+
+///|
 /// Invalidate one entry or all entries of this query in the `Cache`.
 ///
 /// - **Extension**: Typed Query invalidation wrapper over `@effect/ui/Query.Service.invalidate`.
-pub fn[Args, A, E, R] QueryKey::invalidate(
-  self : QueryKey[Args, A, E, R],
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::invalidate(
+  self : QueryKey[Args, A, E],
   args? : Args,
-) -> @Effect.Effect[Unit, Error, @Effect.Provided[Cache]] {
+) -> @Effect.Effect[Unit, Err, R] {
+  let _cap : (R) -> @Effect.Provided[Cache] = HasCache::cache_cap
+  ignore(_cap)
   ffi_query_invalidate(
     @ffi.js(self),
     match args {
-      Some(a) => @ffi.js(a)
+      Some(a) => @ffi.ffi_box_msg(@ffi.js(a))
       None => @ffi.ffi_undefined()
     },
   ).cast()
@@ -508,55 +592,209 @@ extern "js" fn ffi_query_invalidate(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
   #| (q, args) => args === undefined ? q.invalidate() : q.invalidate(args)
 
 ///|
-/// Self-contained Query definition paired with its fetcher function for single-step cache layer setup.
-pub struct BoundQuery[Args, A, E, RFetch] {
-  priv key : QueryKey[Args, A, E, RFetch]
-  priv fetcher : (Args) -> @Effect.Effect[A, E, RFetch]
+/// Self-contained Query definition paired with its fetcher.
+/// Every read (`get`, `changes`, `prefetch`) supplies the fetcher itself, so callers need only the `Cache`.
+pub struct BoundQuery[Args, A, E] {
+  priv key : QueryKey[Args, A, E]
+  priv fetcher : (Args) -> @Effect.Effect[A, E, @Effect.NoEnv]
+  priv raw_fetcher : @ffi.Js
 }
 
 ///|
-/// Define a self-contained `BoundQuery` pairing a `QueryKey` with its fetcher.
+/// Define a self-contained `BoundQuery` pairing a `QueryKey` with its self-contained fetcher.
 ///
 /// - **Extension**: Self-contained Query + fetcher constructor.
-pub fn[Args, A, E, RFetch] BoundQuery::make(
+pub fn[Args, A, E] BoundQuery::make(
   name : String,
-  fetcher : (Args) -> @Effect.Effect[A, E, RFetch],
+  fetcher : (Args) -> @Effect.Effect[A, E, @Effect.NoEnv],
   stale_time~ : @Effect.Duration = @Effect.Duration::minutes(5),
   args_schema? : AnySchema[Args],
   value_schema? : AnySchema[A],
   error_schema? : AnySchema[E],
-) -> BoundQuery[Args, A, E, RFetch] {
-  let key : QueryKey[Args, A, E, RFetch] = QueryKey::make(
+) -> BoundQuery[Args, A, E] {
+  let key : QueryKey[Args, A, E] = QueryKey::make(
     name,
     stale_time~,
     args_schema?,
     value_schema?,
     error_schema?,
   )
-  { key, fetcher, }
+  { key, fetcher, raw_fetcher: @ffi.js(wrap_fetcher(fetcher)), }
+}
+
+///|
+/// Return the underlying `QueryKey` (for invalidation targets, patches, or manual layering).
+///
+/// - **Extension**: Accessor for the `QueryKey` inside a `BoundQuery`.
+pub fn[Args, A, E] BoundQuery::key(
+  self : BoundQuery[Args, A, E],
+) -> QueryKey[Args, A, E] {
+  self.key
+}
+
+///|
+/// Every entry of this `BoundQuery`, as a Command invalidation target.
+///
+/// - **Extension**: Delegates to `QueryKey::target`.
+pub fn[Args, A, E] BoundQuery::target(
+  self : BoundQuery[Args, A, E],
+) -> QueryTarget {
+  self.key.target()
+}
+
+///|
+/// One entry of this `BoundQuery`, as a Command invalidation target.
+///
+/// - **Extension**: Delegates to `QueryKey::entry`.
+pub fn[Args, A, E] BoundQuery::entry(
+  self : BoundQuery[Args, A, E],
+  args : Args,
+) -> QueryTarget {
+  self.key.entry(args)
+}
+
+///|
+/// Build an optimistic cache `Patch` for one `BoundQuery` entry (`CmdService::make(optimistic=...)`).
+///
+/// - **Extension**: Delegates to `QueryKey::patch`.
+pub fn[Args, A, E] BoundQuery::patch(
+  self : BoundQuery[Args, A, E],
+  args : Args,
+  f : (A) -> A,
+) -> Patch {
+  self.key.patch(args, f)
 }
 
 ///|
 /// Build a combined `Cache` + fetcher `Layer` for this `BoundQuery`.
 ///
 /// - **Extension**: Combined `Query.layer()` + `toLayer` builder on `BoundQuery`.
-pub fn[Args, A, E, RFetch] BoundQuery::into_cache_layer(
-  self : BoundQuery[Args, A, E, RFetch],
-) -> @Effect.Layer[@Effect.Provided[Cache], Error, RFetch] {
-  query_cache_layer()
-  .relax()
-  .merge2(self.key.to_layer(self.fetcher), fn(cache, _) { cache })
+pub fn[Args, A, E] BoundQuery::into_cache_layer(
+  self : BoundQuery[Args, A, E],
+) -> @Effect.Layer[@Effect.Provided[Cache], Error, @Effect.NoEnv] {
+  query_cache_layer().merge2(self.to_layer(), fn(cache, _) { cache })
 }
 
 ///|
-/// Read a `BoundQuery` entry from `Cache`.
+#module("effect/Effect")
+extern "js" fn ffi_effect_provide_service(
+  eff : @ffi.Js,
+  key : @ffi.Js,
+  service : @ffi.Js,
+) -> @ffi.Js = "provideService"
+
+///|
+#module("effect/Stream")
+extern "js" fn ffi_stream_provide_service(
+  st : @ffi.Js,
+  key : @ffi.Js,
+  service : @ffi.Js,
+) -> @ffi.Js = "provideService"
+
+///|
+/// Read a `BoundQuery` entry from `Cache`, supplying its own fetcher; fails with the typed `E`.
 ///
-/// - **Extension**: Typed cache read delegating to `QueryKey::get`.
-pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::get(
-  self : BoundQuery[Args, A, E, RFetch],
+/// - **Extension**: Self-contained cache read (`Effect.provideService(query.get(args), query, fetcher)`).
+pub fn[Args, A, E, R : HasCache] BoundQuery::get(
+  self : BoundQuery[Args, A, E],
   args : Args,
-) -> @Effect.Effect[A, Error, R] {
-  self.key.get(args)
+) -> @Effect.Effect[A, E, R] {
+  let inner : @Effect.Effect[A, E, R] = self.key.get(args)
+  ffi_effect_provide_service(
+    @ffi.js(inner),
+    @ffi.js(self.key),
+    self.raw_fetcher,
+  ).cast()
+}
+
+///|
+/// Trigger a background fetch for a `BoundQuery` entry if cold or stale, supplying its own fetcher.
+///
+/// - **Extension**: Self-contained prefetch (`Effect.provideService(query.prefetch(args), query, fetcher)`).
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::prefetch(
+  self : BoundQuery[Args, A, E],
+  args : Args,
+) -> @Effect.Effect[Unit, Err, R] {
+  let inner : @Effect.Effect[Unit, Err, R] = self.key.prefetch(args)
+  ffi_effect_provide_service(
+    @ffi.js(inner),
+    @ffi.js(self.key),
+    self.raw_fetcher,
+  ).cast()
+}
+
+///|
+
+///|
+/// A typed handle to one declarative component query: the declaration for `queries=[...]`
+/// plus a reader whose result type comes from the query itself, so `view`/`update` and Story
+/// steps cannot ask for the wrong `A`/`E` (unlike the string-keyed `query_result`).
+/// Represented by the same `{ name, query, args }` entry as `CompQuery` (zero cost).
+#external
+pub type QuerySlot[Props, Model, A, E]
+
+///|
+/// Declare `self` as the component query `name` with per-render `args` (`None` disables it).
+///
+/// - **Extension**: Typed declarative query handle over `Component.define({ queries })`.
+pub fn[Args, A, E, Props, Model] QueryKey::slot(
+  self : QueryKey[Args, A, E],
+  name : String,
+  args : (Props, Model) -> Args?,
+) -> QuerySlot[Props, Model, A, E] {
+  @ffi.js(self.comp_query(name, args)).cast()
+}
+
+///|
+/// Declare `self` as the component query `name` with per-render `args` (`None` disables it).
+///
+/// - **Extension**: Typed declarative query handle; delegates to `QueryKey::slot`.
+pub fn[Args, A, E, Props, Model] BoundQuery::slot(
+  self : BoundQuery[Args, A, E],
+  name : String,
+  args : (Props, Model) -> Args?,
+) -> QuerySlot[Props, Model, A, E] {
+  self.key.slot(name, args)
+}
+
+///|
+/// The query's name inside the component (`h.queries[name]`).
+pub fn[Props, Model, A, E] QuerySlot::name(
+  self : QuerySlot[Props, Model, A, E],
+) -> String {
+  ffi_comp_query_name(@ffi.js(self))
+}
+
+///|
+extern "js" fn ffi_comp_query_name(entry : @ffi.Js) -> String =
+  #| (entry) => entry.name
+
+///|
+/// The declaration to pass in the component's `queries=[...]`.
+pub fn[Props, Model, A, E] QuerySlot::decl(
+  self : QuerySlot[Props, Model, A, E],
+) -> CompQuery[Props, Model] = "%identity"
+
+///|
+/// The query's current result inside `view`.
+///
+/// - **Extension**: Typed `h.queries[name]` read.
+pub fn[Props, Model, A, E] QuerySlot::read(
+  self : QuerySlot[Props, Model, A, E],
+  h : ViewCtx[Props],
+) -> @Atom.AsyncResult[A, E] {
+  h.query_result(self.name())
+}
+
+///|
+/// The query's current result inside `update`.
+///
+/// - **Extension**: Typed `ctx.queries[name]` read.
+pub fn[Props, Model, Msg, R, A, E] QuerySlot::read_update(
+  self : QuerySlot[Props, Model, A, E],
+  ctx : UpdateCtx[Props, Model, Msg, R],
+) -> @Atom.AsyncResult[A, E] {
+  ctx.query_result(self.name())
 }
 
 ///|
@@ -597,8 +835,8 @@ extern "js" fn ffi_make_comp_query(
 /// Return `None` from `args` to disable fetching until prerequisites are ready.
 ///
 /// - **Extension**: Declarative component query constructor over `{ query, args }`.
-pub fn[Args, A, E, RQ, Props, Model] QueryKey::comp_query(
-  self : QueryKey[Args, A, E, RQ],
+pub fn[Args, A, E, Props, Model] QueryKey::comp_query(
+  self : QueryKey[Args, A, E],
   name : String,
   args : (Props, Model) -> Args?,
 ) -> CompQuery[Props, Model] {
@@ -617,9 +855,9 @@ pub fn[Args, A, E, RQ, Props, Model] QueryKey::comp_query(
 /// Return the fetcher `Layer` implementing this `BoundQuery` (`Query.Service.toLayer`).
 ///
 /// - **Extension**: Fetcher-only `Layer` builder delegating to `QueryKey::to_layer`.
-pub fn[Args, A, E, RFetch] BoundQuery::to_layer(
-  self : BoundQuery[Args, A, E, RFetch],
-) -> @Effect.Layer[@Effect.NoEnv, Error, RFetch] {
+pub fn[Args, A, E] BoundQuery::to_layer(
+  self : BoundQuery[Args, A, E],
+) -> @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] {
   self.key.to_layer(self.fetcher)
 }
 
@@ -628,8 +866,8 @@ pub fn[Args, A, E, RFetch] BoundQuery::to_layer(
 /// Return `None` from `args` to disable fetching until prerequisites are ready.
 ///
 /// - **Extension**: Declarative component query constructor delegating to `QueryKey::comp_query`.
-pub fn[Args, A, E, RFetch, Props, Model] BoundQuery::comp_query(
-  self : BoundQuery[Args, A, E, RFetch],
+pub fn[Args, A, E, Props, Model] BoundQuery::comp_query(
+  self : BoundQuery[Args, A, E],
   name : String,
   args : (Props, Model) -> Args?,
 ) -> CompQuery[Props, Model] {
@@ -640,32 +878,39 @@ pub fn[Args, A, E, RFetch, Props, Model] BoundQuery::comp_query(
 /// Inspect the current cached `AsyncResult` of a `BoundQuery` without fetching.
 ///
 /// - **Extension**: Typed cache peek delegating to `QueryKey::peek`.
-pub fn[Args, A, E, RFetch, Err, R : HasCache] BoundQuery::peek(
-  self : BoundQuery[Args, A, E, RFetch],
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::peek(
+  self : BoundQuery[Args, A, E],
   args : Args,
 ) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R] {
   self.key.peek(args)
 }
 
 ///|
-/// Stream reactive `AsyncResult` changes for a `BoundQuery` entry.
+/// Stream reactive `AsyncResult` changes for a `BoundQuery` entry, supplying its own fetcher.
 ///
-/// - **Extension**: Typed reactive watcher delegating to `QueryKey::changes`.
-pub fn[Args, A, E, RFetch, Err, R : HasCache] BoundQuery::changes(
-  self : BoundQuery[Args, A, E, RFetch],
+/// - **Extension**: Self-contained reactive watcher (`Stream.provideService(query.changes(args), query, fetcher)`).
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::changes(
+  self : BoundQuery[Args, A, E],
   args : Args,
 ) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R] {
-  self.key.changes(args)
+  let inner : @Stream.Stream[@Atom.AsyncResult[A, E], Err, R] = self.key.changes(
+    args,
+  )
+  ffi_stream_provide_service(
+    @ffi.js(inner),
+    @ffi.js(self.key),
+    self.raw_fetcher,
+  ).cast()
 }
 
 ///|
 /// Invalidate one entry or all entries of this `BoundQuery`.
 ///
 /// - **Extension**: Typed cache invalidation delegating to `QueryKey::invalidate`.
-pub fn[Args, A, E, RFetch] BoundQuery::invalidate(
-  self : BoundQuery[Args, A, E, RFetch],
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::invalidate(
+  self : BoundQuery[Args, A, E],
   args? : Args,
-) -> @Effect.Effect[Unit, Error, @Effect.Provided[Cache]] {
+) -> @Effect.Effect[Unit, Err, R] {
   self.key.invalidate(args?)
 }
 
@@ -689,7 +934,11 @@ pub fn[Msg, R] SubItem::make(
   name : String,
   build : () -> @Stream.Stream[Msg, @Effect.NoError, R],
 ) -> SubItem[Msg, R] {
-  ffi_sub_make(name, @ffi.js(@Stream.suspend(build)), @ffi.ffi_undefined()).cast()
+  ffi_sub_make(
+    name,
+    @ffi.js(@Stream.suspend(fn() { build().map(@ffi.box_value) })),
+    @ffi.ffi_undefined(),
+  ).cast()
 }
 
 ///|
@@ -704,7 +953,9 @@ pub fn[Msg, R] SubItem::make_keyed(
   ffi_sub_make(
     name,
     @ffi.js(dep_key),
-    @ffi.js(fn(k : @ffi.Js) -> @ffi.Js { @ffi.js(build(k.cast())) }),
+    @ffi.js(fn(k : @ffi.Js) -> @ffi.Js {
+      @ffi.js(build(k.cast()).map(@ffi.box_value))
+    }),
   ).cast()
 }
 
@@ -716,20 +967,24 @@ pub fn[A, B, R] SubItem::map(
   self : SubItem[A, R],
   f : (A) -> B,
 ) -> SubItem[B, R] {
-  let st : @Stream.Stream[A, @Effect.NoError, R] = ffi_sub_stream(@ffi.js(self)).cast()
-  ffi_sub_with_stream(@ffi.js(self), @ffi.js(st.map(f))).cast()
+  // Emitted values are boxed (see `@ffi.box_value`): unbox, map, re-box.
+  let g = fn(a : @ffi.Js) -> @ffi.Js { @ffi.box_value(f(@ffi.unbox_value(a))) }
+  let st : @Stream.Stream[@ffi.Js, @Effect.NoError, R] = ffi_sub_stream(
+    @ffi.js(self),
+  ).cast()
+  ffi_sub_with_stream(@ffi.js(self), @ffi.js(st.map(g)), g).cast()
 }
 
 ///|
 /// Subscribe a component to an Effect `SubscriptionRef`, emitting mapped messages lazily.
 ///
 /// - **Extension**: Effect `SubscriptionRef` integration for UI Subscriptions.
-pub fn[A, Msg] SubItem::from_subscription_ref(
+pub fn[A, Msg, R] SubItem::from_subscription_ref(
   name : String,
   ref_ : @State.SubscriptionRef[A],
   map : (A) -> Msg,
   dep_key? : String,
-) -> SubItem[Msg, @Effect.NoEnv] {
+) -> SubItem[Msg, R] {
   match dep_key {
     Some(k) =>
       SubItem::make_keyed(name, k, fn(_k) {
@@ -743,12 +998,12 @@ pub fn[A, Msg] SubItem::from_subscription_ref(
 /// Subscribe a component to an Effect `PubSub`, emitting mapped messages lazily.
 ///
 /// - **Extension**: Effect `PubSub` integration for UI Subscriptions.
-pub fn[A, Msg] SubItem::from_pubsub(
+pub fn[A, Msg, R] SubItem::from_pubsub(
   name : String,
   pubsub : @State.PubSub[A],
   map : (A) -> Msg,
   dep_key? : String,
-) -> SubItem[Msg, @Effect.NoEnv] {
+) -> SubItem[Msg, R] {
   match dep_key {
     Some(k) =>
       SubItem::make_keyed(name, k, fn(_k) {
@@ -763,14 +1018,15 @@ pub fn[A, Msg] SubItem::from_pubsub(
 /// Subscribe a component synchronously to an Effect reactive `Atom` in `Registry` via `Subscription.direct`.
 ///
 /// - **Extension**: Direct synchronous `@Atom.Atom` bridge over `@effect/ui/Subscription.direct`.
-pub fn[A, W, Msg] SubItem::from_atom(
+pub fn[A, W, Msg, R] SubItem::from_atom(
   name : String,
   registry : @Atom.Registry,
   atom : @Atom.Atom[A, W],
   map : (A) -> Msg,
   immediate~ : Bool = false,
-) -> SubItem[Msg, @Effect.NoEnv] {
-  ffi_sub_direct(name, @ffi.ffi_undefined(), @ffi.js(map), fn(
+) -> SubItem[Msg, R] {
+  let boxed_map = fn(a : A) -> @ffi.Js { @ffi.box_value(map(a)) }
+  ffi_sub_direct(name, @ffi.ffi_undefined(), @ffi.js(boxed_map), fn(
     _ctx : @ffi.Js,
     controls : @ffi.Js,
   ) -> () -> Unit {
@@ -793,7 +1049,7 @@ pub fn[Msg, R] SubItem::from_stream(
 ) -> SubItem[Msg, R] {
   ffi_sub_from_stream(
     name,
-    @ffi.js(stream),
+    @ffi.js(stream.map(@ffi.box_value)),
     match dep_key {
       Some(k) => @ffi.js(k)
       None => @ffi.ffi_undefined()
@@ -832,8 +1088,24 @@ extern "js" fn ffi_sub_stream(sub : @ffi.Js) -> @ffi.Js =
   #| (s) => s.stream
 
 ///|
-extern "js" fn ffi_sub_with_stream(sub : @ffi.Js, st : @ffi.Js) -> @ffi.Js =
-  #| (s, st) => ({ ...s, stream: st })
+extern "js" fn ffi_sub_with_stream(
+  sub : @ffi.Js,
+  st : @ffi.Js,
+  f : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (s, st, f) => {
+  #|   // `Subscription.direct` (Atom bridge, OpenTUI/Browser host listeners) never runs `stream`:
+  #|   // it dispatches through the `direct` connector, so map its `emit` as well.
+  #|   const DIRECT = Symbol.for("@effect/ui/Subscription/direct");
+  #|   const connect = s[DIRECT];
+  #|   if (typeof connect !== "function") return { ...s, stream: st };
+  #|   return {
+  #|     ...s,
+  #|     stream: st,
+  #|     [DIRECT]: (context, emit, fail, enter) =>
+  #|       connect(context, (message, accepted) => emit(f(message), accepted), fail, enter),
+  #|   };
+  #| }
 
 ///|
 fn ffi_sub_from_stream(
@@ -851,6 +1123,14 @@ fn ffi_sub_from_stream(
 ///|
 extern "js" fn ffi_const_fn(val : @ffi.Js) -> @ffi.Js =
   #| (val) => () => val
+
+///|
+/// Use a requirement-free Subscription inside a component that requires services `R`.
+///
+/// - **Extension**: Zero-cost requirement widening (counterpart of `Effect::relax`).
+pub fn[Msg, R] SubItem::relax(
+  self : SubItem[Msg, @Effect.NoEnv],
+) -> SubItem[Msg, R] = "%identity"
 
 ///|
 /// Unwrap a typed `SubItem[Msg, R]` into an untyped `UiAny` handle for interop.

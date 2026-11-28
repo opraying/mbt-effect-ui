@@ -2,10 +2,12 @@
 
 ///|
 /// Mount a typed OpenTUI component on OpenTUI's native test renderer for the current `Scope`.
+/// The component must already have every service it requires provided (`NoEnv`): discharge
+/// them with `UiComp::provide` / `provide_some` first, so a missing service is a compile error.
 ///
 /// - **Extension**: Typed OpenTUI test mount wrapper delegating to `open_tui_test_mount`.
-pub fn[Props, Model, Msg, RC, E, R : @Effect.HasScope] opentui_test_mount_typed(
-  component : @Ui.UiComp[Props, Model, Msg, RC],
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope] opentui_test_mount_typed(
+  component : @Ui.UiComp[Props, Model, Msg, @Effect.NoEnv],
   props : Props,
   width~ : Int32 = 80,
   height~ : Int32 = 24,

@@ -216,17 +216,23 @@ pub type Back
 pub fn Back::service_id() -> String
 pub impl @Effect.ServiceTag for Back
 
-pub struct BoundQuery[Args, A, E, RFetch] {
+pub struct BoundQuery[Args, A, E] {
   // private fields
 }
-pub fn[Args, A, E, RFetch, Err, R : HasCache] BoundQuery::changes(Self[Args, A, E, RFetch], Args) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R]
-pub fn[Args, A, E, RFetch, Props, Model] BoundQuery::comp_query(Self[Args, A, E, RFetch], String, (Props, Model) -> Args?) -> CompQuery[Props, Model]
-pub fn[Args, A, E, RFetch, R : HasCache] BoundQuery::get(Self[Args, A, E, RFetch], Args) -> @Effect.Effect[A, Error, R]
-pub fn[Args, A, E, RFetch] BoundQuery::into_cache_layer(Self[Args, A, E, RFetch]) -> @Effect.Layer[@Effect.Provided[Cache], Error, RFetch]
-pub fn[Args, A, E, RFetch] BoundQuery::invalidate(Self[Args, A, E, RFetch], args? : Args) -> @Effect.Effect[Unit, Error, @Effect.Provided[Cache]]
-pub fn[Args, A, E, RFetch] BoundQuery::make(String, (Args) -> @Effect.Effect[A, E, RFetch], stale_time? : @Effect.Duration, args_schema? : AnySchema[Args], value_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E, RFetch]
-pub fn[Args, A, E, RFetch, Err, R : HasCache] BoundQuery::peek(Self[Args, A, E, RFetch], Args) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R]
-pub fn[Args, A, E, RFetch] BoundQuery::to_layer(Self[Args, A, E, RFetch]) -> @Effect.Layer[@Effect.NoEnv, Error, RFetch]
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::changes(Self[Args, A, E], Args) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R]
+pub fn[Args, A, E, Props, Model] BoundQuery::comp_query(Self[Args, A, E], String, (Props, Model) -> Args?) -> CompQuery[Props, Model]
+pub fn[Args, A, E] BoundQuery::entry(Self[Args, A, E], Args) -> QueryTarget
+pub fn[Args, A, E, R : HasCache] BoundQuery::get(Self[Args, A, E], Args) -> @Effect.Effect[A, E, R]
+pub fn[Args, A, E] BoundQuery::into_cache_layer(Self[Args, A, E]) -> @Effect.Layer[@Effect.Provided[Cache], Error, @Effect.NoEnv]
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::invalidate(Self[Args, A, E], args? : Args) -> @Effect.Effect[Unit, Err, R]
+pub fn[Args, A, E] BoundQuery::key(Self[Args, A, E]) -> QueryKey[Args, A, E]
+pub fn[Args, A, E] BoundQuery::make(String, (Args) -> @Effect.Effect[A, E, @Effect.NoEnv], stale_time? : @Effect.Duration, args_schema? : AnySchema[Args], value_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E]
+pub fn[Args, A, E] BoundQuery::patch(Self[Args, A, E], Args, (A) -> A) -> Patch
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::peek(Self[Args, A, E], Args) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R]
+pub fn[Args, A, E, Err, R : HasCache] BoundQuery::prefetch(Self[Args, A, E], Args) -> @Effect.Effect[Unit, Err, R]
+pub fn[Args, A, E, Props, Model] BoundQuery::slot(Self[Args, A, E], String, (Props, Model) -> Args?) -> QuerySlot[Props, Model, A, E]
+pub fn[Args, A, E] BoundQuery::target(Self[Args, A, E]) -> QueryTarget
+pub fn[Args, A, E] BoundQuery::to_layer(Self[Args, A, E]) -> @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv]
 
 #external
 pub type Cache
@@ -250,7 +256,7 @@ pub impl Show for CmdMode
 #external
 pub type CmdService[Args, A, E, R]
 pub fn[Args, A, E, Msg, R] CmdService::issue_match(Self[Args, A, E, R], Args, on_success~ : (A) -> Msg, on_failure~ : (E) -> Msg) -> IssuedCmd[Msg, R]
-pub fn[Args, A, E, R] CmdService::make(String, mode? : CmdMode, args_schema? : AnySchema[Args], success_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E, R]
+pub fn[Args, A, E, R] CmdService::make(String, mode? : CmdMode, args_schema? : AnySchema[Args], success_schema? : AnySchema[A], error_schema? : AnySchema[E], invalidates? : (Args) -> Array[QueryTarget], optimistic? : (Args) -> Array[Patch]) -> Self[Args, A, E, R]
 pub fn[Args, A, E, R] CmdService::to_layer(Self[Args, A, E, R], (Args) -> @Effect.Effect[A, E, @Effect.NoEnv]) -> @Effect.Layer[R, Error, @Effect.NoEnv]
 pub fn[Args, A, E, R, RImpl] CmdService::to_layer_effect(Self[Args, A, E, R], @Effect.Effect[(Args) -> @Effect.Effect[A, E, @Effect.NoEnv], Error, RImpl]) -> @Effect.Layer[R, Error, RImpl]
 
@@ -349,6 +355,11 @@ pub impl[A : Show] Show for FieldView[A]
 pub type FormFieldDef
 
 #external
+pub type FormReport
+pub fn FormReport::field_view(Self, String) -> FieldView[String]
+pub fn FormReport::is_valid(Self) -> Bool
+
+#external
 pub type FormRule
 pub fn FormRule::custom((String) -> Bool, String) -> Self
 pub fn FormRule::email(message? : String) -> Self
@@ -369,6 +380,7 @@ pub fn FormValidator::is_valid(Self, FormState) -> Bool
 pub fn FormValidator::make_strings(ArrayView[FormFieldDef], mode? : ValidationMode, all_errors? : Bool) -> Self
 pub fn FormValidator::state_schema(Self) -> AnySchema[FormState]
 pub fn FormValidator::submit(Self, FormState) -> (FormState, Bool)
+pub fn FormValidator::validate(Self, FormState) -> FormReport
 
 #external
 pub type Forward
@@ -502,19 +514,33 @@ pub impl @Effect.ServiceTag for Push
 pub type QueryInfiniteServiceOut
 
 #external
-pub type QueryKey[Args, A, E, R]
-pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::changes(Self[Args, A, E, RC], Args) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R]
-pub fn[Args, A, E, RQ, Props, Model] QueryKey::comp_query(Self[Args, A, E, RQ], String, (Props, Model) -> Args?) -> CompQuery[Props, Model]
-pub fn[Args, A, E, RC, R : HasCache] QueryKey::get(Self[Args, A, E, RC], Args) -> @Effect.Effect[A, Error, R]
-pub fn[Args, A, E, R] QueryKey::invalidate(Self[Args, A, E, R], args? : Args) -> @Effect.Effect[Unit, Error, @Effect.Provided[Cache]]
-pub fn[Args, A, E, R] QueryKey::make(String, stale_time? : @Effect.Duration, args_schema? : AnySchema[Args], value_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E, R]
-pub fn[Args, A, E, R] QueryKey::patch(Self[Args, A, E, R], Args, (A) -> A) -> Patch
-pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::peek(Self[Args, A, E, RC], Args) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R]
-pub fn[Args, A, E, RC, Err, R : HasCache] QueryKey::prefetch(Self[Args, A, E, RC], Args) -> @Effect.Effect[Unit, Err, R]
-pub fn[Args, A, E, R] QueryKey::to_layer(Self[Args, A, E, R], (Args) -> @Effect.Effect[A, E, R]) -> @Effect.Layer[@Effect.NoEnv, Error, R]
+pub type QueryKey[Args, A, E]
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::changes(Self[Args, A, E], Args) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R]
+pub fn[Args, A, E, Props, Model] QueryKey::comp_query(Self[Args, A, E], String, (Props, Model) -> Args?) -> CompQuery[Props, Model]
+pub fn[Args, A, E] QueryKey::entry(Self[Args, A, E], Args) -> QueryTarget
+pub fn[Args, A, E, R : HasCache] QueryKey::get(Self[Args, A, E], Args) -> @Effect.Effect[A, E, R]
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::invalidate(Self[Args, A, E], args? : Args) -> @Effect.Effect[Unit, Err, R]
+pub fn[Args, A, E] QueryKey::make(String, stale_time? : @Effect.Duration, args_schema? : AnySchema[Args], value_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E]
+pub fn[Args, A, E] QueryKey::patch(Self[Args, A, E], Args, (A) -> A) -> Patch
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::peek(Self[Args, A, E], Args) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R]
+pub fn[Args, A, E, Err, R : HasCache] QueryKey::prefetch(Self[Args, A, E], Args) -> @Effect.Effect[Unit, Err, R]
+pub fn[Args, A, E, Props, Model] QueryKey::slot(Self[Args, A, E], String, (Props, Model) -> Args?) -> QuerySlot[Props, Model, A, E]
+pub fn[Args, A, E] QueryKey::target(Self[Args, A, E]) -> QueryTarget
+pub fn[Args, A, E] QueryKey::to_layer(Self[Args, A, E], (Args) -> @Effect.Effect[A, E, @Effect.NoEnv]) -> @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv]
+pub fn[Args, A, E, RImpl] QueryKey::to_layer_effect(Self[Args, A, E], @Effect.Effect[(Args) -> @Effect.Effect[A, E, @Effect.NoEnv], Error, RImpl]) -> @Effect.Layer[@Effect.NoEnv, Error, RImpl]
 
 #external
 pub type QueryRun
+
+#external
+pub type QuerySlot[Props, Model, A, E]
+pub fn[Props, Model, A, E] QuerySlot::decl(Self[Props, Model, A, E]) -> CompQuery[Props, Model]
+pub fn[Props, Model, A, E] QuerySlot::name(Self[Props, Model, A, E]) -> String
+pub fn[Props, Model, A, E] QuerySlot::read(Self[Props, Model, A, E], ViewCtx[Props]) -> @Atom.AsyncResult[A, E]
+pub fn[Props, Model, Msg, R, A, E] QuerySlot::read_update(Self[Props, Model, A, E], UpdateCtx[Props, Model, Msg, R]) -> @Atom.AsyncResult[A, E]
+
+#external
+pub type QueryTarget
 
 #external
 pub type Redirect
@@ -610,13 +636,14 @@ pub type Shorthand
 
 #external
 pub type SubItem[Msg, R]
-pub fn[A, W, Msg] SubItem::from_atom(String, @Atom.Registry, @Atom.Atom[A, W], (A) -> Msg, immediate? : Bool) -> Self[Msg, @Effect.NoEnv]
-pub fn[A, Msg] SubItem::from_pubsub(String, @State.PubSub[A], (A) -> Msg, dep_key? : String) -> Self[Msg, @Effect.NoEnv]
+pub fn[A, W, Msg, R] SubItem::from_atom(String, @Atom.Registry, @Atom.Atom[A, W], (A) -> Msg, immediate? : Bool) -> Self[Msg, R]
+pub fn[A, Msg, R] SubItem::from_pubsub(String, @State.PubSub[A], (A) -> Msg, dep_key? : String) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::from_stream(String, @Stream.Stream[Msg, @Effect.NoError, R], dep_key? : String) -> Self[Msg, R]
-pub fn[A, Msg] SubItem::from_subscription_ref(String, @State.SubscriptionRef[A], (A) -> Msg, dep_key? : String) -> Self[Msg, @Effect.NoEnv]
+pub fn[A, Msg, R] SubItem::from_subscription_ref(String, @State.SubscriptionRef[A], (A) -> Msg, dep_key? : String) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make(String, () -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make_keyed(String, String, (String) -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
 pub fn[A, B, R] SubItem::map(Self[A, R], (A) -> B) -> Self[B, R]
+pub fn[Msg, R] SubItem::relax(Self[Msg, @Effect.NoEnv]) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::to_raw(Self[Msg, R]) -> UiAny
 
 #external
@@ -662,15 +689,17 @@ pub type UiAny
 pub type UiComp[Props, Model, Msg, R]
 pub fn[Props, Model, Msg, R] UiComp::from_raw(Members) -> Self[Props, Model, Msg, R]
 pub fn[Props, Model, Msg, R] UiComp::make(String, init~ : (InitCtx[Props, Model, Msg, R]) -> UpdateStep[Model, Msg, R], update~ : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[Model, Msg, R], view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]], queries? : ArrayView[CompQuery[Props, Model]], props_schema? : AnySchema[Props], model_schema? : AnySchema[Model], msg_schema? : AnySchema[Msg]) -> Self[Props, Model, Msg, R]
-pub fn[Props, Model, Msg, ROut, RRemain, RIn] UiComp::provide(Self[Props, Model, Msg, ROut], @Effect.Layer[ROut, Error, RIn]) -> Self[Props, Model, Msg, RRemain]
-pub fn[Props, Model, Msg, R, Args, A, E, RFetch] UiComp::provide_query(Self[Props, Model, Msg, R], BoundQuery[Args, A, E, RFetch]) -> Self[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R, RIn] UiComp::provide(Self[Props, Model, Msg, R], @Effect.Layer[R, Error, RIn]) -> Self[Props, Model, Msg, RIn]
+pub fn[Props, Model, Msg, R, Args, A, E] UiComp::provide_query(Self[Props, Model, Msg, R], BoundQuery[Args, A, E]) -> Self[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R, P, R2] UiComp::provide_some(Self[Props, Model, Msg, R], @Effect.Layer[P, Error, R2], (R2, P) -> R) -> Self[Props, Model, Msg, R2]
 pub fn[Props, Model, Msg, R] UiComp::to_raw(Self[Props, Model, Msg, R]) -> Members
 
 #external
 pub type UiEmitComp[Props, Model, Msg, Ev, R]
 pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(String, init~ : (EmitInitCtx[Props, Model, Msg, Ev, R]) -> EmitStep[Model, Msg, Ev, R], update~ : (EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> EmitStep[Model, Msg, Ev, R], view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]], queries? : ArrayView[CompQuery[Props, Model]], props_schema? : AnySchema[Props], model_schema? : AnySchema[Model], msg_schema? : AnySchema[Msg], events_schema? : AnySchema[Ev]) -> Self[Props, Model, Msg, Ev, R]
-pub fn[Props, Model, Msg, Ev, ROut, RRemain, RIn] UiEmitComp::provide(Self[Props, Model, Msg, Ev, ROut], @Effect.Layer[ROut, Error, RIn]) -> Self[Props, Model, Msg, Ev, RRemain]
-pub fn[Props, Model, Msg, Ev, R, Args, A, E, RFetch] UiEmitComp::provide_query(Self[Props, Model, Msg, Ev, R], BoundQuery[Args, A, E, RFetch]) -> Self[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R, RIn] UiEmitComp::provide(Self[Props, Model, Msg, Ev, R], @Effect.Layer[R, Error, RIn]) -> Self[Props, Model, Msg, Ev, RIn]
+pub fn[Props, Model, Msg, Ev, R, Args, A, E] UiEmitComp::provide_query(Self[Props, Model, Msg, Ev, R], BoundQuery[Args, A, E]) -> Self[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R, P, R2] UiEmitComp::provide_some(Self[Props, Model, Msg, Ev, R], @Effect.Layer[P, Error, R2], (R2, P) -> R) -> Self[Props, Model, Msg, Ev, R2]
 pub fn[Props, Model, Msg, Ev, R] UiEmitComp::to_raw(Self[Props, Model, Msg, Ev, R]) -> Members
 
 #external
@@ -725,7 +754,12 @@ pub fn[Msg, R] ViewBuilder::class_name(Self[Msg, R], String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::id(Self[Msg, R], String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::key(Self[Msg, R], String) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::on(Self[Msg, R], String, Msg) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on_checked(Self[Msg, R], (Bool) -> Msg) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on_click(Self[Msg, R], Msg) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::on_ex(Self[Msg, R], String, (DomEventPayload) -> Msg?, prevent_default? : PreventDefault) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on_input(Self[Msg, R], (String) -> Msg) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on_key_down(Self[Msg, R], (String) -> Msg?, prevent_default? : Bool) -> Self[Msg, R]
+pub fn[Msg, R] ViewBuilder::on_submit(Self[Msg, R], Msg) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::on_with(Self[Msg, R], String, (DomEventPayload) -> Msg?, prevent_default? : Bool) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::prop_bool(Self[Msg, R], String, Bool) -> Self[Msg, R]
 pub fn[Msg, R] ViewBuilder::prop_num(Self[Msg, R], String, Double) -> Self[Msg, R]
@@ -755,6 +789,7 @@ pub fn ViewFields::from_json(@json.Json) -> Self
 pub type ViewNode[Msg, R]
 pub fn[Msg, R] ViewNode::empty() -> Self[Msg, R]
 pub fn[Msg, R] ViewNode::from_raw(Node) -> Self[Msg, R]
+pub fn[Msg, R] ViewNode::relax(Self[Msg, @Effect.NoEnv]) -> Self[Msg, R]
 pub fn[Msg, R] ViewNode::text(String) -> Self[Msg, R]
 pub fn[Msg, R] ViewNode::text_of(Self[Msg, R]) -> String
 pub fn[Msg, R] ViewNode::to_raw(Self[Msg, R]) -> Node

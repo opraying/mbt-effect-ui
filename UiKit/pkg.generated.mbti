@@ -2,6 +2,7 @@
 package "opraying/ui/UiKit"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "opraying/effect/Effect",
   "opraying/effect/Schema",
@@ -154,10 +155,6 @@ pub fn toggle_group_make_toggle_group(value~ : @Schema.Schema[String, String]) -
 pub fn toolbar(HelperBase, options? : ToolbarOptionsHandle) -> Child
 
 pub fn tooltip_provider(HelperBase, options? : TooltipOptionsHandle) -> Child
-
-pub fn typeahead_advance((String, Double, Double), String, ArrayView[Item], from? : Double) -> ((String, Double, Double), Int32)
-
-pub fn typeahead_initial() -> (String, Double, Double)
 
 pub fn typeahead_is_printable(KeyEvent) -> Bool
 
@@ -619,6 +616,17 @@ pub type TypeaheadResetOut
 pub fn TypeaheadResetOut::matched(Self) -> Double
 pub fn TypeaheadResetOut::typed(Self) -> String
 pub fn TypeaheadResetOut::typed_from(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct TypeaheadState {
+  typed : String
+  typed_from : Int32
+  matched : Int32
+}
+pub fn TypeaheadState::advance(Self, String, ArrayView[Item], from? : Int32) -> (Self, Int32?)
+pub fn TypeaheadState::initial() -> Self
+pub fn TypeaheadState::is_typing(Self) -> Bool
+pub fn TypeaheadState::reset(Self) -> Self
 
 #external
 pub type UiKitState

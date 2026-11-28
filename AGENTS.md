@@ -13,16 +13,19 @@ Sibling conventions follow `mbt-effect` / `mbt-agent`.
 | `UiTesting/` | Generated bindings for `@effect/ui/testing/*` (7 modules) + overlay (`story_play.mbt`: pure-MoonBit `test_host_settle`, `TestRoot`, `StoryCursor::{resolve_cmd, resolve_service, fail_service}`) |
 | `UiHtml/` | Generated bindings for `@effect/ui/html/*` (16 modules) + overlays (`dom_handles.mbt`, `html.mbt` incl. `html_focus`/`html_blur`/`html_measure`/`html_h3`/`html_output`, `host_ssr_cmd_sub.mbt` incl. typed `UiHtmlMountError`) |
 | `UiHtmlTesting/` | Generated bindings for `@effect/ui/html/testing/*` (9 modules) + overlay (`ssr_play.mbt`: `HappyDomWindow` via `Effect.acquireRelease`, `ssr_verify_typed` returning `SsrError`) |
-| `UiKit/` | Generated bindings for `@effect/ui-kit/*` (49 modules) + overlay (`kit_helpers.mbt`: headless `kit_checkbox`, `kit_switch`, `kit_tabs`, `kit_dialog`, `kit_collapsible`, `kit_accordion`, `kit_accordion_item`, `kit_radio_group`, `kit_tooltip`, `kit_popover`, `kit_select`, `kit_progress`, `kit_slider`, `typeahead_*`, `virtual_list_window`) |
+| `UiKit/` | Generated bindings for `@effect/ui-kit/*` (49 modules) + overlay (`kit_helpers.mbt`: headless `kit_checkbox`, `kit_switch`, `kit_tabs`, `kit_dialog`, `kit_collapsible`, `kit_accordion`, `kit_accordion_item`, `kit_radio_group`, `kit_tooltip`, `kit_popover`, `kit_select`, `kit_progress`, `kit_slider`, `TypeaheadState`, `virtual_list_window`) |
 | `UiOpenTui/` | Generated bindings for `@effect/ui-opentui/*` (5 modules) + overlay (`opentui.mbt`) |
 | `UiOpenTuiTesting/` | Generated bindings for `@effect/ui-opentui/testing/*` (2 modules) + overlay (`opentui_test_helpers.mbt`) |
 | `UiDevTools/` | Generated bindings for `@effect/ui-devtools/*` (4 modules) + overlay (`devtools.mbt`: zero-stringify `@Schema.json_to_unknown`) |
-| `examples/` | `app/` (pure synchronous `TypedRoutes` + `FieldView` Hermes + Node sample), `counter-ssr/` (`UiHtml` SSR + `TestHost`), and `module/` (`.d.ts` TypeScript consumer) |
+| `examples/` | `app/` (pure synchronous `TypedRoutes` + `FieldView` Hermes + Node sample), `counter-ssr/` (`UiHtml` SSR + `TestHost`), `tasks/` (realistic task tracker: `app/` library with routes, queries, command services, Kit widgets, tests; `main/` SSR + scripted TestHost transcript), and `module/` (`.d.ts` TypeScript consumer) |
 | `tests/` | `infer-env/` and `inference/` capability-inference matrix |
 | `scripts/` | `ui-build.sh`, `ci.sh`, `check-tree.sh`, `pack-sdk.sh`, `test-sdk-consumer.sh`, `test-browser-e2e.sh`, `new-app.sh`, `api-snapshot.sh`, `abi.mjs`, `check-extern-abi.mjs`, `check-mbt-idioms.mjs`, `check-fmt.sh`, `tsrs-ir.mjs`, `gen-ui.mjs`, `ui-manifest.mjs`, `effect-manifest.mjs`, `opentui-stub.mjs`, `gen-dts.mjs`, `infer-env.mjs`, `check-*.mjs`, `TRANSLATOR.md` |
 
 ## Invariants
 
+- **Boxing invariant.** Every MoonBit value handed to JS as a message, event, or Command result goes through `@ffi.box_value` (the component `update`/`on_emit` unbox it), because upstream reads `undefined` (MoonBit `()`) as "no message". `UiTesting/soundness_test.mbt` pins it.
+- **Requirement soundness.** No public fn may drop or invent a component/Effect requirement type. Mirror `@Effect` (`provide` exact, `provide_some(layer, proof)`), and add an inference case under `tests/inference/cases` for each new discharge path.
+- **Upstream triage.** Record each upstream-related finding in `docs/UPSTREAM_BOUNDARIES.md` as upstream design, upstream inconsistency, or wrapper, together with the test that pins it.
 - **No generated TypeScript or JavaScript in git.** `check-tree.sh` and `ci.sh` fail on any stray `.ts`/`.js`/`.mts`/`.cjs` outside `examples/module/consumer.ts`.
 - **Zero `opraying/js` dependency.** DOM types (`DomDocument`, `DomElement`, `WebBlob`, `WebFile`) are `#external` handles in `UiHtml/dom_handles.mbt`.
 - **No non-test `moonbitlang/async` in library packages.** Library code wraps upstream Effects directly without `async fn` (`check-tree.sh` gate).

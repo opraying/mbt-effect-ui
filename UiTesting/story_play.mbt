@@ -17,10 +17,12 @@ pub type PlayCursor
 
 ///|
 /// Mount a typed `UiComp` onto the active `TestHost` for the lifetime of `Scope`.
+/// The component must already have every service it requires provided (`NoEnv`): discharge
+/// them with `UiComp::provide` / `provide_some` first, so a missing service is a compile error.
 ///
 /// - **Extension**: Typed TestHost mount wrapper delegating to `test_host_mount`.
-pub fn[Props, Model, Msg, RC, E, R : @Effect.HasScope + HasTestHost] mount_test_root(
-  component : @Ui.UiComp[Props, Model, Msg, RC],
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] mount_test_root(
+  component : @Ui.UiComp[Props, Model, Msg, @Effect.NoEnv],
   props : Props,
 ) -> @Effect.Effect[TestRoot[Model, Msg], E, R] {
   let _cap_scope : (R) -> @Effect.Provided[@Effect.Scope] = @Effect.HasScope::scope_cap
@@ -32,6 +34,38 @@ pub fn[Props, Model, Msg, RC, E, R : @Effect.HasScope + HasTestHost] mount_test_
     @ffi.js(props).cast(),
   )
   @ffi.js(eff).cast()
+}
+
+///|
+/// Ready-made environment for `TestHost` programs: a `Scope` plus the `TestHost`.
+/// Use with `run_in_test_host` instead of declaring an env struct in every test.
+pub struct TestHostEnv {
+  priv scope : @Effect.Provided[@Effect.Scope]
+  priv host : @Effect.Provided[TestHost]
+}
+
+///|
+pub impl @Effect.HasScope for TestHostEnv with fn scope_cap(self) {
+  self.scope
+}
+
+///|
+pub impl HasTestHost for TestHostEnv with fn test_host_cap(self) {
+  self.host
+}
+
+///|
+/// Run `prog` against a fresh `TestHost` inside its own `Scope`, closing both when it ends.
+///
+/// - **Extension**: One-call `test_host_layer` + `Effect.scoped` harness.
+pub fn[A] run_in_test_host(
+  prog : @Effect.Effect[A, Error, TestHostEnv],
+) -> @Effect.Effect[A, Error, @Effect.NoEnv] {
+  prog
+  .scoped_some(fn(host, scope) { { scope, host, } })
+  .provide_layer_some(test_host_layer(), fn(_, p) {
+    HasTestHost::test_host_cap(p)
+  })
 }
 
 ///|
@@ -55,11 +89,8 @@ extern "js" fn ffi_next_macrotask() -> @ffi.Js =
 
 ///|
 fn ffi_run_settle_loop(host : @ffi.Js, budget : Int32) -> @ffi.Js {
-  let max_b = budget.to_double()
-  let mut eff : @Effect.Effect[Unit, Error, @Effect.NoEnv] = @Effect.succeed(())
-  // Step macrotask & drain up to 3 quiet turns sequentially.
-  eff = ffi_settle_effect(host, max_b).cast()
-  @ffi.js(eff)
+  // Drain while busy, then require 3 consecutive quiet macrotask turns before succeeding.
+  ffi_settle_effect(host, budget.to_double())
 }
 
 ///|
@@ -158,7 +189,7 @@ pub fn[Model, Msg] TestRoot::send(
   self : TestRoot[Model, Msg],
   msg : Msg,
 ) -> Unit {
-  ffi_root_send(@ffi.js(self), @ffi.js(msg))
+  ffi_root_send(@ffi.js(self), @ffi.box_value(msg))
 }
 
 ///|
@@ -180,6 +211,79 @@ pub fn[Model, Msg] TestRoot::fire(
 ) -> Unit {
   ffi_root_fire(@ffi.js(self), @ffi.js(locator), event)
 }
+
+///|
+/// Fire `event` with an input payload `{ value }` (e.g. `"input"` / `"change"` on text fields).
+///
+/// - **Extension**: Typed text-payload event dispatch on `TestRoot`.
+pub fn[Model, Msg] TestRoot::fire_value(
+  self : TestRoot[Model, Msg],
+  locator : Locator,
+  event : String,
+  value : String,
+) -> Unit {
+  ffi_root_fire_payload(
+    @ffi.js(self),
+    @ffi.js(locator),
+    event,
+    ffi_payload_value(value),
+  )
+}
+
+///|
+/// Fire `"change"` with a checked payload `{ checked, value: "on" }` (checkboxes, radios, switches).
+///
+/// - **Extension**: Typed checked-payload event dispatch on `TestRoot`.
+pub fn[Model, Msg] TestRoot::fire_checked(
+  self : TestRoot[Model, Msg],
+  locator : Locator,
+  checked : Bool,
+) -> Unit {
+  ffi_root_fire_payload(
+    @ffi.js(self),
+    @ffi.js(locator),
+    "change",
+    ffi_payload_checked(checked),
+  )
+}
+
+///|
+/// Fire `"keydown"` with a key payload `{ key }`.
+///
+/// - **Extension**: Typed keyboard event dispatch on `TestRoot`.
+pub fn[Model, Msg] TestRoot::fire_key(
+  self : TestRoot[Model, Msg],
+  locator : Locator,
+  key : String,
+) -> Unit {
+  ffi_root_fire_payload(
+    @ffi.js(self),
+    @ffi.js(locator),
+    "keydown",
+    ffi_payload_key(key),
+  )
+}
+
+///|
+extern "js" fn ffi_root_fire_payload(
+  r : @ffi.Js,
+  loc : @ffi.Js,
+  event : String,
+  payload : @ffi.Js,
+) -> Unit =
+  #| (r, loc, ev, payload) => r.get(loc).fire(ev, payload)
+
+///|
+extern "js" fn ffi_payload_value(value : String) -> @ffi.Js =
+  #| (value) => ({ value })
+
+///|
+extern "js" fn ffi_payload_checked(checked : Bool) -> @ffi.Js =
+  #| (checked) => ({ checked, value: "on" })
+
+///|
+extern "js" fn ffi_payload_key(key : String) -> @ffi.Js =
+  #| (key) => ({ key, alt: false, ctrl: false, meta: false, shift: false, composing: false })
 
 ///|
 /// Fire a `"click"` event on the element whose visible text contains `label`.
@@ -241,7 +345,7 @@ pub fn[Model, Msg] StoryCursor::send(
   self : StoryCursor[Model, Msg],
   msg : Msg,
 ) -> StoryCursor[Model, Msg] {
-  ffi_story_send(@ffi.js(self), @ffi.js(msg)).cast()
+  ffi_story_send(@ffi.js(self), @ffi.box_value(msg)).cast()
 }
 
 ///|
@@ -271,7 +375,7 @@ pub fn[Args, A, RCmd, Model, Msg] StoryCursor::resolve_cmd(
   cmd : @Ui.CmdDef[Args, A, RCmd],
   msg : A,
 ) -> StoryCursor[Model, Msg] {
-  ffi_story_resolve(@ffi.js(self), @ffi.js(cmd), @ffi.js(msg)).cast()
+  ffi_story_resolve(@ffi.js(self), @ffi.js(cmd), @ffi.box_value(msg)).cast()
 }
 
 ///|
@@ -297,6 +401,62 @@ pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::fail_service(
 ) -> StoryCursor[Model, Msg] {
   ffi_story_fail(@ffi.js(self), @ffi.js(svc), @ffi.js(err)).cast()
 }
+
+///|
+/// Settle the component query `slot` with `value` (`Steps.loaded`).
+/// A Story never runs fetchers: every query a component declares must be loaded, failed, or kept pending.
+///
+/// - **Extension**: Typed query-settling step on `StoryCursor`; `value` is checked against the query.
+pub fn[Props, Model, Msg, A, E] StoryCursor::loaded(
+  self : StoryCursor[Model, Msg],
+  slot : @Ui.QuerySlot[Props, Model, A, E],
+  value : A,
+) -> StoryCursor[Model, Msg] {
+  ffi_story_loaded(@ffi.js(self), slot.name(), @ffi.js(value)).cast()
+}
+
+///|
+/// Fail the component query `slot` with its typed error (`Steps.loadFailed`).
+///
+/// - **Extension**: Typed query-failure step on `StoryCursor`; `error` is checked against the query.
+pub fn[Props, Model, Msg, A, E] StoryCursor::load_failed(
+  self : StoryCursor[Model, Msg],
+  slot : @Ui.QuerySlot[Props, Model, A, E],
+  error : E,
+) -> StoryCursor[Model, Msg] {
+  ffi_story_load_failed(@ffi.js(self), slot.name(), @ffi.js(error)).cast()
+}
+
+///|
+/// Leave the component query `slot` loading on purpose (`Steps.keepPending`).
+///
+/// - **Extension**: Pending-query acknowledgement step on `StoryCursor`.
+pub fn[Props, Model, Msg, A, E] StoryCursor::keep_pending(
+  self : StoryCursor[Model, Msg],
+  slot : @Ui.QuerySlot[Props, Model, A, E],
+) -> StoryCursor[Model, Msg] {
+  ffi_story_keep_pending(@ffi.js(self), slot.name()).cast()
+}
+
+///|
+extern "js" fn ffi_story_loaded(
+  s : @ffi.Js,
+  name : String,
+  value : @ffi.Js,
+) -> @ffi.Js =
+  #| (s, name, value) => s.loaded(name, value)
+
+///|
+extern "js" fn ffi_story_load_failed(
+  s : @ffi.Js,
+  name : String,
+  error : @ffi.Js,
+) -> @ffi.Js =
+  #| (s, name, error) => s.loadFailed(name, error)
+
+///|
+extern "js" fn ffi_story_keep_pending(s : @ffi.Js, name : String) -> @ffi.Js =
+  #| (s, name) => s.keepPending(name)
 
 ///|
 extern "js" fn ffi_story_send(s : @ffi.Js, msg : @ffi.Js) -> @ffi.Js =

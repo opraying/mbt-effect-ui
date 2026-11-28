@@ -19,46 +19,24 @@ pub fn[Props, Model, Msg, R] html_component(
   model_schema? : @Ui.AnySchema[Model],
   msg_schema? : @Ui.AnySchema[Msg],
 ) -> @Ui.UiComp[Props, Model, Msg, R] {
-  let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
-  let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
-    @ffi.js(update(ctx.cast(), @ffi.ffi_unbox_msg(msg).cast()))
-  }
-  let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
-    @ffi.js(view(h.cast(), model.cast()))
-  }
-  let wrapped_subs = match subscriptions {
-    Some(sfn) =>
-      ffi_html_wrap_subs(fn(
-        model : @ffi.Js,
-        props : @ffi.Js,
-      ) -> FixedArray[@ffi.Js] {
-        let arr = sfn(model.cast(), props.cast())
-        FixedArray::makei(arr.length(), fn(i) { @ffi.js(arr[i]) })
-      })
-    None => @ffi.ffi_undefined()
-  }
-  let any_s = @ffi.ffi_schema_any()
-  let ps = match props_schema {
-    Some(s) => @ffi.js(s)
-    None => any_s
-  }
-  let ms = match model_schema {
-    Some(s) => @ffi.js(s)
-    None => any_s
-  }
-  let mgs = match msg_schema {
-    Some(s) => @ffi.js(s)
-    None => any_s
-  }
   let qs = match queries {
     Some(list) => @ffi.js(@Ui.CompQuery::to_record_raw(list))
     None => @ffi.ffi_undefined()
   }
   let comp_def = ffi_html_component(
-    ffi_html_def_opts(name, ps, ms, mgs, @ffi.ffi_undefined(), qs),
+    @ffi.ffi_component_def_opts(
+      name,
+      @ffi.ffi_schema_or_any(props_schema),
+      @ffi.ffi_schema_or_any(model_schema),
+      @ffi.ffi_schema_or_any(msg_schema),
+      @ffi.ffi_undefined(),
+      @ffi.ffi_undefined(),
+      qs,
+    ),
   )
-  ffi_make_html_comp(
-    comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
+  @ffi.ffi_component_make(
+    comp_def,
+    @ffi.ffi_component_make_opts(init, update, view, subscriptions),
   ).cast()
 }
 
@@ -88,50 +66,24 @@ pub fn[Props, Model, Msg, Ev, R] html_emit_component(
   msg_schema? : @Ui.AnySchema[Msg],
   events_schema? : @Ui.AnySchema[Ev],
 ) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R] {
-  let wrapped_init = fn(ctx : @ffi.Js) -> @ffi.Js { @ffi.js(init(ctx.cast())) }
-  let wrapped_update = fn(ctx : @ffi.Js, msg : @ffi.Js) -> @ffi.Js {
-    @ffi.js(update(ctx.cast(), @ffi.ffi_unbox_msg(msg).cast()))
-  }
-  let wrapped_view = fn(h : @ffi.Js, model : @ffi.Js) -> @ffi.Js {
-    @ffi.js(view(h.cast(), model.cast()))
-  }
-  let wrapped_subs = match subscriptions {
-    Some(sfn) =>
-      ffi_html_wrap_subs(fn(
-        model : @ffi.Js,
-        props : @ffi.Js,
-      ) -> FixedArray[@ffi.Js] {
-        let arr = sfn(model.cast(), props.cast())
-        FixedArray::makei(arr.length(), fn(i) { @ffi.js(arr[i]) })
-      })
-    None => @ffi.ffi_undefined()
-  }
-  let any_s = @ffi.ffi_schema_any()
-  let ps = match props_schema {
-    Some(s) => @ffi.js(s)
-    None => any_s
-  }
-  let ms = match model_schema {
-    Some(s) => @ffi.js(s)
-    None => any_s
-  }
-  let mgs = match msg_schema {
-    Some(s) => @ffi.js(s)
-    None => any_s
-  }
-  let es = match events_schema {
-    Some(s) => @ffi.js(s)
-    None => any_s
-  }
   let qs = match queries {
     Some(list) => @ffi.js(@Ui.CompQuery::to_record_raw(list))
     None => @ffi.ffi_undefined()
   }
   let comp_def = ffi_html_component(
-    ffi_html_def_opts(name, ps, ms, mgs, es, qs),
+    @ffi.ffi_component_def_opts(
+      name,
+      @ffi.ffi_schema_or_any(props_schema),
+      @ffi.ffi_schema_or_any(model_schema),
+      @ffi.ffi_schema_or_any(msg_schema),
+      @ffi.ffi_schema_or_any(events_schema),
+      @ffi.ffi_undefined(),
+      qs,
+    ),
   )
-  ffi_make_html_comp(
-    comp_def, wrapped_init, wrapped_update, wrapped_view, wrapped_subs,
+  @ffi.ffi_component_make(
+    comp_def,
+    @ffi.ffi_component_make_opts(init, update, view, subscriptions),
   ).cast()
 }
 
@@ -148,11 +100,13 @@ pub fn[N, Msg, R] html_focus(
     Some(p) =>
       html_command_focus(
         el_ref,
-        fn(f) { on_done(ffi_found_flag(@ffi.js(f))) },
+        fn(f) { @ffi.box_value(on_done(ffi_found_flag(@ffi.js(f)))) },
         prevent_scroll=p,
       )
     None =>
-      html_command_focus(el_ref, fn(f) { on_done(ffi_found_flag(@ffi.js(f))) })
+      html_command_focus(el_ref, fn(f) {
+        @ffi.box_value(on_done(ffi_found_flag(@ffi.js(f))))
+      })
   }
   @ffi.js(issued).cast()
 }
@@ -166,7 +120,9 @@ pub fn[N, Msg, R] html_blur(
   on_done : (Bool) -> Msg,
 ) -> @Ui.IssuedCmd[Msg, R] {
   @ffi.js(
-    html_command_blur(el_ref, fn(f) { on_done(ffi_found_flag(@ffi.js(f))) }),
+    html_command_blur(el_ref, fn(f) {
+      @ffi.box_value(on_done(ffi_found_flag(@ffi.js(f))))
+    }),
   ).cast()
 }
 
@@ -178,7 +134,7 @@ pub fn[N, Msg, R] html_measure(
   el_ref : @Ui.ElemRef[N],
   on_rect : (Rect?) -> Msg,
 ) -> @Ui.IssuedCmd[Msg, R] {
-  @ffi.js(html_command_measure(el_ref, on_rect)).cast()
+  @ffi.js(html_command_measure(el_ref, fn(r) { @ffi.box_value(on_rect(r)) })).cast()
 }
 
 ///|
@@ -208,6 +164,7 @@ pub fn[Msg, R] html_pick(
   multiple? : Bool,
   capture? : String,
 ) -> @Ui.IssuedCmd[Msg, R] {
+  let on_picked = fn(p) { @ffi.box_value(on_picked(p)) }
   let issued = match (accept, multiple, capture) {
     (Some(a), Some(m), Some(c)) =>
       html_files_pick(on_picked, accept=a, multiple=m, capture=c)
@@ -228,48 +185,82 @@ extern "js" fn ffi_found_flag(f : @ffi.Js) -> Bool =
   #| (f) => Boolean(f && f.found)
 
 ///|
-extern "js" fn ffi_html_def_opts(
-  name : String,
-  props_schema : @ffi.Js,
-  model_schema : @ffi.Js,
-  msg_schema : @ffi.Js,
-  events_schema : @ffi.Js,
-  queries : @ffi.Js,
-) -> @ffi.Js =
-  #| (name, propsSchema, modelSchema, msgSchema, eventsSchema, queries) => {
-  #|   const o = { name, props: propsSchema, model: modelSchema, message: msgSchema };
-  #|   if (eventsSchema !== undefined) o.events = eventsSchema;
-  #|   if (queries !== undefined) o.queries = queries;
-  #|   return o;
-  #| }
-
-///|
 #module("@effect/ui/html/Html")
 extern "js" fn ffi_html_component(opts : @ffi.Js) -> @ffi.Js = "component"
 
 ///|
-extern "js" fn ffi_html_wrap_subs(
-  f : (@ffi.Js, @ffi.Js) -> FixedArray[@ffi.Js],
-) -> @ffi.Js =
-  #| (f) => ({ model, props }) => f(model, props)
-
-///|
-extern "js" fn ffi_make_html_comp(
-  comp_def : @ffi.Js,
-  init_fn : (@ffi.Js) -> @ffi.Js,
-  update_fn : (@ffi.Js, @ffi.Js) -> @ffi.Js,
-  view_fn : (@ffi.Js, @ffi.Js) -> @ffi.Js,
-  subs_fn : @ffi.Js,
-) -> @ffi.Js =
-  #| (compDef, initFn, updateFn, viewFn, subsFn) => {
-  #|   const opts = { init: initFn, update: updateFn, view: viewFn };
-  #|   if (subsFn !== undefined) opts.subscriptions = subsFn;
-  #|   return compDef.make(opts);
-  #| }
-
-///|
 extern "js" fn ffi_html_tag(h : @ffi.Js, tag : String) -> @ffi.Js =
   #| (h, tag) => (h && tag in h) ? h[tag] : h.el(tag)
+
+///|
+/// Start an HTML `<section>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<section>` element builder over `@effect/ui/html/Html.Elements.section`.
+pub fn[Props, Msg, R] html_section(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "section").cast()
+}
+
+///|
+/// Start an HTML `<main>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<main>` element builder over `@effect/ui/html/Html.Elements.main`.
+pub fn[Props, Msg, R] html_main(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "main").cast()
+}
+
+///|
+/// Start an HTML `<header>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<header>` element builder over `@effect/ui/html/Html.Elements.header`.
+pub fn[Props, Msg, R] html_header(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "header").cast()
+}
+
+///|
+/// Start an HTML `<footer>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<footer>` element builder over `@effect/ui/html/Html.Elements.footer`.
+pub fn[Props, Msg, R] html_footer(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "footer").cast()
+}
+
+///|
+/// Start an HTML `<nav>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<nav>` element builder over `@effect/ui/html/Html.Elements.nav`.
+pub fn[Props, Msg, R] html_nav(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "nav").cast()
+}
+
+///|
+/// Start an HTML `<article>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<article>` element builder over `@effect/ui/html/Html.Elements.article`.
+pub fn[Props, Msg, R] html_article(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "article").cast()
+}
+
+///|
+/// Start an HTML `<aside>` builder inside `ViewCtx`.
+///
+/// - **Extension**: Typed `<aside>` element builder over `@effect/ui/html/Html.Elements.aside`.
+pub fn[Props, Msg, R] html_aside(
+  h : @Ui.ViewCtx[Props],
+) -> @Ui.ViewBuilder[Msg, R] {
+  ffi_html_tag(@ffi.js(h), "aside").cast()
+}
 
 ///|
 /// Start an HTML `<div>` builder inside `ViewCtx`.

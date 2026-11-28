@@ -355,3 +355,132 @@ async test "Msg = Unit and Ev = Unit fire cleanly via ViewBuilder::on, on_with, 
   assert_true(txt.contains("Parent:2"))
   assert_true(txt.contains("UnitChild:1"))
 }
+
+///|
+async test "SubItem::map maps direct Atom subscriptions, not only Stream ones" {
+  let reg = @Atom.Registry::make()
+  let atom = @Atom.state(1)
+  let prog : @Effect.Effect[SubModel, Error, TestScopeHost] = @Effect.gen(g => {
+    let comp : @Ui.UiComp[Unit, SubModel, SubMsg, @Effect.NoEnv] = @Ui.UiComp::make(
+      "SubMapDirect",
+      init=fn(ctx) { ctx.set({ ref_v: 0, pub_v: "", atom_v: 0, }) },
+      update=fn(ctx, msg) {
+        let cur = ctx.model()
+        match msg {
+          FromRef(v) => ctx.set({ ..cur, ref_v: v, })
+          FromPub(s) => ctx.set({ ..cur, pub_v: s, })
+          FromAtom(a) => ctx.set({ ..cur, atom_v: a, })
+        }
+      },
+      view=fn(h, m) { h.text(m.atom_v.to_string()) },
+      subscriptions=fn(_m, _p) {
+        [
+          @Ui.SubItem::from_atom("atomInt", reg, atom, fn(a : Int32) { a }).map(fn(
+              a,
+            ) {
+              FromAtom(a * 10)
+            },
+          ),
+        ]
+      },
+    )
+    let root = @UiTesting.mount_test_root(comp, ()).bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    reg.set(atom, 7)
+    @UiTesting.test_host_settle().bind(g)
+    root.model()
+  })
+  let wrapped = prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let layer : @Effect.Layer[@UiTesting.TestHostProvided, Error, @Effect.NoEnv] = @UiTesting.test_host_layer()
+  let final_m = @Async.wait(
+    wrapped.provide_layer_some(layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_eq(final_m.atom_v, 70)
+}
+
+///|
+#derive(Eq, Debug)
+enum FormMsg {
+  Typed(String)
+  Toggled(Bool)
+  Pressed(String)
+  Submitted
+  Clicked
+}
+
+///|
+#derive(Eq, Debug)
+struct FormModel {
+  text : String
+  on : Bool
+  key : String
+  submits : Int32
+  clicks : Int32
+}
+
+///|
+async test "typed ViewBuilder event helpers dispatch payload-derived messages" {
+  let comp : @Ui.UiComp[Unit, FormModel, FormMsg, @Effect.NoEnv] = @Ui.UiComp::make(
+    "TypedEvents",
+    init=fn(ctx) {
+      ctx.set({ text: "", on: false, key: "", submits: 0, clicks: 0, })
+    },
+    update=fn(ctx, msg) {
+      let m = ctx.model()
+      match msg {
+        Typed(s) => ctx.set({ ..m, text: s, })
+        Toggled(b) => ctx.set({ ..m, on: b, })
+        Pressed(k) => ctx.set({ ..m, key: k, })
+        Submitted => ctx.set({ ..m, submits: m.submits + 1, })
+        Clicked => ctx.set({ ..m, clicks: m.clicks + 1, })
+      }
+    },
+    view=fn(h, _m) {
+      h
+      .el("form")
+      .attr("data-testid", "form")
+      .on_submit(Submitted)
+      .children([
+        h
+        .el("input")
+        .attr("data-testid", "name")
+        .on_input(fn(s) { Typed(s) })
+        .on_key_down(fn(k) {
+          if k == "Enter" {
+            Some(Pressed(k))
+          } else {
+            None
+          }
+        })
+        .to_node(),
+        h
+        .el("input")
+        .attr("data-testid", "agree")
+        .on_checked(fn(b) { Toggled(b) })
+        .to_node(),
+        h.el("button").on_click(Clicked).text_child("Go"),
+      ])
+    },
+  )
+  let prog : @Effect.Effect[FormModel, Error, TestScopeHost] = @Effect.gen(g => {
+    let root = @UiTesting.mount_test_root(comp, ()).bind(g)
+    root.fire_value(@UiTesting.locator_test_id("name"), "input", "ada")
+    root.fire_key(@UiTesting.locator_test_id("name"), "x")
+    root.fire_key(@UiTesting.locator_test_id("name"), "Enter")
+    root.fire_checked(@UiTesting.locator_test_id("agree"), true)
+    root.fire(@UiTesting.locator_test_id("form"), "submit")
+    root.click_text("Go")
+    @UiTesting.test_host_settle().bind(g)
+    root.model()
+  })
+  let wrapped = prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let layer : @Effect.Layer[@UiTesting.TestHostProvided, Error, @Effect.NoEnv] = @UiTesting.test_host_layer()
+  let m = @Async.wait(
+    wrapped.provide_layer_some(layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_eq(m, { text: "ada", on: true, key: "Enter", submits: 1, clicks: 1, })
+}

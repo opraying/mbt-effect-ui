@@ -15,7 +15,7 @@ pub fn[E, R : @Effect.HasScope] open_tui_test_mount(Members, OpenTuiTestProps, o
 
 pub fn[E, RIn] opentui_test_layer(width? : Int32, height? : Int32) -> @Effect.Layer[OpenTuiTestProvided, E, RIn]
 
-pub fn[Props, Model, Msg, RC, E, R : @Effect.HasScope] opentui_test_mount_typed(@Ui.UiComp[Props, Model, Msg, RC], Props, width? : Int32, height? : Int32) -> @Effect.Effect[MountedApp, E, R]
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope] opentui_test_mount_typed(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props, width? : Int32, height? : Int32) -> @Effect.Effect[MountedApp, E, R]
 
 pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events() -> @Effect.Effect[TestOpenTuiEvents, E, R]
 

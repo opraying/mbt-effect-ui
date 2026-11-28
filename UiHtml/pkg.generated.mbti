@@ -49,6 +49,10 @@ pub fn[E, R : HasHost] host() -> @Effect.Effect[Host, E, R]
 
 pub fn[Props, Msg, R] html_a(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
+pub fn[Props, Msg, R] html_article(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] html_aside(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[N, Msg, R] html_blur(@Ui.ElemRef[N], (Bool) -> Msg) -> @Ui.IssuedCmd[Msg, R]
 
 pub fn[Props, Msg, R] html_button(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
@@ -93,6 +97,8 @@ pub fn[R] html_files_read_as_text(WebBlob, encoding? : String) -> @Effect.Effect
 
 pub fn[N, Msg, R] html_focus(@Ui.ElemRef[N], (Bool) -> Msg, prevent_scroll? : Bool) -> @Ui.IssuedCmd[Msg, R]
 
+pub fn[Props, Msg, R] html_footer(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[Props, Msg, R] html_form(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] html_h1(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
@@ -129,6 +135,8 @@ pub fn html_head_meta(options? : HtmlHeadOptions) -> Meta
 
 pub fn html_head_reduce((HtmlHead) -> HtmlHead) -> Reduce
 
+pub fn[Props, Msg, R] html_header(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[E, RIn] html_hydrate_hydrate(Members, HtmlHydrateProps, Element, UiHtmlState, head? : Bool) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R : @Effect.HasScope] html_hydrate_hydrate_effect(Members, HtmlHydrateProps, Element, UiHtmlState, head? : Bool) -> @Effect.Effect[Root, E, R]
@@ -141,7 +149,11 @@ pub fn[Props, Msg, R] html_label(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] html_li(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
+pub fn[Props, Msg, R] html_main(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[N, Msg, R] html_measure(@Ui.ElemRef[N], (Rect?) -> Msg) -> @Ui.IssuedCmd[Msg, R]
+
+pub fn[Props, Msg, R] html_nav(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] html_output(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
@@ -154,6 +166,8 @@ pub fn[K] html_ref_(String, K) -> @Ui.ElemRef[HtmlRefOut]
 pub fn[E, RIn] html_scheduler_layer(budget? : @Effect.Duration) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn html_scheduler_make(budget? : @Effect.Duration) -> Scheduler
+
+pub fn[Props, Msg, R] html_section(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn html_server_document(String, Rendered) -> String
 
@@ -211,7 +225,7 @@ pub fn[E, R] media_queries_override() -> @Effect.Effect[MediaQueries?, E, R]
 
 pub fn[Props, Model, Msg, R] mount_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
-pub fn[Props, Model, Msg, RC, R : @Effect.HasScope, E] mount_in_element(@Ui.UiComp[Props, Model, Msg, RC], Props, DomElement) -> @Effect.Effect[Unit, E, R]
+pub fn[Props, Model, Msg, R : @Effect.HasScope, E] mount_in_element(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props, DomElement) -> @Effect.Effect[Unit, E, R]
 
 pub fn[Props, Model, Msg, R, E] render_to_html(@Ui.UiComp[Props, Model, Msg, R], Props, key? : String, is_static? : Bool) -> @Effect.Effect[SsrResult[Model], E, R]
 

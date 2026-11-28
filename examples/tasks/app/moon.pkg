@@ -1,0 +1,20 @@
+// Task tracker example: domain, in-memory API, queries, command services, routes, and HTML components.
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect/Atom",
+  "opraying/effect/Effect",
+  "opraying/ui/Ui",
+  "opraying/ui/UiHtml",
+  "opraying/ui/UiKit",
+}
+
+import {
+  "moonbitlang/async",
+  "opraying/effect/Effect",
+  "opraying/ui/UiHtml",
+  "opraying/effect/Async",
+  "opraying/ui/UiTesting",
+} for "test"
+
+supported_targets = "js"

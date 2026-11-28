@@ -31,9 +31,11 @@ pub fn locator_text(String, exact? : Bool) -> Locator
 
 pub fn locator_text_of(Node) -> String
 
-pub fn[Props, Model, Msg, RC, E, R : @Effect.HasScope + HasTestHost] mount_test_root(@Ui.UiComp[Props, Model, Msg, RC], Props) -> @Effect.Effect[TestRoot[Model, Msg], E, R]
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] mount_test_root(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[TestRoot[Model, Msg], E, R]
 
 pub fn[R : @Effect.HasScope + HasTestHost] play_make(Members, PlayProps) -> @Effect.Effect[Play, Error, R]
+
+pub fn[A] run_in_test_host(@Effect.Effect[A, Error, TestHostEnv]) -> @Effect.Effect[A, Error, @Effect.NoEnv]
 
 pub fn scene_children(Node, component? : SceneComponent) -> Array[Child]
 
@@ -182,6 +184,9 @@ pub type Steps
 pub type StoryCursor[Model, Msg]
 pub fn[Model, Msg] StoryCursor::expect_none(Self[Model, Msg]) -> Self[Model, Msg]
 pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::fail_service(Self[Model, Msg], @Ui.CmdService[Args, A, E, RCmd], E) -> Self[Model, Msg]
+pub fn[Props, Model, Msg, A, E] StoryCursor::keep_pending(Self[Model, Msg], @Ui.QuerySlot[Props, Model, A, E]) -> Self[Model, Msg]
+pub fn[Props, Model, Msg, A, E] StoryCursor::load_failed(Self[Model, Msg], @Ui.QuerySlot[Props, Model, A, E], E) -> Self[Model, Msg]
+pub fn[Props, Model, Msg, A, E] StoryCursor::loaded(Self[Model, Msg], @Ui.QuerySlot[Props, Model, A, E], A) -> Self[Model, Msg]
 pub fn[Model, Msg] StoryCursor::model(Self[Model, Msg]) -> Model
 pub fn[Args, A, RCmd, Model, Msg] StoryCursor::resolve_cmd(Self[Model, Msg], @Ui.CmdDef[Args, A, RCmd], A) -> Self[Model, Msg]
 pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::resolve_service(Self[Model, Msg], @Ui.CmdService[Args, A, E, RCmd], A) -> Self[Model, Msg]
@@ -209,6 +214,12 @@ pub fn TestHost::report(Self, UiTestingAny) -> Unit
 pub fn TestHost::service_id() -> String
 pub fn TestHost::trees(Self) -> ReadonlySet
 pub impl @Effect.ServiceTag for TestHost
+
+pub struct TestHostEnv {
+  // private fields
+}
+pub impl @Effect.HasScope for TestHostEnv
+pub impl HasTestHost for TestHostEnv
 
 #external
 pub type TestHostExpectProblemResultItem
@@ -261,6 +272,9 @@ pub impl HasTestQuery for TestQueryProvided
 pub type TestRoot[Model, Msg]
 pub fn[Model, Msg] TestRoot::click_text(Self[Model, Msg], String) -> Unit
 pub fn[Model, Msg] TestRoot::fire(Self[Model, Msg], Locator, String) -> Unit
+pub fn[Model, Msg] TestRoot::fire_checked(Self[Model, Msg], Locator, Bool) -> Unit
+pub fn[Model, Msg] TestRoot::fire_key(Self[Model, Msg], Locator, String) -> Unit
+pub fn[Model, Msg] TestRoot::fire_value(Self[Model, Msg], Locator, String, String) -> Unit
 pub fn[Model, Msg] TestRoot::log_count(Self[Model, Msg]) -> Int32
 pub fn[Model, Msg] TestRoot::model(Self[Model, Msg]) -> Model
 pub fn[Model, Msg] TestRoot::send(Self[Model, Msg], Msg) -> Unit

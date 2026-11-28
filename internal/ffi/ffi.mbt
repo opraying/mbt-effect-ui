@@ -446,6 +446,19 @@ pub extern "js" fn ffi_box_msg(msg : Js) -> Js =
   #| }
 
 ///|
+/// Hand a MoonBit value that upstream may treat as a message/event to JS: `()` (JS `undefined`)
+/// becomes the unit sentinel so upstream never mistakes it for "no message". Pair with `unbox_value`.
+pub fn[T] box_value(v : T) -> Js {
+  ffi_box_msg(js(v))
+}
+
+///|
+/// Read back a value produced by `box_value` (the sentinel becomes `()` again).
+pub fn[T] unbox_value(v : Js) -> T {
+  ffi_unbox_msg(v).cast()
+}
+
+///|
 /// Unbox the MoonBit unit sentinel back into JS `undefined` (`()`).
 pub extern "js" fn ffi_unbox_msg(msg : Js) -> Js =
   #| (msg) => {
@@ -1474,3 +1487,80 @@ pub extern "js" fn ffi_parse_json_safe(s : String) -> Js =
   #|   try { return { ok: true, value: JSON.parse(s) }; }
   #|   catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
   #| }
+
+///|
+/// Resolve an optional typed schema handle to its JS value, defaulting to the cached `Schema.Any`.
+pub fn[S] ffi_schema_or_any(schema : S?) -> Js {
+  match schema {
+    Some(s) => js(s)
+    None => cached_schema_any
+  }
+}
+
+///|
+/// Build `Component.define` / `Html.component` / `OpenTui.component` definition options.
+/// `events`, `elements`, and `queries` are omitted when `undefined`.
+pub extern "js" fn ffi_component_def_opts(
+  name : String,
+  props_schema : Js,
+  model_schema : Js,
+  msg_schema : Js,
+  events_schema : Js,
+  elements : Js,
+  queries : Js,
+) -> Js =
+  #| (name, props, model, message, events, elements, queries) => {
+  #|   const o = { name, props, model, message };
+  #|   if (events !== undefined) o.events = events;
+  #|   if (elements !== undefined) o.elements = elements;
+  #|   if (queries !== undefined) o.queries = queries;
+  #|   return o;
+  #| }
+
+///|
+/// Call `definition.make({ init, update, view, subscriptions? })` on any component definition.
+pub extern "js" fn ffi_component_make(definition : Js, opts : Js) -> Js =
+  #| (d, o) => d.make(o)
+
+///|
+extern "js" fn ffi_component_make_opts_raw(
+  init : (Js) -> Js,
+  update : (Js, Js) -> Js,
+  view : (Js, Js) -> Js,
+  subscriptions : Js,
+) -> Js =
+  #| (init, update, view, subscriptions) => {
+  #|   const o = { init, update, view };
+  #|   if (subscriptions !== undefined) o.subscriptions = subscriptions;
+  #|   return o;
+  #| }
+
+///|
+extern "js" fn ffi_wrap_component_subs(f : (Js, Js) -> FixedArray[Js]) -> Js =
+  #| (f) => ({ model, props }) => f(model, props)
+
+///|
+/// Shared Elm-Architecture `make` options for every typed component constructor
+/// (`UiComp`, `UiEmitComp`, `html_component`, `html_emit_component`, `opentui_make_component`).
+/// Incoming messages are unboxed from the `Unit` sentinel before reaching `update`.
+pub fn[Init, Step, Upd, Msg, H, Model, Node, Props, Sub] ffi_component_make_opts(
+  init : (Init) -> Step,
+  update : (Upd, Msg) -> Step,
+  view : (H, Model) -> Node,
+  subscriptions : ((Model, Props) -> Array[Sub])?,
+) -> Js {
+  let subs = match subscriptions {
+    Some(sfn) =>
+      ffi_wrap_component_subs(fn(model : Js, props : Js) -> FixedArray[Js] {
+        let arr = sfn(model.cast(), props.cast())
+        FixedArray::makei(arr.length(), fn(i) { js(arr[i]) })
+      })
+    None => ffi_undefined()
+  }
+  ffi_component_make_opts_raw(
+    fn(ctx) { js(init(ctx.cast())) },
+    fn(ctx, msg) { js(update(ctx.cast(), ffi_unbox_msg(msg).cast())) },
+    fn(h, model) { js(view(h.cast(), model.cast())) },
+    subs,
+  )
+}

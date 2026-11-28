@@ -111,10 +111,12 @@ pub fn[Model] SsrResult::format_document(
 
 ///|
 /// Mount a typed `UiComp` directly into a `DomElement` container for the lifetime of the current `Scope`.
+/// The component must already have every service it requires provided (`NoEnv`): discharge
+/// them with `UiComp::provide` / `provide_some` first, so a missing service is a compile error.
 ///
 /// - **Extension**: Scoped DOM mount helper delegating to `browser_host_mount_effect`.
-pub fn[Props, Model, Msg, RC, R : @Effect.HasScope, E] mount_in_element(
-  component : @Ui.UiComp[Props, Model, Msg, RC],
+pub fn[Props, Model, Msg, R : @Effect.HasScope, E] mount_in_element(
+  component : @Ui.UiComp[Props, Model, Msg, @Effect.NoEnv],
   props : Props,
   container : DomElement,
 ) -> @Effect.Effect[Unit, E, R] {

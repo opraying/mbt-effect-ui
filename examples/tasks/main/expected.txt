@@ -1,0 +1,8 @@
+ssr /: doctype=true state=true fetches=1
+ssr /tasks/2: doctype=true state=true fetches=3
+mounted: route=/active pushes=0 flash=-
+created: route=/active pushes=1 flash=Added "Review PR"
+completed: route=/active pushes=2 flash=Added "Review PR"
+filtered: route=/done pushes=2 flash=Added "Review PR"
+opened: route=/tasks/4 pushes=2 flash=Added "Review PR"
+  Tasks2 updatesAdded "Review PR"DismissBack to all tasksReview PRStatus: doneAdd task

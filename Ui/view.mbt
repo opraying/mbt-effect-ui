@@ -199,9 +199,29 @@ extern "js" fn ffi_async_result_initial(waiting : Bool) -> @ffi.Js = "initial"
 extern "js" fn ffi_read_ctx_query(
   ctx : @ffi.Js,
   name : String,
-  fallback_init : () -> @ffi.Js,
+  fallback : @ffi.Js,
 ) -> @ffi.Js =
-  #| (ctx, name, fallbackInit) => (ctx && ctx.queries && name in ctx.queries) ? ctx.queries[name] : fallbackInit()
+  #| (ctx, name, fallback) => {
+  #|   const qs = ctx ? ctx.queries : undefined;
+  #|   return qs !== undefined && qs !== null && name in qs ? qs[name] : fallback;
+  #| }
+
+///|
+/// Shared immutable `AsyncResult.initial(false)` fallback for `query_result` reads, so hot `view`
+/// paths reading undeclared queries allocate neither a closure nor a fresh result per call.
+let cached_initial_async_result : Ref[@ffi.Js?] = { val: None, }
+
+///|
+fn initial_async_result() -> @ffi.Js {
+  match cached_initial_async_result.val {
+    Some(r) => r
+    None => {
+      let r = ffi_async_result_initial(false)
+      cached_initial_async_result.val = Some(r)
+      r
+    }
+  }
+}
 
 ///|
 /// Read a declarative component query's current `@Atom.AsyncResult[A, E]` inside `view` (`h.queries[name]`).
@@ -211,9 +231,7 @@ pub fn[Props, A, E] ViewCtx::query_result(
   self : ViewCtx[Props],
   name : String,
 ) -> @Atom.AsyncResult[A, E] {
-  ffi_read_ctx_query(@ffi.js(self), name, fn() {
-    ffi_async_result_initial(false)
-  }).cast()
+  ffi_read_ctx_query(@ffi.js(self), name, initial_async_result()).cast()
 }
 
 ///|
@@ -400,6 +418,75 @@ extern "js" fn ffi_builder_on_value(
   msg : @ffi.Js,
 ) -> @ffi.Js =
   #| (b, event, msg) => b.on(event, msg)
+
+///|
+/// Use a requirement-free node (for example a `NoEnv` child component) inside a view that requires `R`.
+///
+/// - **Extension**: Zero-cost requirement widening (counterpart of `Effect::relax`).
+pub fn[Msg, R] ViewNode::relax(
+  self : ViewNode[Msg, @Effect.NoEnv],
+) -> ViewNode[Msg, R] = "%identity"
+
+///|
+/// Dispatch `msg` on `click`.
+///
+/// - **Extension**: Typed shorthand for `ViewBuilder::on("click", msg)`.
+pub fn[Msg, R] ViewBuilder::on_click(
+  self : ViewBuilder[Msg, R],
+  msg : Msg,
+) -> ViewBuilder[Msg, R] {
+  self.on("click", msg)
+}
+
+///|
+/// Dispatch `f(value)` on every `input` event with the element's current string value.
+///
+/// - **Extension**: Typed text-input binding over `ViewBuilder::on_ex("input", ...)`.
+pub fn[Msg, R] ViewBuilder::on_input(
+  self : ViewBuilder[Msg, R],
+  f : (String) -> Msg,
+) -> ViewBuilder[Msg, R] {
+  self.on_ex("input", fn(p) { Some(f(p.value())) })
+}
+
+///|
+/// Dispatch `f(checked)` on `change` for checkboxes, radios, and switches.
+///
+/// - **Extension**: Typed checked-state binding over `ViewBuilder::on_ex("change", ...)`.
+pub fn[Msg, R] ViewBuilder::on_checked(
+  self : ViewBuilder[Msg, R],
+  f : (Bool) -> Msg,
+) -> ViewBuilder[Msg, R] {
+  self.on_ex("change", fn(p) { Some(f(p.checked())) })
+}
+
+///|
+/// Dispatch `f(key)` on `keydown`; return `None` to ignore a key. Handled keys call `preventDefault()`
+/// only when `prevent_default` is `true`.
+///
+/// - **Extension**: Typed key binding over `ViewBuilder::on_ex("keydown", ...)`.
+pub fn[Msg, R] ViewBuilder::on_key_down(
+  self : ViewBuilder[Msg, R],
+  f : (String) -> Msg?,
+  prevent_default~ : Bool = false,
+) -> ViewBuilder[Msg, R] {
+  self.on_ex(
+    "keydown",
+    fn(p) { f(p.key()) },
+    prevent_default=if prevent_default { WhenHandled } else { Never },
+  )
+}
+
+///|
+/// Dispatch `msg` on form `submit`, always calling `preventDefault()` so the page never navigates.
+///
+/// - **Extension**: Typed form-submit binding over `ViewBuilder::on_ex("submit", ..., prevent_default=Always)`.
+pub fn[Msg, R] ViewBuilder::on_submit(
+  self : ViewBuilder[Msg, R],
+  msg : Msg,
+) -> ViewBuilder[Msg, R] {
+  self.on_ex("submit", fn(_) { Some(msg) }, prevent_default=Always)
+}
 
 ///|
 /// Controls whether a view event calls `preventDefault()`.

@@ -252,12 +252,14 @@ case "${cmd}" in
     ;;
   example)
     need_npm
-    moon build examples/app examples/counter-ssr examples/module --target "${TARGET}" --release
+    moon build examples/app examples/counter-ssr examples/module examples/tasks/main --target "${TARGET}" --release
     out="_build/js/release/build/examples"
     "${JS_RUN}" "${out}/app/app.js" | diff -u examples/app/expected.txt -
     echo "example: examples/app prints examples/app/expected.txt"
     "${JS_RUN}" "${out}/counter-ssr/counter-ssr.js" | diff -u examples/counter-ssr/expected.txt -
     echo "example: examples/counter-ssr prints examples/counter-ssr/expected.txt"
+    "${JS_RUN}" "${out}/tasks/main/main.js" | diff -u examples/tasks/main/expected.txt -
+    echo "example: examples/tasks/main prints examples/tasks/main/expected.txt"
     moon info --target "${TARGET}" >/dev/null
     mkdir -p examples/module/dist
     cp "${out}/module/module.js" examples/module/dist/ui-greeting.js

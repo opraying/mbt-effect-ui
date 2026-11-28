@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn[T] box_value(T) -> Js
+
 pub fn ffi_acquire_release(Js, (Js) -> Js) -> Js
 
 pub fn ffi_add_finalizer((Js) -> Js) -> Js
@@ -59,6 +61,12 @@ pub fn ffi_cause_reason_kind(Js) -> Int32
 pub fn ffi_cause_reason_payload(Js) -> Js
 
 pub fn ffi_cause_reasons(Js) -> FixedArray[Js]
+
+pub fn ffi_component_def_opts(String, Js, Js, Js, Js, Js, Js) -> Js
+
+pub fn ffi_component_make(Js, Js) -> Js
+
+pub fn[Init, Step, Upd, Msg, H, Model, Node, Props, Sub] ffi_component_make_opts((Init) -> Step, (Upd, Msg) -> Step, (H, Model) -> Node, ((Model, Props) -> Array[Sub])?) -> Js
 
 pub fn ffi_concurrency(Int32) -> Js
 
@@ -420,6 +428,8 @@ pub fn ffi_scheduler_new_from_default(Js, String) -> Js
 
 pub fn ffi_schema_any() -> Js
 
+pub fn[S] ffi_schema_or_any(S?) -> Js
+
 pub fn ffi_scoped(Js) -> Js
 
 pub fn ffi_service(Js) -> Js
@@ -543,6 +553,8 @@ pub fn ffi_with_fiber_succeed((Js) -> Js) -> Js
 pub fn ffi_zip(Js, Js) -> Js
 
 pub fn[A] js(A) -> Js
+
+pub fn[T] unbox_value(Js) -> T
 
 // Errors
 

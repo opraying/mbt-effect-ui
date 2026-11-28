@@ -51,7 +51,7 @@ pub fn[E, R : @Effect.HasScope] open_happy_dom(url? : String) -> @Effect.Effect[
 
 pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, static_? : Bool, log_size? : Int32) -> @Effect.Effect[Ssr, SsrError, R]
 
-pub fn[Props, Model, Msg, RC, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, RC], Props) -> @Effect.Effect[Ssr, SsrError, R]
+pub fn[Props, Model, Msg, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[Ssr, SsrError, R]
 
 pub fn[E, R : HasTestAnimationFrames] test_animation_frames() -> @Effect.Effect[TestAnimationFrames, E, R]
 

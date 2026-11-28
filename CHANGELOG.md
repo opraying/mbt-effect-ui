@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- **Breaking**:
+  - `QueryKey[Args, A, E, R]` / `BoundQuery[Args, A, E, RFetch]` lose their environment parameter: `QueryKey[Args, A, E]`, `BoundQuery[Args, A, E]`. Upstream `Query.Service.toLayer(fn)` calls the fetcher with no services, so the old `R` was never satisfied at fetch time. Fetchers are now `(Args) -> Effect[A, E, NoEnv]`; fetchers needing services use the new `QueryKey::to_layer_effect(build)` (`toLayer(Effect.gen(...))`).
+  - `QueryKey::get` / `BoundQuery::get` fail with the query's typed `E` instead of `Error` (use `.widen()` inside `Gen[Error, _]`). `QueryKey::invalidate` / `BoundQuery::invalidate` take a polymorphic `Err` and any `R : HasCache`.
+  - `typeahead_initial` / `typeahead_advance` (tuple `(String, Double, Double)` state) are replaced by `TypeaheadState { typed, typed_from : Int32, matched : Int32 }` with `initial`, `advance` (returns `(TypeaheadState, Int32?)`), `reset`, and `is_typing`.
+  - `UiComp::provide` / `UiEmitComp::provide` are exact (`Layer[R, Error, RIn]` turns `R` into `RIn`); use the new `provide_some(layer, proof)` for partial provision. Previously the result's requirement type was unconstrained, so a wrong layer type-checked and died at run time.
+  - `mount_in_element`, `mount_test_root`, `ssr_verify_typed`, and `opentui_test_mount_typed` accept only fully provided (`NoEnv`) components; they used to drop the component's requirements.
+- **Fixed**:
+  - `Unit` messages and events are boxed on every path into JS (Command results, `cmd_succeed`, HTML commands, Subscriptions, `StoryCursor::send`/`resolve_cmd`, `TestRoot::send`, `emit`). Upstream Story dropped them as "no message" while the runtime delivered them; see `docs/UPSTREAM_BOUNDARIES.md`.
+  - `BoundQuery::{get, prefetch, changes}` now supply their own fetcher (`Effect.provideService` / `Stream.provideService`), so they need only the `Cache`. Previously they died with `Service not found` unless the caller also provided `into_cache_layer()`/`to_layer()`.
+  - Query args are boxed with the `Unit` sentinel in `get`/`peek`/`changes`/`prefetch`/`patch`/`invalidate` exactly like `comp_query`, so a `Unit`-keyed entry read imperatively and declaratively hits the same cache key.
+  - `SubItem::map` now maps `Subscription.direct` subscriptions (`SubItem::from_atom`, OpenTUI/Browser host listeners). Previously it only replaced `stream`, which direct subscriptions never run, so the mapping was silently skipped and unmapped values reached `update` typed as the mapped `Msg`.
+  - `schema_from_json` decodes in a single pass via `Schema::transform_decode_try`: `from_json` runs once per value (was twice: `filter` + `transform`) and failures surface as `SchemaError` with no unreachable `abort`.
+  - `virtual_list_window` no longer divides by zero for zero/negative/NaN row heights, clamps scroll offsets past the end, ignores negative `overscan`, and no longer adds top overscan rows at the bottom when the window is pinned at index 0. The result always satisfies `0 <= start <= end <= count`.
+- **Added**:
+  - `QueryKey::to_layer_effect`, `BoundQuery::{key, prefetch}`.
+  - Typed event helpers `ViewBuilder::{on_click, on_input, on_checked, on_key_down, on_submit}` (`on_submit` always prevents navigation) and test drivers `TestRoot::{fire_value, fire_checked, fire_key}`.
+  - `FormValidator::validate(state) -> FormReport` with `FormReport::{is_valid, field_view}`: one validation pass answers every field. `FormValidator::{field_view, is_valid}` now delegate to it; each call still re-validates the whole form, so prefer one `FormReport` per `view` when rendering several fields.
+  - Command invalidation and optimistic updates: `CmdService::make(invalidates? : (Args) -> Array[QueryTarget], optimistic? : (Args) -> Array[Patch])`, with targets from `QueryKey::{target, entry}` / `BoundQuery::{target, entry, patch}` (a whole query or one keyed entry).
+  - `QuerySlot[Props, Model, A, E]` (`QueryKey::slot` / `BoundQuery::slot`): a declarative query handle whose `read(h)` / `read_update(ctx)` return the query's own `AsyncResult[A, E]`, replacing string-keyed `query_result` lookups.
+  - `StoryCursor::{loaded, load_failed, keep_pending}` settle a component's queries in a Story through their `QuerySlot`, so the loaded value is type-checked (a Story never runs fetchers).
+  - `docs/UPSTREAM_BOUNDARIES.md` classifies every upstream-related behaviour as upstream design, upstream inconsistency, or wrapper issue, with the test pinning each; `UiTesting/soundness_test.mbt` covers Unit values on every boundary and optimistic patch apply/rollback; inference cases 106–110 pin requirement discharge and slot typing.
+  - `TestHostEnv` + `run_in_test_host(prog)`: run a TestHost session as one `Effect.gen` without hand-writing a scope/host environment.
+  - `ViewNode::relax` / `SubItem::relax` (zero-cost `NoEnv -> R` widening, e.g. a `NoEnv` child row inside a page that needs services); `SubItem::{from_atom, from_pubsub, from_subscription_ref}` now return `SubItem[Msg, R]` for any `R` (source compatible).
+  - Landmark builders `html_{section, main, header, footer, nav, article, aside}`.
+  - `examples/tasks`: a realistic task tracker (typed routes, list/detail component queries with SSR dehydration, command services with invalidation, typed API errors, form validation, Kit tabs/checkbox/dialog, emitting row child component, Atom server-push subscription), with 5 tests (routes, SSR, full TestHost user flow, Story) and an end-to-end transcript checked by `./scripts/ui-build.sh example`.
+- **Internal**:
+  - The five component constructors (`UiComp::make`, `UiEmitComp::make`, `html_component`, `html_emit_component`, `opentui_make_component`) share `internal/ffi` `ffi_component_make_opts` / `ffi_component_def_opts` / `ffi_schema_or_any` instead of five copies of the same wrapping code.
+  - `query_result` reads reuse one cached `AsyncResult.initial(false)` fallback instead of allocating a closure per call; `ViewCtx::child_on` passes its `onEmit` callback without an extra JS wrapper; removed dead code in `test_host_settle`.
+
 ## 0.3.0
 
 Real-browser E2E readiness, declarative component SSR queries, `Unit` (`()`) message/event soundness, and expanded headless UI Kit coverage for `opraying/ui`.
