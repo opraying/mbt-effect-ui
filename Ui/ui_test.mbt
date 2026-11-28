@@ -62,24 +62,22 @@ async test "QueryKey caches and invalidates values with Query cache layer" {
     "uiTest/greet",
     stale_time=@Effect.Duration::minutes(5),
   )
-  let q_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.Provided[@Ui.Cache]] = q
-    .to_layer(fn(name) {
-      calls += 1
-      @Effect.succeed("hi:" + name + "#" + calls.to_string())
-    })
-    .relax()
+  let bound = q.bind(fn(name) {
+    calls += 1
+    @Effect.succeed("hi:" + name + "#" + calls.to_string())
+  })
   let prog : @Effect.Effect[
     (String, String, String),
     Error,
     @Effect.Provided[@Ui.Cache],
   ] = @Effect.gen(g => {
-    let a = q.get("world").widen().bind(g)
-    let b = q.get("world").widen().bind(g)
+    let a = bound.get("world").widen().bind(g)
+    let b = bound.get("world").widen().bind(g)
     q.invalidate(args="world").bind(g)
-    let c = q.get("world").widen().bind(g)
+    let c = bound.get("world").widen().bind(g)
     (a, b, c)
   })
-  let with_q = prog.provide_layer_some(q_layer, fn(cache, _) { cache })
+  let with_q = prog
   let cache_l : @Effect.Layer[@Effect.Provided[@Ui.Cache], Error, @Effect.NoEnv] = @Ui.query_cache_layer()
   let (a, b, c) = @Async.wait(with_q.provide_layer(cache_l))
   assert_eq(a, "hi:world#1")
@@ -388,26 +386,22 @@ async test "BoundQuery reads need only the Cache; QueryKey::to_layer_effect buil
   assert_eq(a, "v:a")
   assert_eq(b, "v:a")
   assert_true(calls >= 1)
-  let mut builds = 0
+  // A fetcher that needs a service: read the service first, then bind the shared key to it.
   let q : @Ui.QueryKey[String, String, @Effect.NoError] = @Ui.QueryKey::make(
     "uiTest/effectful",
   )
-  let q_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.Provided[@Ui.Cache]] = q
-    .to_layer_effect(
-      @Effect.sync(fn() {
-        builds += 1
-        fn(name : String) { @Effect.succeed("svc:" + name) }
-      }),
-    )
-    .relax()
-  let prog2 : @Effect.Effect[String, Error, @Effect.Provided[@Ui.Cache]] = q
-    .get("x")
-    .widen()
-  let got = @Async.wait(
-    prog2
-    .provide_layer_some(q_layer, fn(cache, _) { cache })
-    .provide_layer(@Ui.query_cache_layer()),
+  let prefix_svc : @Effect.Effect[String, Error, @Effect.NoEnv] = @Effect.succeed(
+    "svc:",
   )
+  let prog2 : @Effect.Effect[String, Error, @Effect.Provided[@Ui.Cache]] = @Effect.gen(g => {
+      let prefix = prefix_svc.relax().bind(g)
+      q
+      .bind(fn(name) { @Effect.succeed(prefix + name) })
+      .get("x")
+      .widen()
+      .bind(g)
+    },
+  )
+  let got = @Async.wait(prog2.provide_layer(@Ui.query_cache_layer()))
   assert_eq(got, "svc:x")
-  assert_eq(builds, 1)
 }

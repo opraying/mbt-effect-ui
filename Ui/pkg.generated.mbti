@@ -567,15 +567,13 @@ pub type QueryInfiniteServiceOut
 
 #external
 pub type QueryKey[Args, A, E]
-pub fn[Args, A, E, Err, R : HasCache] QueryKey::changes(Self[Args, A, E], Args) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R]
+pub fn[Args, A, E] QueryKey::bind(Self[Args, A, E], (Args) -> @Effect.Effect[A, E, @Effect.NoEnv]) -> BoundQuery[Args, A, E]
 pub fn[Args, A, E, Props, Model] QueryKey::comp_query(Self[Args, A, E], String, (Props, Model) -> Args?) -> CompQuery[Props, Model]
 pub fn[Args, A, E] QueryKey::entry(Self[Args, A, E], Args) -> QueryTarget
-pub fn[Args, A, E, R : HasCache] QueryKey::get(Self[Args, A, E], Args) -> @Effect.Effect[A, E, R]
 pub fn[Args, A, E, Err, R : HasCache] QueryKey::invalidate(Self[Args, A, E], args? : Args) -> @Effect.Effect[Unit, Err, R]
 pub fn[Args, A, E] QueryKey::make(String, stale_time? : @Effect.Duration, args_schema? : AnySchema[Args], value_schema? : AnySchema[A], error_schema? : AnySchema[E]) -> Self[Args, A, E]
 pub fn[Args, A, E] QueryKey::patch(Self[Args, A, E], Args, (A) -> A) -> Patch
 pub fn[Args, A, E, Err, R : HasCache] QueryKey::peek(Self[Args, A, E], Args) -> @Effect.Effect[@Atom.AsyncResult[A, E], Err, R]
-pub fn[Args, A, E, Err, R : HasCache] QueryKey::prefetch(Self[Args, A, E], Args) -> @Effect.Effect[Unit, Err, R]
 pub fn[Args, A, E, Props, Model] QueryKey::slot(Self[Args, A, E], String, (Props, Model) -> Args?) -> QuerySlot[Props, Model, A, E]
 pub fn[Args, A, E] QueryKey::target(Self[Args, A, E]) -> QueryTarget
 pub fn[Args, A, E] QueryKey::to_layer(Self[Args, A, E], (Args) -> @Effect.Effect[A, E, @Effect.NoEnv]) -> @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv]

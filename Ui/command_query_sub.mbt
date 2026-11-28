@@ -452,12 +452,9 @@ extern "js" fn ffi_query_to_layer(q : @ffi.Js, fetcher : @ffi.Js) -> @ffi.Js =
   #| (q, fetcher) => q.toLayer(fetcher)
 
 ///|
-/// Read a query entry from the cache, fetching once if cold or stale, failing with the query's typed `E`.
-/// The fetcher Layer (`QueryKey::to_layer`) must be provided by the caller; `BoundQuery::get`
-/// carries its own fetcher and needs only the `Cache`.
-///
-/// - **Extension**: Typed Query cache read wrapper over `@effect/ui/Query.Service.get`.
-pub fn[Args, A, E, R : HasCache] QueryKey::get(
+/// Raw `Query.Service.get`: needs the fetcher service in context, which the types cannot track,
+/// so it stays private. Public reads go through `BoundQuery` (`QueryKey::bind`), which supplies it.
+fn[Args, A, E, R : HasCache] QueryKey::get(
   self : QueryKey[Args, A, E],
   args : Args,
 ) -> @Effect.Effect[A, E, R] {
@@ -488,11 +485,8 @@ extern "js" fn ffi_query_peek(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
   #| (q, args) => q.peek(args)
 
 ///|
-/// Stream every `@Atom.AsyncResult[A, E]` state transition for `args`.
-/// Like `QueryKey::get`, requires the fetcher Layer from the caller.
-///
-/// - **Extension**: Typed reactive Query watcher over `@effect/ui/Query.Service.changes`.
-pub fn[Args, A, E, Err, R : HasCache] QueryKey::changes(
+/// Raw `Query.Service.changes` (private, see `QueryKey::get`).
+fn[Args, A, E, Err, R : HasCache] QueryKey::changes(
   self : QueryKey[Args, A, E],
   args : Args,
 ) -> @Stream.Stream[@Atom.AsyncResult[A, E], Err, R] {
@@ -506,11 +500,8 @@ extern "js" fn ffi_query_changes(q : @ffi.Js, args : @ffi.Js) -> @ffi.Js =
   #| (q, args) => q.changes(args)
 
 ///|
-/// Trigger a background fetch if `args` is cold or stale.
-/// Like `QueryKey::get`, requires the fetcher Layer from the caller.
-///
-/// - **Extension**: Typed Query prefetch wrapper over `@effect/ui/Query.Service.prefetch`.
-pub fn[Args, A, E, Err, R : HasCache] QueryKey::prefetch(
+/// Raw `Query.Service.prefetch` (private, see `QueryKey::get`).
+fn[Args, A, E, Err, R : HasCache] QueryKey::prefetch(
   self : QueryKey[Args, A, E],
   args : Args,
 ) -> @Effect.Effect[Unit, Err, R] {
@@ -620,6 +611,18 @@ pub fn[Args, A, E] BoundQuery::make(
     error_schema?,
   )
   { key, fetcher, raw_fetcher: @ffi.js(wrap_fetcher(fetcher)), }
+}
+
+///|
+/// Pair an existing `QueryKey` with a fetcher, sharing its cache entries. Use this for imperative
+/// reads whose fetcher needs services: obtain the services first, then `key.bind(fn(args) { ... })`.
+///
+/// - **Extension**: Typed fetcher binding; the result supplies its own fetcher to every read.
+pub fn[Args, A, E] QueryKey::bind(
+  self : QueryKey[Args, A, E],
+  fetcher : (Args) -> @Effect.Effect[A, E, @Effect.NoEnv],
+) -> BoundQuery[Args, A, E] {
+  { key: self, fetcher, raw_fetcher: @ffi.js(wrap_fetcher(fetcher)), }
 }
 
 ///|

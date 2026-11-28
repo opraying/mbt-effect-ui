@@ -28,6 +28,7 @@ Every surprising behaviour found while wrapping `@effect/ui` falls into one of t
 
 - `UiComp::provide` / `UiEmitComp::provide` returned a component with an *arbitrary* requirement type. Any layer could "discharge" anything, which died at run time with `Service not found`. `provide` is now exact, and `provide_some(layer, proof)` handles partial provision. Pinned by inference cases 106, 108, and 109.
 - Mount and test helpers dropped the component's requirements. Pinned by inference case 107.
+- `QueryKey::{get, changes, prefetch}` needed a fetcher layer the types did not track. They are now private: imperative reads go through `BoundQuery` / `QueryKey::bind(fetcher)`, and `to_layer_effect` dependencies surface as the component's requirement. Pinned by `soundness_test.mbt` ("to_layer_effect fetcher dependencies…") and inference cases 100/101.
 - Unit results from Commands, `cmd_succeed`, HTML commands (`focus`/`blur`/`measure`/`pick`), Subscriptions, `StoryCursor::send`/`resolve_cmd`, `TestRoot::send`, and `emit` were passed unboxed.
 - `SubItem::map` skipped direct subscriptions.
 - `BoundQuery::get` died without the fetcher layer.
@@ -37,7 +38,6 @@ Every surprising behaviour found while wrapping `@effect/ui` falls into one of t
 
 ## Wrapper: known limitations
 
-- `QueryKey::{get, changes, prefetch}` need the fetcher layer in context, and the types do not track that. Prefer `BoundQuery`.
 - `ViewCtx::query_result(name)` / `UpdateCtx::query_result(name)` are string-keyed, so the caller asserts `A`/`E`. Prefer `QuerySlot::read` / `read_update`.
 - `CmdService[Args, A, E, R]`'s `R` is a phantom capability tag that the app declares (for example `#external type TaskApi`). Upstream has no type-level name for it.
 - Generated low-level bindings (`Members`, `UiAny`, `*_raw`, `from_raw`) are untyped escape hatches.

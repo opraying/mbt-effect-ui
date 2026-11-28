@@ -207,3 +207,50 @@ async test "optimistic patch rolls back when the command fails" {
   let log = @Async.wait(@UiTesting.run_in_test_host(bump_session(comp)))
   assert_eq(log, ["bumpv=10 idle", "bumpv=10 failed"])
 }
+
+///|
+struct Prefix {
+  text : String
+}
+
+///|
+impl @Effect.ServiceTag for Prefix with fn service_id() {
+  "soundness/Prefix"
+}
+
+///|
+async test "to_layer_effect fetcher dependencies become the component's requirement" {
+  let q : @Ui.QueryKey[Unit, String, @Effect.NoError] = @Ui.QueryKey::make(
+    "soundness/prefixed",
+  )
+  let slot : @Ui.QuerySlot[Unit, Unit, String, @Effect.NoError] = q.slot("p", fn(
+    _,
+    _,
+  ) {
+    Some(())
+  })
+  let comp : @Ui.UiComp[Unit, Unit, Unit, @Effect.NoEnv] = @Ui.UiComp::make(
+    "Prefixed",
+    init=fn(ctx) { ctx.set(()) },
+    update=fn(ctx, _) { ctx.set(()) },
+    view=fn(h, _) { h.text(slot.read(h).value().unwrap_or("-")) },
+    queries=[slot.decl()],
+  )
+  // The fetcher Layer needs `Prefix`, so the provided component requires `Provided[Prefix]`...
+  let needs_prefix : @Ui.UiComp[Unit, Unit, Unit, @Effect.Provided[Prefix]] = comp.provide(
+    q.to_layer_effect(
+      @Effect.service(fn(p : @Effect.Provided[Prefix]) { p }).map(fn(prefix) {
+        fn(_u : Unit) { @Effect.succeed(prefix.text + "ok") }
+      }),
+    ),
+  )
+  // ...and only a component with `Prefix` provided can be mounted.
+  let ready = needs_prefix.provide(@Effect.Layer::succeed({ text: "prefix:", }))
+  let prog : @Effect.Effect[String, Error, @UiTesting.TestHostEnv] = @Effect.gen(g => {
+      let root = @UiTesting.mount_test_root(ready, ()).bind(g)
+      @UiTesting.test_host_settle().bind(g)
+      root.text()
+    },
+  )
+  assert_eq(@Async.wait(@UiTesting.run_in_test_host(prog)), "prefix:ok")
+}
