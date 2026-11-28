@@ -5,7 +5,6 @@ import {
   "opraying/effect/Effect",
   "opraying/ui/Ui",
   "opraying/ui/UiHtml",
-  "opraying/ui/UiKit",
   "opraying/ui/UiTesting",
 }
 

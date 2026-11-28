@@ -1003,45 +1003,6 @@ pub fn[A, B, R] SubItem::map(
 }
 
 ///|
-/// Subscribe a component to an Effect `SubscriptionRef`, emitting mapped messages lazily.
-///
-/// - **Extension**: Effect `SubscriptionRef` integration for UI Subscriptions.
-pub fn[A, Msg, R] SubItem::from_subscription_ref(
-  name : String,
-  ref_ : @State.SubscriptionRef[A],
-  map : (A) -> Msg,
-  dep_key? : String,
-) -> SubItem[Msg, R] {
-  match dep_key {
-    Some(k) =>
-      SubItem::make_keyed(name, k, fn(_k) {
-        @Stream.Stream::changes(ref_).map(map)
-      })
-    None => SubItem::make(name, fn() { @Stream.Stream::changes(ref_).map(map) })
-  }
-}
-
-///|
-/// Subscribe a component to an Effect `PubSub`, emitting mapped messages lazily.
-///
-/// - **Extension**: Effect `PubSub` integration for UI Subscriptions.
-pub fn[A, Msg, R] SubItem::from_pubsub(
-  name : String,
-  pubsub : @State.PubSub[A],
-  map : (A) -> Msg,
-  dep_key? : String,
-) -> SubItem[Msg, R] {
-  match dep_key {
-    Some(k) =>
-      SubItem::make_keyed(name, k, fn(_k) {
-        @Stream.Stream::from_pubsub(pubsub).map(map)
-      })
-    None =>
-      SubItem::make(name, fn() { @Stream.Stream::from_pubsub(pubsub).map(map) })
-  }
-}
-
-///|
 /// Construct a keyed Subscription driven by an Effect `Stream`.
 ///
 /// - **Extension**: Typed Stream subscription wrapper over `@effect/ui/Subscription.make`.

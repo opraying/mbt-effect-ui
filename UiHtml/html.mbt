@@ -409,18 +409,17 @@ pub fn[Props, Msg, R] html_output(
 }
 
 ///|
-/// Join truthy CSS class names into a space-delimited class string.
+/// Join class tokens into one class string, skipping empty ones (`Html.classNames`).
 ///
-/// - **Extension**: Space-joined CSS class helper matching `@effect/ui/html/Html.classNames`.
+/// - **Upstream**: `@effect/ui/html/Html.classNames`
 pub fn join_class_names(names : ArrayView[String]) -> String {
-  let out : Array[String] = []
-  for n in names {
-    if n != "" {
-      out.push(n)
-    }
-  }
-  out.join(" ")
+  // `classNames` is variadic; folding pairwise keeps its rules (empty tokens are skipped).
+  names.fold(init="", fn(acc, name) { ffi_class_names2(acc, name) })
 }
+
+///|
+#module("@effect/ui/html/Html")
+extern "js" fn ffi_class_names2(a : String, b : String) -> String = "classNames"
 
 ///|
 /// Join optional CSS class tokens via `@effect/ui/html/Html.classNames`.

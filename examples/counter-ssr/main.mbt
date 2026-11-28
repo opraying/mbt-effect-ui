@@ -34,7 +34,7 @@ async fn main {
       .id("counter")
       .children([
         @UiHtml.html_span(h).text_child("count=\{count} "),
-        @UiKit.kit_button_view(h, "+", on_press=Inc),
+        @UiHtml.html_button(h).on_click(Inc).text_child("+"),
       ])
     },
   )

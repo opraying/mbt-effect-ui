@@ -38,14 +38,14 @@ let counter : @Ui.UiComp[Int32, Int32, Msg, @Effect.NoEnv] = @UiHtml.html_compon
   view=fn(h, count) {
     @UiHtml.html_div(h).children([
       @UiHtml.html_span(h).text_child("count=" + count.to_string()),
-      @UiKit.kit_button_view(h, "+", on_press=Inc),
+      @UiHtml.html_button(h).on_click(Inc).text_child("+"),
     ])
   },
 )
 ```
 
-- **Capability & Command services**: `@Ui.QueryKey` / `@Ui.BoundQuery` (`get`, `peek`, `changes`, `prefetch`, `comp_query`, `to_layer`) return `@Atom.AsyncResult[A, E]` and require only `@Ui.HasCache` (`BoundQuery` carries its own fetcher; `QueryKey::to_layer_effect` builds fetchers that need services); components accept declarative `queries?` via `@Ui.CompQuery`, discharge query layers via `.provide_query(...)`, and read results with `{ViewCtx, UpdateCtx, EmitUpdateCtx}::query_result`; `@Ui.CmdService` separates service capability requirements from `to_layer`; `@Ui.TypedRoutes[R]` decodes/prints MoonBit route ADTs; `@Ui.SubItem` bridges `SubscriptionRef`, `PubSub`, and synchronous `@Atom.Registry`; `@Ui.FormValidator` projects fields into `FieldView[String]`.
-- **Headless UiKit parts**: `@UiKit.{kit_button_view, kit_checkbox, kit_switch, kit_tabs, kit_dialog, kit_collapsible, kit_accordion, kit_accordion_item, kit_radio_group, kit_tooltip, kit_popover, kit_select, kit_progress, kit_slider}` decorate `@UiHtml.html_*` element builders cleanly inside `html_component`.
+- **Capability & Command services**: `@Ui.QueryKey` / `@Ui.BoundQuery` (`get`, `peek`, `changes`, `prefetch`, `comp_query`, `to_layer`) return `@Atom.AsyncResult[A, E]` and require only `@Ui.HasCache` (`BoundQuery` carries its own fetcher; `QueryKey::to_layer_effect` builds fetchers that need services); components accept declarative `queries?` via `@Ui.CompQuery`, discharge query layers via `.provide_query(...)`, and read results with `{ViewCtx, UpdateCtx, EmitUpdateCtx}::query_result`; `@Ui.CmdService` separates service capability requirements from `to_layer`; `@Ui.TypedRoutes[R]` decodes/prints MoonBit route ADTs; `@Ui.SubItem::{make, make_keyed, from_stream}` subscribe to Effect `Stream`s (e.g. `Stream::from_pubsub`, `Stream::changes`); `@Ui.FormValidator` projects fields into `FieldView[String]`.
+- **Headless UiKit parts**: `@UiKit.{kit_checkbox, kit_switch, kit_tabs, kit_dialog, kit_collapsible, kit_accordion, kit_accordion_item, kit_radio_group, kit_tooltip, kit_popover, kit_select, kit_progress, kit_slider}` decorate `@UiHtml.html_*` element builders cleanly inside `html_component`.
 - **Unit (`()`) messages & real browser E2E**: `Msg = Unit` / `Ev = Unit` events pass safely through frozen sentinel boxing in `internal/ffi` (`None` stays ignored); `./scripts/ui-build.sh browser-e2e` verifies SSR `"~query"` hydration, ARIA toggles, `ElemRef` focus, and top-layer `<dialog popover="manual">` in Real Headless Chromium via `opraying/playwright`.
 - **Synchronous pure core**: `Ui`, `UiKit`, `TypedRoutes`, `FormValidator`, and `@UiTesting.story_open` run cleanly via `.run_sync()` in both Node and Hermes bytecode (`examples/app`).
 - **Reference app**: `examples/tasks` is a full task tracker (typed routes, SSR-dehydrated component queries, command services with cache invalidation, typed API errors, form validation, Kit tabs/checkbox/dialog, child components, PubSub push subscription) with tests covering SSR, a complete TestHost user flow, and Story-driven update logic.

@@ -44,7 +44,6 @@ Every surprising behaviour found while wrapping `@effect/ui` falls into one of t
 - `SubItem::map` skipped direct subscriptions.
 - `BoundQuery::get` died without the fetcher layer.
 - `schema_from_json` decoded twice.
-- `virtual_list_window` divided by zero.
 - Query args were boxed inconsistently between imperative and declarative reads.
 
 ## Wrapper: known limitations

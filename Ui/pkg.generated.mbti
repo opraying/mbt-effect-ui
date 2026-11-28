@@ -9,7 +9,6 @@ import {
   "opraying/effect/Persistence",
   "opraying/effect/Schema",
   "opraying/effect/Socket",
-  "opraying/effect/State",
   "opraying/effect/Stream",
 }
 
@@ -700,9 +699,7 @@ pub type Shorthand
 
 #external
 pub type SubItem[Msg, R]
-pub fn[A, Msg, R] SubItem::from_pubsub(String, @State.PubSub[A], (A) -> Msg, dep_key? : String) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::from_stream(String, @Stream.Stream[Msg, @Effect.NoError, R], dep_key? : String) -> Self[Msg, R]
-pub fn[A, Msg, R] SubItem::from_subscription_ref(String, @State.SubscriptionRef[A], (A) -> Msg, dep_key? : String) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make(String, () -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make_keyed(String, String, (String) -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
 pub fn[A, B, R] SubItem::map(Self[A, R], (A) -> B) -> Self[B, R]

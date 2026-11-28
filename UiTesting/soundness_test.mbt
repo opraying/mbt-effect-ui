@@ -57,7 +57,12 @@ fn unit_component(
     },
     queries=[slot.decl()],
     subscriptions=fn(_, _) {
-      [@Ui.SubItem::from_pubsub("unit/pubsub", hub, fn(u) { u })]
+      [
+        @Ui.SubItem::from_stream(
+          "unit/pubsub",
+          @Stream.Stream::from_pubsub(hub),
+        ),
+      ]
     },
   )
   (

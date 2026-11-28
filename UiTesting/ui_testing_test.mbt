@@ -247,7 +247,7 @@ async test "StoryCursor resolve_service/fail_service and UiEmitComp child_on wor
 }
 
 ///|
-async test "SubItem bridges SubscriptionRef and PubSub live in TestHost" {
+async test "SubItem::from_stream follows SubscriptionRef and PubSub streams live in TestHost" {
   let sub_prog : @Effect.Effect[SubModel, Error, TestScopeHost] = @Effect.gen(g => {
     let sref = @State.SubscriptionRef::make(1).bind(g)
     let ps : @State.PubSub[String] = @State.PubSub::unbounded().bind(g)
@@ -265,10 +265,14 @@ async test "SubItem bridges SubscriptionRef and PubSub live in TestHost" {
       view=fn(h, m) { h.text(m.direct_v.to_string()) },
       subscriptions=fn(_m, _p) {
         [
-          @Ui.SubItem::from_subscription_ref("refSub", sref, fn(v) {
-            FromRef(v)
-          }),
-          @Ui.SubItem::from_pubsub("pubSub", ps, fn(s) { FromPub(s) }),
+          @Ui.SubItem::from_stream(
+            "refSub",
+            @Stream.Stream::changes(sref).map(fn(v) { FromRef(v) }),
+          ),
+          @Ui.SubItem::from_stream(
+            "pubSub",
+            @Stream.Stream::from_pubsub(ps).map(fn(s) { FromPub(s) }),
+          ),
         ]
       },
     )

@@ -12,6 +12,7 @@ import {
   "opraying/effect/Async",
   "opraying/effect/Atom",
   "opraying/effect/State",
+  "opraying/effect/Stream",
 } for "test"
 
 supported_targets = "js"

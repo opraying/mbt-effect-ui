@@ -64,8 +64,6 @@ pub fn[Props, Msg, R] kit_accordion(@Ui.ViewCtx[Props], value~ : ArrayView[Strin
 
 pub fn[Props, Msg, R] kit_accordion_item(@Ui.ViewCtx[Props], value~ : String, disabled? : Bool, keep_mounted? : Bool, key? : String, view~ : (AccordionItemParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
-pub fn[Props, Msg, R] kit_button_view(@Ui.ViewCtx[Props], String, on_press? : Msg, disabled? : Bool) -> @Ui.ViewNode[Msg, R]
-
 pub fn[Props, Msg, R] kit_checkbox(@Ui.ViewCtx[Props], checked~ : Bool, on_toggle~ : (Bool) -> Msg, indeterminate? : Bool, disabled? : Bool, read_only? : Bool, required? : Bool, name? : String, key? : String, view~ : (CheckboxParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn[Props, Msg, R] kit_collapsible(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, disabled? : Bool, keep_mounted? : Bool, key? : String, view~ : (CollapsibleParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
@@ -181,8 +179,6 @@ pub fn virtual_keyboard_text_field_of(EventTarget?) -> @UiHtml.DomElement?
 pub fn[E, R] virtual_keyboard_watch(Node) -> @Stream.Stream[VirtualKeyboardWatchElem?, E, R]
 
 pub fn virtual_list(HelperBase, options? : VirtualListOptionsHandle) -> Child
-
-pub fn virtual_list_window(Int32, Double, Double, Double, overscan? : Int32) -> (Int32, Int32)
 
 // Errors
 

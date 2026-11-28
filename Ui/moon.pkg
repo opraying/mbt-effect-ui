@@ -6,7 +6,6 @@ import {
   "opraying/effect/Effect",
   "opraying/effect/Schema",
   "opraying/effect/Socket",
-  "opraying/effect/State",
   "opraying/effect/Stream",
   "opraying/ui/internal/ffi",
   "opraying/effect/Persistence",

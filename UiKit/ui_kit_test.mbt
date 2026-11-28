@@ -1,9 +1,4 @@
 ///|
-enum KitMsg {
-  Pressed
-}
-
-///|
 struct KitEnv {
   scope : @Effect.Provided[@Effect.Scope]
   host : @Effect.Provided[@UiTesting.TestHost]
@@ -37,71 +32,6 @@ test "Typeahead search steps match prefix, disabled skipping, and VirtualList wi
   assert_eq(st2.matched, 2)
   assert_false(st2.is_typing())
   assert_eq(st1.reset().typed, "")
-  let (win_start, win_end) = @UiKit.virtual_list_window(
-    100,
-    20.0,
-    200.0,
-    100.0,
-    overscan=1,
-  )
-  assert_eq(win_start, 9)
-  assert_eq(win_end, 16)
-}
-
-///|
-test "virtual_list_window clamps degenerate inputs to 0 <= start <= end <= count" {
-  assert_eq(@UiKit.virtual_list_window(0, 20.0, 0.0, 100.0), (0, 0))
-  assert_eq(@UiKit.virtual_list_window(10, 0.0, 0.0, 100.0), (0, 0))
-  assert_eq(@UiKit.virtual_list_window(10, -1.0, 0.0, 100.0), (0, 0))
-  assert_eq(@UiKit.virtual_list_window(10, 20.0, 10000.0, 100.0), (10, 10))
-  assert_eq(
-    @UiKit.virtual_list_window(10, 20.0, -50.0, 100.0, overscan=2),
-    (0, 7),
-  )
-  assert_eq(
-    @UiKit.virtual_list_window(100, 20.0, 0.0, 100.0, overscan=-3),
-    (0, 5),
-  )
-}
-
-///|
-async test "kit_button_view renders and fires click inside TestHost" {
-  let comp : @Ui.UiComp[Unit, Int32, KitMsg, @Effect.NoEnv] = @Ui.UiComp::make(
-    "KitBtn",
-    init=fn(ctx) { ctx.set(0) },
-    update=fn(ctx, msg) {
-      match msg {
-        Pressed => ctx.set(ctx.model() + 1)
-      }
-    },
-    view=fn(h, count) {
-      h
-      .el("div")
-      .children([
-        @UiKit.kit_button_view(
-          h,
-          "Click:" + count.to_string(),
-          on_press=Pressed,
-        ),
-        @UiKit.kit_button_view(h, "Locked", disabled=true),
-      ])
-    },
-  )
-  let prog : @Effect.Effect[(Int32, String), Error, KitEnv] = @Effect.gen(g => {
-    let root = @UiTesting.mount_test_root(comp, ()).bind(g)
-    root.click_text("Click:0")
-    @UiTesting.test_host_settle().bind(g)
-    (root.model(), root.text())
-  })
-  let wrapped = prog.scoped_some(fn(host, scope) { { scope, host, } })
-  let layer : @Effect.Layer[@UiTesting.TestHostProvided, Error, @Effect.NoEnv] = @UiTesting.test_host_layer()
-  let (count, txt) = @Async.wait(
-    wrapped.provide_layer_some(layer, fn(_, p) {
-      @UiTesting.HasTestHost::test_host_cap(p)
-    }),
-  )
-  assert_eq(count, 1)
-  assert_true(txt.contains("Click:1"))
 }
 
 ///|

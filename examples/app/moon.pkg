@@ -3,7 +3,6 @@
 import {
   "opraying/effect/Effect",
   "opraying/ui/Ui",
-  "opraying/ui/UiKit",
 }
 
 pkgtype(kind: "executable")

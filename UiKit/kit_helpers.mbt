@@ -170,64 +170,6 @@ extern "js" fn ffi_step_state_num(step : @ffi.Js, k : String) -> Double =
   #| (s, k) => Number(s.state?.[k] ?? -1)
 
 ///|
-/// Build a virtual scroll viewport window range given item count, row height, scroll offset, and viewport height.
-///
-/// - **Extension**: Viewport range calculation helper matching `@effect/ui-kit/VirtualList`.
-pub fn virtual_list_window(
-  count : Int32,
-  item_height : Double,
-  scroll_top : Double,
-  viewport_height : Double,
-  overscan~ : Int32 = 2,
-) -> (Int32, Int32) {
-  // Degenerate inputs (empty list, zero/negative/NaN row height) yield an empty window
-  // instead of dividing by zero; the result always satisfies 0 <= start <= end <= count.
-  if count <= 0 || !(item_height > 0.0) {
-    return (0, 0)
-  }
-  let ov = if overscan < 0 { 0 } else { overscan }
-  let top = if scroll_top > 0.0 { scroll_top } else { 0.0 }
-  let height = if viewport_height > 0.0 { viewport_height } else { 0.0 }
-  let first = (top / item_height).floor().to_int()
-  let start = clamp_int(first - ov, 0, count)
-  let visible = (height / item_height).ceil().to_int()
-  let end = clamp_int(first + visible + ov, start, count)
-  (start, end)
-}
-
-///|
-fn clamp_int(v : Int32, lo : Int32, hi : Int32) -> Int32 {
-  if v < lo {
-    lo
-  } else if v > hi {
-    hi
-  } else {
-    v
-  }
-}
-
-///|
-/// Render a headless `@effect/ui-kit/Button` wrapping a child label inside `ViewCtx`.
-///
-/// - **Extension**: Styled/headless button view helper matching `@effect/ui-kit/Button`.
-pub fn[Props, Msg, R] kit_button_view(
-  h : @Ui.ViewCtx[Props],
-  label : String,
-  on_press? : Msg,
-  disabled~ : Bool = false,
-) -> @Ui.ViewNode[Msg, R] {
-  let btn = h
-    .el("button")
-    .attr("type", "button")
-    .bool_attr("disabled", disabled)
-  let bound = match on_press {
-    Some(m) => if disabled { btn } else { btn.on("click", m) }
-    None => btn
-  }
-  bound.text_child(label)
-}
-
-///|
 /// Whether the Checkbox is currently checked.
 ///
 /// - **Extension**: Resolved state accessor on `CheckboxParts`.
