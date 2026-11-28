@@ -33,5 +33,4 @@ description = "Effect UI for MoonBit: typed Elm-Architecture components, HTML/SS
 
 import {
   "opraying/effect@0.3.13",
-  "moonbitlang/async@0.22.10",
 }

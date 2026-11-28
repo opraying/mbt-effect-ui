@@ -114,9 +114,8 @@ SDK="ui-${VERSION}"
 tar -xzf "${TARBALL}" -C "${WORK}"
 
 EFFECT_SPEC="$(sed -n 's/.*"\(opraying\/effect@[^"]*\)".*/\1/p' "${WORK}/${SDK}/moon.mod" | head -1)"
-ASYNC_SPEC="$(sed -n 's/.*"\(moonbitlang\/async@[^"]*\)".*/\1/p' "${WORK}/${SDK}/moon.mod" | head -1)"
-if [[ -z "${EFFECT_SPEC}" || -z "${ASYNC_SPEC}" ]]; then
-  echo "error: packed SDK moon.mod does not import opraying/effect or moonbitlang/async" >&2
+if [[ -z "${EFFECT_SPEC}" ]]; then
+  echo "error: packed SDK moon.mod does not import opraying/effect" >&2
   exit 1
 fi
 
@@ -151,7 +150,6 @@ version = "0.1.0"
 import {
   "opraying/ui@${VERSION}",
   "${EFFECT_SPEC}",
-  "${ASYNC_SPEC}",
 }
 preferred_target = "js"
 supported_targets = "js"
@@ -428,7 +426,6 @@ version = "0.1.0"
 import {
   "opraying/playwright@0.1.0",
   "${EFFECT_SPEC}",
-  "${ASYNC_SPEC}",
 }
 preferred_target = "js"
 supported_targets = "js"

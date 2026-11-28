@@ -8,7 +8,7 @@ import {
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "opraying/effect/Async",
   "opraying/effect/Atom",
   "opraying/effect/State",
@@ -16,3 +16,7 @@ import {
 } for "test"
 
 supported_targets = "js"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

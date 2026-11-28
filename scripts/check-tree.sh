@@ -2,7 +2,7 @@
 # Verify repository tree invariants for mbt-ui:
 #   (a) Every @Pkg. reference in hand-written non-test *.mbt has a matching moon.pkg import.
 #   (b) Zero `extern "js"` declarations in examples/.
-#   (c) Zero non-test `moonbitlang/async` imports in library */moon.pkg outside Async/.
+#   (c) Zero non-test `moonbitlang/core/async` (or legacy `moonbitlang/async`) imports in library */moon.pkg.
 #   (d) Zero stray .ts/.js/.mts/.cjs files outside examples/module/consumer.ts.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -138,7 +138,7 @@ example_pkg_files = sorted(glob.glob("examples/*/moon.pkg"))
 all_pkg_files = lib_pkg_files + example_pkg_files
 
 # (a) Hand-written non-test *.mbt @Pkg. references match moon.pkg imports
-# (c) Zero non-test moonbitlang/async imports in library packages outside Async/
+# (c) Zero non-test async-runtime imports in library packages (tests may import moonbitlang/core/async)
 checked_mbt = 0
 for pkg_file in all_pkg_files:
     pkg_dir = os.path.dirname(pkg_file).replace(os.sep, "/")
@@ -146,9 +146,9 @@ for pkg_file in all_pkg_files:
 
     if pkg_file in lib_pkg_files and pkg_dir != "Async":
         for p in raw_paths:
-            if p == "moonbitlang/async" or p.startswith("moonbitlang/async/"):
+            if any(p == r or p.startswith(r + "/") for r in ("moonbitlang/core/async", "moonbitlang/async")):
                 errors.append(
-                    f'forbidden non-test moonbitlang/async import "{p}" in {pkg_file} (only Async/ may import moonbitlang/async)'
+                    f'forbidden non-test async-runtime import "{p}" in {pkg_file} (only test imports may use moonbitlang/core/async)'
                 )
 
     for mbt in sorted(glob.glob(os.path.join(pkg_dir, "*.mbt"))):
