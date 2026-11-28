@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 — 2026-11-28
 
 - **Breaking**:
   - `QueryKey[Args, A, E, R]` / `BoundQuery[Args, A, E, RFetch]` lose their environment parameter: `QueryKey[Args, A, E]`, `BoundQuery[Args, A, E]`. Upstream `Query.Service.toLayer(fn)` calls the fetcher with no services, so the old `R` was never satisfied at fetch time. Fetchers are now `(Args) -> Effect[A, E, NoEnv]`; fetchers needing services use the new `QueryKey::to_layer_effect(build)` (`toLayer(Effect.gen(...))`).
