@@ -7,7 +7,7 @@ Invariants live in [`AGENTS.md`](AGENTS.md). Generator rules live in [`scripts/T
 
 - MoonBit toolchain (`moon` / `moonc` v0.10.22) and Node.js / Bun.
 - npm packages: `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui` (`ec0cf0e`), `effect@4.1.6`, `@opentui/core@0.9.9`, `happy-dom@21.0.4`, `rolldown`, `tsrs`, `typescript`.
-- MoonBit deps from `MOON_HOME` registry: `opraying/effect@0.3.13`. Async tests use the standard library's `moonbitlang/core/async` (experimental; acknowledged via `allow-experimental-packages` in each test-importing `moon.pkg`).
+- MoonBit deps from `MOON_HOME` registry: `opraying/effect@0.4.0`. Async tests use the standard library's `moonbitlang/core/async` (experimental; acknowledged via `allow-experimental-packages` in each test-importing `moon.pkg`).
 
 ```bash
 ./scripts/ui-build.sh setup
@@ -49,4 +49,4 @@ Invariants live in [`AGENTS.md`](AGENTS.md). Generator rules live in [`scripts/T
 ## 3. Excluded Modules
 
 - Vite plugins (`HtmlServerVite`, `MarkdownVite`, `DevToolsVite`) and ambient virtual modules (`MarkdownContent`, `HtmlServerViteDocument`) stay excluded in `scripts/ui-manifest.mjs`.
-- `effect` and `@effect/*` remain bound by `opraying/effect@0.3.13`; `scripts/effect-manifest.mjs` provides only compile-time type mapping.
+- `effect` and `@effect/*` remain bound by `opraying/effect@0.4.0`; `scripts/effect-manifest.mjs` provides only compile-time type mapping.

@@ -32,5 +32,5 @@ supported_targets = "js"
 description = "Effect UI for MoonBit: typed Elm-Architecture components, HTML/SSR/hydration, headless UI kit, DevTools, and OpenTUI over opraying/effect"
 
 import {
-  "opraying/effect@0.3.13",
+  "opraying/effect@0.4.0",
 }

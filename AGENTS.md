@@ -1,6 +1,6 @@
 # ui (`mbt-ui`)
 
-Effect-TS UI (`@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui` at upstream `ec0cf0e`) for MoonBit: `opraying/ui`, built on `opraying/effect@0.3.13`. MoonBit compiles **to JS**. Components, views, queries, routers, and Effect services are the upstream JavaScript objects themselves with phantom `Effect` parameters. There is no second runtime and no `opraying/js` dependency.
+Effect-TS UI (`@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui` at upstream `dec1ca9`) for MoonBit: `opraying/ui`, built on `opraying/effect@0.4.0`. MoonBit compiles **to JS**. Components, views, queries, routers, and Effect services are the upstream JavaScript objects themselves with phantom `Effect` parameters. There is no second runtime and no `opraying/js` dependency.
 
 Sibling conventions follow `mbt-effect` / `mbt-agent`.
 
