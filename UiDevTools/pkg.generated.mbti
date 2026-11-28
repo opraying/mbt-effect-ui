@@ -2,6 +2,7 @@
 package "opraying/ui/UiDevTools"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "opraying/effect/Effect",
 }
@@ -9,7 +10,9 @@ import {
 // Values
 pub fn[E, RIn] dev_tools_headless_layer(server? : String, host? : String, size? : Int32) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[E, RIn] dev_tools_layer(position? : String, size? : Int32, exclude? : ArrayView[String], server? : String, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn] dev_tools_layer(position? : String, size? : Int32, server? : String, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[E, RIn] dev_tools_layer_excluding(ArrayView[Exclusion], position? : String, size? : Int32, server? : String, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[RIn] dev_tools_server_layer(port? : Int32, size? : Int32, dispatch? : Bool, keep? : Int32, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, @Effect.UpstreamError, RIn]
 
@@ -19,7 +22,9 @@ pub fn diff_models(@json.Json, @json.Json) -> Array[Change]
 
 pub fn inspector_diff(UiDevToolsJson?, UiDevToolsJson?) -> Array[Change]
 
-pub fn inspector_make(size? : Int32, exclude? : ArrayView[String]) -> Inspector
+pub fn inspector_make(size? : Int32) -> Inspector
+
+pub fn inspector_make_excluding(ArrayView[Exclusion], size? : Int32) -> Inspector
 
 pub fn[E, R] server_url(port? : Int32) -> @Effect.Effect[String, E, R]
 
@@ -31,6 +36,16 @@ pub type Change
 pub fn Change::after(Self) -> UiDevToolsJson?
 pub fn Change::before(Self) -> UiDevToolsJson?
 pub fn Change::kind(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Exclusion {
+  tag : String?
+  component : String?
+  path : String?
+}
+pub fn Exclusion::component(String) -> Self
+pub fn Exclusion::subtree(String) -> Self
+pub fn Exclusion::tag(String) -> Self
 
 #external
 pub type Inspector

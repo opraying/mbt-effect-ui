@@ -42,6 +42,8 @@ pub fn dialog_trigger(DialogH, options? : DialogOptions) -> DialogTriggerElement
 
 pub fn direction_provider(HelperBase, options? : DirectionProviderOptionsHandle) -> Child
 
+pub fn[E, R] dismissal_track_dismissal(@UiHtml.DomElement, inside_selector? : String, reasons? : ArrayView[String], changes? : @Stream.Stream[DismissalChanges, @Effect.NoError, @Effect.NoEnv]) -> @Stream.Stream[DismissalTrackDismissalElem, E, R]
+
 pub fn drawer(HelperBase, options? : DrawerOptionsHandle) -> Child
 
 pub fn drawer_provider(HelperBase, options? : DrawerOptionsHandle) -> Child
@@ -105,6 +107,8 @@ pub fn menu_trigger(MenuH, options? : MenuOptions) -> MenuTriggerElement
 pub fn menubar(HelperBase, options? : MenubarOptionsHandle) -> Child
 
 pub fn meter(HelperBase, options? : MeterOptionsHandle) -> Child
+
+pub fn navigation_links(HelperBase, options? : NavigationLinksOptionsHandle) -> Child
 
 pub fn navigation_menu(HelperBase, options? : NavigationMenuOptionsHandle) -> Child
 
@@ -296,6 +300,14 @@ pub type DialogTriggerElement
 pub type DirectionProviderOptionsHandle
 
 #external
+pub type DismissalChanges
+
+#external
+pub type DismissalTrackDismissalElem
+pub fn DismissalTrackDismissalElem::pointer_type(Self) -> String
+pub fn DismissalTrackDismissalElem::reason(Self) -> String
+
+#external
 pub type DrawerOptionsHandle
 
 #external
@@ -371,6 +383,9 @@ pub type MenubarOptionsHandle
 
 #external
 pub type MeterOptionsHandle
+
+#external
+pub type NavigationLinksOptionsHandle
 
 #external
 pub type NavigationMenuOptionsHandle

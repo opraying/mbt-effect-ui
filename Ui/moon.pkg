@@ -9,6 +9,7 @@ import {
   "opraying/effect/State",
   "opraying/effect/Stream",
   "opraying/ui/internal/ffi",
+  "opraying/effect/Persistence",
 }
 
 import {

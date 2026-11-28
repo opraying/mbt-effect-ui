@@ -6,6 +6,7 @@ import {
   "moonbitlang/core/json",
   "opraying/effect/Atom",
   "opraying/effect/Effect",
+  "opraying/effect/Persistence",
   "opraying/effect/Schema",
   "opraying/effect/Socket",
   "opraying/effect/State",
@@ -37,9 +38,11 @@ pub fn[A] command_is_unmatched(A) -> Bool
 
 pub fn[A] command_make(String, mode? : String, group? : ArrayView[@Schema.Unknown], (View) -> @Effect.Effect[A, @Effect.NoError, @Schema.Unknown]) -> Factory
 
-pub fn[C, B] command_map(C, (Message) -> B) -> Mapped
+pub fn[C] command_map(C, CommandF) -> Mapped
 
 pub fn command_name_of(UiAny) -> String
+
+pub fn[C] command_with_parent_span(C, trace_id~ : String, span_id~ : String, sampled~ : Bool) -> C
 
 pub fn[A] component_is_component(A) -> Bool
 
@@ -52,6 +55,8 @@ pub fn[A] component_is_noop(A) -> Bool
 pub fn[A] component_is_step(A) -> Bool
 
 pub fn component_lazy_(String, ComponentLoad) -> Lazy
+
+pub fn component_shared_key(options? : ComponentOptionsHandle) -> SharedKey
 
 pub fn component_with_elements(Vocabulary) -> Define
 
@@ -103,6 +108,8 @@ pub fn[E, RIn] message_log_memory(size? : Int32) -> @Effect.Layer[@Effect.NoEnv,
 
 pub fn[E, R] message_log_override() -> @Effect.Effect[MessageLog?, E, R]
 
+pub fn message_log_redact_schema(Top) -> Top
+
 pub fn[E, RIn : @Socket.HasWebSocketConstructor] message_log_socket(String, buffer? : Int32, max_entry_bytes? : Int32, host? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[V] message_log_structural(V, seen? : ArrayView[@Schema.Unknown]) -> UiJson?
@@ -131,6 +138,10 @@ pub fn query_infinite_service() -> QueryInfiniteServiceOut
 
 pub fn[R] query_invalidates_entry(run? : QueryRun, R, Args) -> Bool
 
+pub fn[E, RIn : @Persistence.HasKeyValueStore] query_persistence_layer_kvs(options? : QueryPersistenceOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn query_stream_service() -> QueryStreamServiceOut
+
 pub fn query_tag(String) -> Tag
 
 pub fn[E, R : HasRefs] refs() -> @Effect.Effect[Refs, E, R]
@@ -141,7 +152,9 @@ pub fn[E, RIn] renderer_layer(Host) -> @Effect.Layer[@Effect.Provided[Renderer],
 
 pub fn[V, E, R : HasRenderer + @Effect.HasScope] renderer_mount(Members, RendererProps, V, key? : String, head? : Bool) -> @Effect.Effect[Root, E, R]
 
-pub fn[E, R] renderer_prerender(Members, RendererProps, budget? : @Effect.Duration, key? : String, static_? : Bool) -> @Effect.Effect[Prerendered, E, R]
+pub fn[E, R] renderer_prerender(Members, RendererProps, budget? : @Effect.Duration, key? : String, static_? : Bool, include_props? : Bool) -> @Effect.Effect[Prerendered, E, R]
+
+pub fn[E, RIn] renderer_slow_phases(options? : RendererOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R : HasReplace] replace() -> @Effect.Effect[Replace, E, R]
 
@@ -198,6 +211,36 @@ pub fn[B] view_with_fields(B, ViewFields) -> B
 pub fn[B] view_with_no_text_content(B, ArrayView[Input], ViewVocabulary) -> B
 
 pub fn[P, F] view_wrap_part(P, F) -> ViewWrapPartOut
+
+pub fn virtualizer_aligned_start(Double, Double, Double, Double, String) -> Double
+
+pub fn virtualizer_end_threshold(props? : VirtualizerProps) -> Double?
+
+pub fn virtualizer_fresh_of(model? : VirtualizerModel, props? : VirtualizerProps) -> VirtualizerFreshOfOut?
+
+pub fn virtualizer_init_(props? : VirtualizerProps) -> VirtualizerInitOut
+
+pub fn virtualizer_key_of(props? : VirtualizerProps, Double) -> String?
+
+pub fn virtualizer_plan(stored? : VirtualizerStored, props? : VirtualizerProps) -> Plan
+
+pub fn[M] virtualizer_restore(M) -> M
+
+pub fn virtualizer_same(Double, Double) -> Bool
+
+pub fn virtualizer_same_scroll_to(a? : VirtualizerA, b? : VirtualizerB) -> Bool
+
+pub fn virtualizer_same_tracked(offset~ : Double, height~ : Double, length~ : Double, VirtualizerB) -> Bool
+
+pub fn virtualizer_size_key(props? : VirtualizerProps, Double) -> String
+
+pub fn virtualizer_target_of(stored? : VirtualizerStored, props? : VirtualizerProps, scroll_to? : VirtualizerScrollTo) -> Double?
+
+pub fn[M] virtualizer_update(M, props? : VirtualizerProps, message? : VirtualizerMessage) -> Updated
+
+pub fn virtualizer_waiting_of(model? : VirtualizerModel, props? : VirtualizerProps) -> VirtualizerWaitingOfOut?
+
+pub fn virtualizer_within(start~ : Double, end~ : Double, Double) -> Bool
 
 pub fn[E, R] visibility_override() -> @Effect.Effect[Visibility?, E, R]
 
@@ -264,6 +307,9 @@ pub fn[Args, A, E, R, RImpl] CmdService::to_layer_effect(Self[Args, A, E, R], @E
 pub type Command
 
 #external
+pub type CommandF
+
+#external
 pub type CommandSelf
 
 #external
@@ -272,6 +318,9 @@ pub fn[Props, Model] CompQuery::to_record_raw(ArrayView[Self[Props, Model]]) -> 
 
 #external
 pub type ComponentLoad
+
+#external
+pub type ComponentOptionsHandle
 
 #external
 pub type Conflict
@@ -488,6 +537,9 @@ pub fn PatchSearch::service_id() -> String
 pub impl @Effect.ServiceTag for PatchSearch
 
 #external
+pub type Plan
+
+#external
 pub type Prerendered
 
 #derive(Eq, @debug.Debug)
@@ -530,6 +582,9 @@ pub fn[Args, A, E] QueryKey::to_layer(Self[Args, A, E], (Args) -> @Effect.Effect
 pub fn[Args, A, E, RImpl] QueryKey::to_layer_effect(Self[Args, A, E], @Effect.Effect[(Args) -> @Effect.Effect[A, E, @Effect.NoEnv], Error, RImpl]) -> @Effect.Layer[@Effect.NoEnv, Error, RImpl]
 
 #external
+pub type QueryPersistenceOptionsHandle
+
+#external
 pub type QueryRun
 
 #external
@@ -538,6 +593,9 @@ pub fn[Props, Model, A, E] QuerySlot::decl(Self[Props, Model, A, E]) -> CompQuer
 pub fn[Props, Model, A, E] QuerySlot::name(Self[Props, Model, A, E]) -> String
 pub fn[Props, Model, A, E] QuerySlot::read(Self[Props, Model, A, E], ViewCtx[Props]) -> @Atom.AsyncResult[A, E]
 pub fn[Props, Model, Msg, R, A, E] QuerySlot::read_update(Self[Props, Model, A, E], UpdateCtx[Props, Model, Msg, R]) -> @Atom.AsyncResult[A, E]
+
+#external
+pub type QueryStreamServiceOut
 
 #external
 pub type QueryTarget
@@ -558,6 +616,9 @@ pub impl @Effect.ServiceTag for Refs
 pub type Renderer
 pub fn Renderer::service_id() -> String
 pub impl @Effect.ServiceTag for Renderer
+
+#external
+pub type RendererOptionsHandle
 
 #external
 pub type RendererProps
@@ -632,6 +693,9 @@ pub type SearchPatch
 pub type Send
 
 #external
+pub type SharedKey
+
+#external
 pub type Shorthand
 
 #external
@@ -667,6 +731,9 @@ pub fn Title::text(Self) -> String
 
 #external
 pub type TitleTemplate
+
+#external
+pub type Top
 
 #external
 pub type Tree
@@ -732,6 +799,9 @@ pub type UpdateStep[Model, Msg, R]
 pub fn[Model, Msg, R] UpdateStep::run(Self[Model, Msg, R], ArrayView[IssuedCmd[Msg, R]]) -> Self[Model, Msg, R]
 pub fn[Model, Msg, R] UpdateStep::run_one(Self[Model, Msg, R], IssuedCmd[Msg, R]) -> Self[Model, Msg, R]
 pub fn[Model, Msg, R] UpdateStep::set(Self[Model, Msg, R], Model) -> Self[Model, Msg, R]
+
+#external
+pub type Updated
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ValidationMode {
@@ -800,6 +870,56 @@ pub fn ViewVocabulary::from_json(@json.Json) -> Self
 
 #external
 pub type ViewWrapPartOut
+
+#external
+pub type VirtualizerA
+pub fn VirtualizerA::from_json(@json.Json) -> Self
+
+#external
+pub type VirtualizerB
+pub fn VirtualizerB::from_json(@json.Json) -> Self
+
+#external
+pub type VirtualizerFreshOfOut
+
+#external
+pub type VirtualizerInitOut
+pub fn VirtualizerInitOut::at_end(Self) -> Bool
+pub fn VirtualizerInitOut::at_start(Self) -> Bool
+pub fn VirtualizerInitOut::dataset(Self) -> String?
+pub fn VirtualizerInitOut::epoch(Self) -> Double
+pub fn VirtualizerInitOut::gap(Self) -> Double
+pub fn VirtualizerInitOut::height(Self) -> Double
+pub fn VirtualizerInitOut::lanes(Self) -> Double
+pub fn VirtualizerInitOut::lead(Self) -> Double
+pub fn VirtualizerInitOut::length(Self) -> Double
+pub fn VirtualizerInitOut::offset(Self) -> Double
+pub fn VirtualizerInitOut::overflowing(Self) -> Bool
+pub fn VirtualizerInitOut::scrolling(Self) -> Bool
+pub fn VirtualizerInitOut::width(Self) -> Double
+
+#external
+pub type VirtualizerMessage
+pub fn VirtualizerMessage::from_json(@json.Json) -> Self
+
+#external
+pub type VirtualizerModel
+pub fn VirtualizerModel::from_json(@json.Json) -> Self
+
+#external
+pub type VirtualizerProps
+pub fn VirtualizerProps::from_json(@json.Json) -> Self
+
+#external
+pub type VirtualizerScrollTo
+pub fn VirtualizerScrollTo::from_json(@json.Json) -> Self
+
+#external
+pub type VirtualizerStored
+pub fn VirtualizerStored::from_json(@json.Json) -> Self
+
+#external
+pub type VirtualizerWaitingOfOut
 
 #external
 pub type Visibility

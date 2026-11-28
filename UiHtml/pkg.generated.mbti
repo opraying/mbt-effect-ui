@@ -11,6 +11,12 @@ import {
 // Values
 pub fn[E, R] animation_frames_override() -> @Effect.Effect[AnimationFrames?, E, R]
 
+pub fn[E, RIn] browser_host_define_element(String, Members, DefineElementOptions) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn browser_host_instance_at(Controllable, Node) -> ControlledInstance?
+
+pub fn browser_host_instances_at(Controllable, ArrayView[Node]) -> Array[BrowserHostInstancesAtOutItem]
+
 pub fn[E, RIn] browser_host_layer(document? : DomDocument) -> @Effect.Layer[BrowserHostProvided, E, RIn]
 
 pub fn browser_host_make_host(DomDocument, options? : BrowserHostOptionsHandle) -> BrowserHostMakeHostOut
@@ -18,6 +24,8 @@ pub fn browser_host_make_host(DomDocument, options? : BrowserHostOptionsHandle) 
 pub fn[E, RIn] browser_host_mount(Members, BrowserHostProps, Element, head? : Bool, key? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R : @Effect.HasScope] browser_host_mount_effect(Members, BrowserHostProps, Element, head? : Bool, key? : String) -> @Effect.Effect[Root, E, R]
+
+pub fn browser_host_nodes_of(Controllable, Double) -> Array[Node]
 
 pub fn[E, RIn] browser_router_layer(BrowserRouterOptionsHandle) -> @Effect.Layer[BrowserRouterProvided, E, RIn]
 
@@ -69,7 +77,7 @@ pub fn[N, T] html_command_request_submit(@Ui.ElemRef[N], (Submitted) -> T) -> Is
 
 pub fn[N, T] html_command_scroll_into_view(@Ui.ElemRef[N], (Found) -> T, behavior? : String, block? : String, inline_? : String) -> Issued
 
-pub fn[N, T] html_command_select(@Ui.ElemRef[N], (Found) -> T) -> Issued
+pub fn[N, T] html_command_select(@Ui.ElemRef[N], (Found) -> T, options? : SelectOptions) -> Issued
 
 pub fn[N, T] html_command_show_picker(@Ui.ElemRef[N], (Opened) -> T) -> Issued
 
@@ -86,6 +94,8 @@ pub fn[Props, Msg, R] html_dialog(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 pub fn[Props, Msg, R] html_div(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Model, Msg, Ev, R] html_emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
+
+pub fn[E, R] html_files_download(WebFile) -> @Effect.Effect[Unit, E, R]
 
 pub fn[T] html_files_pick((Picked) -> T, accept? : ArrayView[String], multiple? : Bool, capture? : String) -> Issued
 
@@ -137,6 +147,8 @@ pub fn html_head_reduce((HtmlHead) -> HtmlHead) -> Reduce
 
 pub fn[Props, Msg, R] html_header(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
+pub fn[R] html_hydrate_decode_props(HtmlHydrateComponent, UiHtmlState) -> @Effect.Effect[@Schema.Unknown, @Schema.SchemaError, R]
+
 pub fn[E, RIn] html_hydrate_hydrate(Members, HtmlHydrateProps, Element, UiHtmlState, head? : Bool) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R : @Effect.HasScope] html_hydrate_hydrate_effect(Members, HtmlHydrateProps, Element, UiHtmlState, head? : Bool) -> @Effect.Effect[Root, E, R]
@@ -173,11 +185,13 @@ pub fn html_server_document(String, Rendered) -> String
 
 pub fn[E, RIn] html_server_http_layer_http(Members, options? : HtmlServerHttpOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[E, R] html_server_render_to_html(Members, HtmlServerProps, budget? : @Effect.Duration, key? : String, static_? : Bool) -> @Effect.Effect[Rendered, E, R]
+pub fn[E, R] html_server_render_to_html(Members, HtmlServerProps, budget? : @Effect.Duration, key? : String, static_? : Bool, include_props? : Bool) -> @Effect.Effect[Rendered, E, R]
 
 pub fn html_server_serialize_state(UiHtmlState) -> String
 
 pub fn[Props, Msg, R] html_span(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn html_subscription_hold_modal(Element) -> HtmlSubscriptionHoldModalOut
 
 pub fn[T] html_subscription_key_sequences(T, timeout? : @Effect.Duration, capture? : Bool) -> @Ui.SubItem[HtmlSubscriptionKeySequencesOut, @Effect.NoEnv]
 
@@ -263,6 +277,9 @@ pub fn BodyData::tag(Self) -> String
 pub fn BodyData::value(Self) -> String
 
 #external
+pub type BrowserHostInstancesAtOutItem
+
+#external
 pub type BrowserHostMakeHostOut
 
 #external
@@ -335,6 +352,9 @@ pub type Content
 pub type Context2D
 
 #external
+pub type Controllable
+
+#external
 pub type Controllables
 pub fn Controllables::from_raw_ref_value(@Effect.RawRefValue) -> Self?
 pub fn Controllables::reference_id() -> String
@@ -342,10 +362,16 @@ pub fn Controllables::to_raw_ref_value(Self) -> @Effect.RawRefValue
 pub impl @Effect.UpstreamReference for Controllables
 
 #external
+pub type ControlledInstance
+
+#external
 pub type CustomElementBinding
 
 #external
 pub type CustomElementConfig
+
+#external
+pub type DefineElementOptions
 
 #external
 pub type Definitions
@@ -416,7 +442,7 @@ pub fn Host::focus(Self, Element, FocusOptions) -> Unit
 pub fn Host::measure(Self, Element) -> Rect
 pub fn Host::request_submit(Self, Element) -> Bool
 pub fn Host::scroll_into_view(Self, Element, ScrollOptions) -> Unit
-pub fn Host::select(Self, Element) -> Unit
+pub fn Host::select(Self, Element, options? : SelectOptions) -> Unit
 pub fn Host::service_id() -> String
 pub fn Host::show_picker(Self, Element) -> Bool
 pub impl @Effect.ServiceTag for Host
@@ -446,6 +472,9 @@ pub type HtmlHeadOptions
 pub fn HtmlHeadOptions::from_json(@json.Json) -> Self
 
 #external
+pub type HtmlHydrateComponent
+
+#external
 pub type HtmlHydrateProps
 
 #external
@@ -459,6 +488,9 @@ pub type HtmlServerHttpOptionsHandle
 
 #external
 pub type HtmlServerProps
+
+#external
+pub type HtmlSubscriptionHoldModalOut
 
 #external
 pub type HtmlSubscriptionKeySequencesOut
@@ -540,6 +572,9 @@ pub fn Meta::property(Self) -> String?
 pub fn Meta::tag(Self) -> String
 
 #external
+pub type Node
+
+#external
 pub type Opened
 
 #external
@@ -578,6 +613,10 @@ pub type Scheduler
 #external
 pub type ScrollOptions
 pub fn ScrollOptions::from_json(@json.Json) -> Self
+
+#external
+pub type SelectOptions
+pub fn SelectOptions::from_json(@json.Json) -> Self
 
 #external
 pub type SsrResult[Model]

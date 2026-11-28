@@ -10,8 +10,20 @@ async test "Inspector diff compares JSON models and DevToolsServer constructs lo
   }
   let diffs = @UiDevTools.diff_models(before, after)
   assert_eq(diffs.length(), 2)
-  let insp = @UiDevTools.inspector_make(size=100, exclude=["Tick"])
+  let insp = @UiDevTools.inspector_make_excluding(
+    [
+      @UiDevTools.Exclusion::tag("Tick"),
+      @UiDevTools.Exclusion::component("Clock"),
+      @UiDevTools.Exclusion::subtree("/App/0"),
+    ],
+    size=100,
+  )
   ignore(insp)
+  assert_eq(@UiDevTools.Exclusion::tag("Tick"), {
+    tag: Some("Tick"),
+    component: None,
+    path: None,
+  })
   let url_eff : @Effect.Effect[String, @Effect.NoError, @Effect.NoEnv] = @UiDevTools.server_url(
     port=4999,
   )

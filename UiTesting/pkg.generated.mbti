@@ -9,6 +9,10 @@ import {
 }
 
 // Values
+pub fn[A] case_is_case(A) -> Bool
+
+pub fn[C, T] case_make(C, T) -> CaseMakeOut
+
 pub fn[N] locator_all(N, Locator) -> Array[N]
 
 pub fn locator_attr(String, value? : String) -> Locator
@@ -33,6 +37,8 @@ pub fn locator_text_of(Node) -> String
 
 pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] mount_test_root(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[TestRoot[Model, Msg], E, R]
 
+pub fn[R : @Effect.HasScope + HasTestHost] play_from_case(Case) -> @Effect.Effect[Play, Error, R]
+
 pub fn[R : @Effect.HasScope + HasTestHost] play_make(Members, PlayProps) -> @Effect.Effect[Play, Error, R]
 
 pub fn[A] run_in_test_host(@Effect.Effect[A, Error, TestHostEnv]) -> @Effect.Effect[A, Error, @Effect.NoEnv]
@@ -46,6 +52,8 @@ pub fn[C, E, R : @Effect.HasScope] scene_make(C, Props) -> @Effect.Effect[Steps,
 pub fn[C] scene_start(C, Props) -> Steps
 
 pub fn[C, E, R] story_check(C, Props, runs? : Int32, concurrency? : Int32, size? : Int32, max_discards? : Int32, max_shrinks? : Int32, replay? : String) -> @Effect.Effect[Unit, E, R]
+
+pub fn[C] story_explore(C, Props, ExploreOptions) -> Explored
 
 pub fn[C] story_from_log(C, entries? : ArrayView[StoryEntriesItem], path? : String) -> Replay
 
@@ -115,6 +123,12 @@ pub impl Show for SettleError
 pub type Args
 
 #external
+pub type Case
+
+#external
+pub type CaseMakeOut
+
+#external
 pub type Child
 
 #external
@@ -125,6 +139,14 @@ pub type Component
 
 #external
 pub type Entry
+
+#external
+pub type ExploreOptions
+
+#external
+pub type Explored
+pub fn Explored::closed(Self) -> Bool
+pub fn Explored::states(Self) -> Double
 
 #external
 pub type Fetch
@@ -209,6 +231,7 @@ pub fn TestHost::draining_clock(Self, Clock, @Effect.Context) -> Clock
 pub fn TestHost::expect_problem(Self, String) -> Array[UiTestingAny]
 pub fn TestHost::pending(Self) -> Array[Pending]
 pub fn TestHost::problems(Self) -> Array[UiTestingAny]
+pub fn TestHost::ran(Self) -> Double
 pub fn TestHost::register(Self, Tree) -> TestHostRegisterOut
 pub fn TestHost::report(Self, UiTestingAny) -> Unit
 pub fn TestHost::service_id() -> String

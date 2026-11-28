@@ -11,13 +11,15 @@ import {
 }
 
 // Values
+pub fn[E, R : @Effect.HasScope] browser_case_mount(BrowserCaseC, Element) -> @Effect.Effect[Root, E, R]
+
 pub fn[V] html_locator_checked(V) -> Bool?
 
 pub fn html_locator_click(Element) -> Unit
 
 pub fn[V] html_locator_dialog_state(V) -> String
 
-pub fn html_locator_get_by_role(Node, String, name? : String, checked? : Bool, level? : Int32, hidden? : Bool) -> @UiHtml.DomElement
+pub fn html_locator_get_by_role(Node, String, name? : String, checked? : Bool, expanded? : Bool, level? : Int32, hidden? : Bool) -> @UiHtml.DomElement
 
 pub fn html_locator_keydown(Element, String, shift? : Bool, ctrl? : Bool, alt? : Bool, meta? : Bool) -> Unit
 
@@ -29,9 +31,9 @@ pub fn html_locator_placeholder(String) -> Locator
 
 pub fn[V] html_locator_popover_state(V) -> String
 
-pub fn html_locator_query_all_by_role(Node, String, name? : String, checked? : Bool, level? : Int32, hidden? : Bool) -> Array[@UiHtml.DomElement]
+pub fn html_locator_query_all_by_role(Node, String, name? : String, checked? : Bool, expanded? : Bool, level? : Int32, hidden? : Bool) -> Array[@UiHtml.DomElement]
 
-pub fn html_locator_role(String, name? : String, checked? : Bool, level? : Int32, hidden? : Bool) -> Locator
+pub fn html_locator_role(String, name? : String, checked? : Bool, expanded? : Bool, level? : Int32, hidden? : Bool) -> Locator
 
 pub fn html_locator_role_of(Node, Node) -> String?
 
@@ -40,6 +42,8 @@ pub fn html_locator_submit(Element) -> Unit
 pub fn html_locator_type_(Element, String) -> Unit
 
 pub fn[V] html_locator_value(V) -> String?
+
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] html_play_from_case(Case) -> @Effect.Effect[HtmlPlay, Error, R]
 
 pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] html_play_make(Members, HtmlPlayProps) -> @Effect.Effect[HtmlPlay, Error, R]
 
@@ -75,7 +79,7 @@ pub fn[E, R : HasTestGlobalEvents] test_global_events() -> @Effect.Effect[TestGl
 
 pub fn[T, K, E, R : HasTestGlobalEvents] test_global_events_fire(T, K, payload? : TestGlobalEventsPayload) -> @Effect.Effect[Bool, E, R]
 
-pub fn[E, R : HasTestGlobalEvents] test_global_events_fire_custom_event(String, default_prevented? : Bool, time_stamp? : Double, detail? : @Schema.Unknown) -> @Effect.Effect[Bool, E, R]
+pub fn[E, R : HasTestGlobalEvents] test_global_events_fire_custom_event(String, default_prevented? : Bool, time_stamp? : Double, modal? : Bool, detail? : @Schema.Unknown) -> @Effect.Effect[Bool, E, R]
 
 pub fn[E, RIn] test_global_events_layer() -> @Effect.Layer[@Effect.Provided[TestGlobalEvents], E, RIn]
 
@@ -107,6 +111,12 @@ pub fn SsrError::from_raw(@Effect.RawError) -> Self
 pub impl Show for SsrError
 
 // Types and methods
+#external
+pub type BrowserCaseC
+
+#external
+pub type Case
+
 #external
 pub type Element
 
@@ -147,11 +157,15 @@ pub type Picked
 pub type Props
 
 #external
+pub type Root
+
+#external
 pub type Ssr
 pub fn Ssr::adopted(Self) -> Array[String]
 pub fn Ssr::container(Self) -> Element
 pub fn Ssr::document(Self) -> @UiHtml.DomDocument
 pub fn Ssr::html(Self) -> String
+pub fn Ssr::root(Self) -> Root
 
 #external
 pub type SsrProps
@@ -170,6 +184,7 @@ pub type TestAnimationFramesMakeOut
 
 #external
 pub type TestFiles
+pub fn TestFiles::downloads(Self) -> Array[@UiHtml.WebFile]
 pub fn TestFiles::pending(Self) -> Array[PickOptions]
 pub fn TestFiles::service_id() -> String
 pub fn TestFiles::settle(Self, Picked) -> Unit
@@ -181,7 +196,7 @@ pub type TestFilesMakeOut
 #external
 pub type TestGlobalEvents
 pub fn[T, K] TestGlobalEvents::fire(Self, T, K, payload? : TestGlobalEventsPayload) -> Bool
-pub fn TestGlobalEvents::fire_custom_event(Self, String, default_prevented? : Bool, time_stamp? : Double, detail? : @Schema.Unknown) -> Bool
+pub fn TestGlobalEvents::fire_custom_event(Self, String, default_prevented? : Bool, time_stamp? : Double, modal? : Bool, detail? : @Schema.Unknown) -> Bool
 pub fn TestGlobalEvents::service_id() -> String
 pub impl @Effect.ServiceTag for TestGlobalEvents
 
