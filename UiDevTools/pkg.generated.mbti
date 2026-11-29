@@ -22,8 +22,6 @@ pub fn diff_models(@json.Json, @json.Json) -> Array[Change]
 
 pub fn inspector_diff(UiDevToolsJson?, UiDevToolsJson?) -> Array[Change]
 
-pub fn inspector_make(size? : Int32) -> Inspector
-
 pub fn inspector_make_excluding(ArrayView[Exclusion], size? : Int32) -> Inspector
 
 pub fn[E, R] server_url(port? : Int32) -> @Effect.Effect[String, E, R]
@@ -49,6 +47,7 @@ pub fn Exclusion::tag(String) -> Self
 
 #external
 pub type Inspector
+pub fn Inspector::make(size? : Int32) -> Self
 
 #external
 pub type UiDevToolsJson

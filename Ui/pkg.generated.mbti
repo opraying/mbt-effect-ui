@@ -35,13 +35,13 @@ pub fn[A] command_is_definition(A) -> Bool
 
 pub fn[A] command_is_unmatched(A) -> Bool
 
-pub fn[A] command_make(String, CommandOptions, (View) -> @Effect.Effect[A, @Effect.NoError, @Schema.Unknown]) -> Factory
+pub fn[G, A] command_make(String, mode? : String, group? : ArrayView[G], (View) -> @Effect.Effect[A, @Effect.NoError, @Schema.Unknown]) -> Factory
 
 pub fn[C] command_map(C, CommandF) -> Mapped
 
 pub fn command_name_of(UiAny) -> String
 
-pub fn[C] command_with_parent_span(C, trace_id~ : String, span_id~ : String, sampled~ : Bool) -> C
+pub fn[C] command_with_parent_span(C, CommandSpan?) -> C
 
 pub fn[A] component_is_component(A) -> Bool
 
@@ -137,7 +137,7 @@ pub fn query_infinite_service() -> QueryInfiniteServiceOut
 
 pub fn[R] query_invalidates_entry(QueryRun, R, Args) -> Bool
 
-pub fn[E, RIn : @Persistence.HasKeyValueStore] query_persistence_layer_kvs(QueryPersistenceOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn : @Persistence.HasKeyValueStore] query_persistence_layer_kvs(prefix~ : String, max_age~ : @Effect.Duration, version? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn query_stream_service() -> QueryStreamServiceOut
 
@@ -149,7 +149,7 @@ pub fn[E, R : HasRenderer] renderer() -> @Effect.Effect[Renderer, E, R]
 
 pub fn[E, RIn] renderer_layer(Host) -> @Effect.Layer[@Effect.Provided[Renderer], E, RIn]
 
-pub fn[V, E, R : HasRenderer + @Effect.HasScope] renderer_mount(Members, RendererProps, V, key? : String, head? : Bool) -> @Effect.Effect[Root, E, R]
+pub fn[V, E, R : HasRenderer + @Effect.HasScope] renderer_mount(Members, RendererProps, V, key? : String, query? : @json.Json, head? : Bool) -> @Effect.Effect[Root, E, R]
 
 pub fn[E, R] renderer_prerender(Members, RendererProps, budget? : @Effect.Duration, key? : String, static_? : Bool, include_props? : Bool) -> @Effect.Effect[Prerendered, E, R]
 
@@ -169,19 +169,17 @@ pub fn[E, R : HasRouter] router_current(UiRoutes) -> @Effect.Effect[MatchedRoute
 
 pub fn[Env : HasForward] router_forward_cmd() -> IssuedCmd[String, Env]
 
-pub fn[E, RIn] router_make(RouterOptionsHandle) -> @Effect.Layer[RouterProvided, E, RIn]
-
 pub fn router_memory_history(url? : String) -> RouterMemoryHistoryOut
 
 pub fn[E, RIn] router_memory_layer(UiRoutes, initial_url? : String) -> @Effect.Layer[RouterProvided, E, RIn]
 
-pub fn[U, R] router_patch_search(U, R, SearchPatch, history? : String, scroll? : Bool) -> Issued
+pub fn[U] router_patch_search(U, tag~ : String, SearchPatch, history? : String, scroll? : Bool) -> Issued
 
 pub fn[U, E, R : HasRouter] router_props(U) -> @Effect.Effect[RouterPropsResult, E, R]
 
 pub fn[Env : HasPush] router_push_route(MatchedRoute) -> IssuedCmd[String, Env]
 
-pub fn[U] router_replace(U, RouterRoute) -> Issued
+pub fn[U] router_replace(U, tag~ : String) -> Issued
 
 pub fn[Env : HasReplace] router_replace_route(MatchedRoute) -> IssuedCmd[String, Env]
 
@@ -191,7 +189,7 @@ pub fn[E, RIn] router_static_(RouterOptionsHandle) -> @Effect.Layer[RouterProvid
 
 pub fn[E, RIn] router_static_layer(UiRoutes, url? : String) -> @Effect.Layer[RouterProvided, E, RIn]
 
-pub fn[U, T] router_subscription(U, RouterHeld, RouterF) -> SubItem[T, @Effect.Provided[Router]]
+pub fn[U, T] router_subscription(U, tag~ : String, RouterF) -> SubItem[T, @Effect.Provided[Router]]
 
 pub fn[T : @json.FromJson + @json.ToJson] schema_from_json() -> @Schema.Schema[T, @Schema.Unknown]
 
@@ -215,9 +213,9 @@ pub fn[B] view_shorthand(B) -> Shorthand
 
 pub fn[B] view_with_content(B, ArrayView[Input]) -> B
 
-pub fn[B] view_with_fields(B, ViewFields) -> B
+pub fn[B] view_with_fields(B, element_key? : String, element_attrs? : @json.Json, event_options? : @json.Json, ref_key? : String) -> B
 
-pub fn[B] view_with_no_text_content(B, ArrayView[Input], ViewVocabulary) -> B
+pub fn[B] view_with_no_text_content(B, ArrayView[Input], name~ : String, text_parents? : ArrayView[String]) -> B
 
 pub fn[P, F] view_wrap_part(P, F) -> ViewWrapPartOut
 
@@ -237,13 +235,13 @@ pub fn[M] virtualizer_restore(M) -> M
 
 pub fn virtualizer_same(Double, Double) -> Bool
 
-pub fn virtualizer_same_scroll_to(VirtualizerA, VirtualizerB) -> Bool
+pub fn virtualizer_same_scroll_to(target~ : @json.Json, align? : String, VirtualizerB) -> Bool
 
 pub fn virtualizer_same_tracked(offset~ : Double, height~ : Double, length~ : Double, VirtualizerB) -> Bool
 
 pub fn virtualizer_size_key(VirtualizerProps, Double) -> String
 
-pub fn virtualizer_target_of(VirtualizerStored, VirtualizerProps, VirtualizerScrollTo) -> Double?
+pub fn virtualizer_target_of(VirtualizerStored, VirtualizerProps, target~ : @json.Json, align? : String) -> Double?
 
 pub fn[M] virtualizer_update(M, VirtualizerProps, VirtualizerMessage) -> Updated
 
@@ -319,11 +317,12 @@ pub type Command
 pub type CommandF
 
 #external
-pub type CommandOptions
-pub fn CommandOptions::from_json(@json.Json) -> Self
+pub type CommandSelf
 
 #external
-pub type CommandSelf
+pub type CommandSpan
+pub fn CommandSpan::from_json(@json.Json) -> Self
+pub fn CommandSpan::make(trace_id~ : String, span_id~ : String, sampled~ : Bool) -> Self
 
 #external
 pub type CompQuery[Props, Model]
@@ -536,6 +535,7 @@ pub fn MessageLogEncodeSendOut::owner(Self) -> String
 
 #external
 pub type MountOptionsHandle
+pub fn MountOptionsHandle::make(paint? : (Node, View) -> Unit) -> Self
 
 #external
 pub type MountRun
@@ -595,9 +595,6 @@ pub fn[Args, A, E] QueryKey::to_layer(Self[Args, A, E], (Args) -> @Effect.Effect
 pub fn[Args, A, E, RImpl] QueryKey::to_layer_effect(Self[Args, A, E], @Effect.Effect[(Args) -> @Effect.Effect[A, E, @Effect.NoEnv], Error, RImpl]) -> @Effect.Layer[@Effect.NoEnv, Error, RImpl]
 
 #external
-pub type QueryPersistenceOptionsHandle
-
-#external
 pub type QueryRun
 
 #external
@@ -654,6 +651,7 @@ pub fn Router::blocked(Self) -> Bool
 pub fn[E, R] Router::intent(Self, String) -> @Effect.Effect[Unit, E, R]
 pub fn[E, R] Router::load(Self, String) -> @Effect.Effect[String, E, R]
 pub fn Router::location(Self) -> Location
+pub fn[E, RIn] Router::make(RouterOptionsHandle) -> @Effect.Layer[RouterProvided, E, RIn]
 pub fn[E, R] Router::navigate(Self, String, replace? : Bool) -> @Effect.Effect[String, E, R]
 pub fn[E, R] Router::patch_search(Self, tag~ : String, RouterPatch, history? : String, scroll? : Bool) -> @Effect.Effect[String, E, R]
 pub fn[E, R] Router::push(Self, tag~ : String) -> @Effect.Effect[String, E, R]
@@ -663,9 +661,6 @@ pub impl @Effect.ServiceTag for Router
 
 #external
 pub type RouterF
-
-#external
-pub type RouterHeld
 
 #external
 pub type RouterMemoryHistoryOut
@@ -697,9 +692,6 @@ pub impl HasReplace for RouterProvided
 pub impl HasRouter for RouterProvided
 
 #external
-pub type RouterRoute
-
-#external
 pub type SearchPatch
 
 #external
@@ -713,6 +705,7 @@ pub type Shorthand
 
 #external
 pub type SubItem[Msg, R]
+pub fn[A, B, R] SubItem::filter_map(Self[A, R], (A) -> B?) -> Self[B, R]
 pub fn[Msg, R] SubItem::from_stream(String, @Stream.Stream[Msg, @Effect.NoError, R], dep_key? : String) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make(String, () -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make_keyed(String, String, (String) -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
@@ -747,6 +740,7 @@ pub type Top
 
 #external
 pub type Tree
+pub fn Tree::make(path? : String, entries~ : ArrayView[@Schema.Unknown], children~ : ArrayView[Self]) -> Self
 
 pub struct TypedRoutes[R] {
   // private fields
@@ -762,6 +756,7 @@ pub fn[R] TypedRoutes::raw(Self[R]) -> UiRoutes
 pub fn[R, Env : HasReplace] TypedRoutes::replace(Self[R], R) -> IssuedCmd[String, Env]
 pub fn[R, E, RIn] TypedRoutes::static_layer(Self[R], R) -> @Effect.Layer[RouterProvided, E, RIn]
 pub fn[R, Msg, Env : HasRouter] TypedRoutes::subscription(Self[R], R, (R) -> Msg, on_unmatched? : (String) -> Msg) -> SubItem[Msg, Env]
+pub fn[R, Msg, Env : HasRouter] TypedRoutes::subscription_opt(Self[R], R, (R?) -> Msg) -> SubItem[Msg, Env]
 
 #external
 pub type UiAny
@@ -866,10 +861,6 @@ pub fn[Props, A, E] ViewCtx::query_result(Self[Props], String) -> @Atom.AsyncRes
 pub fn[Props, Msg, R] ViewCtx::text(Self[Props], String) -> ViewNode[Msg, R]
 
 #external
-pub type ViewFields
-pub fn ViewFields::from_json(@json.Json) -> Self
-
-#external
 pub type ViewNode[Msg, R]
 pub fn[Msg, R] ViewNode::empty() -> Self[Msg, R]
 pub fn[Msg, R] ViewNode::from_raw(Node) -> Self[Msg, R]
@@ -879,15 +870,7 @@ pub fn[Msg, R] ViewNode::text_of(Self[Msg, R]) -> String
 pub fn[Msg, R] ViewNode::to_raw(Self[Msg, R]) -> Node
 
 #external
-pub type ViewVocabulary
-pub fn ViewVocabulary::from_json(@json.Json) -> Self
-
-#external
 pub type ViewWrapPartOut
-
-#external
-pub type VirtualizerA
-pub fn VirtualizerA::from_json(@json.Json) -> Self
 
 #external
 pub type VirtualizerB
@@ -919,18 +902,17 @@ pub fn VirtualizerMessage::from_json(@json.Json) -> Self
 #external
 pub type VirtualizerModel
 pub fn VirtualizerModel::from_json(@json.Json) -> Self
+pub fn VirtualizerModel::make(position~ : @json.Json, height~ : Double, at_start~ : Bool, at_end~ : Bool, overflowing~ : Bool, lanes~ : Double, gap~ : Double, width~ : Double, sizes~ : @json.Json, dataset~ : String, epoch~ : Double, focused~ : @json.Json, scroll~ : @json.Json, offset~ : Double, length~ : Double, scrolling~ : Bool, announced~ : @json.Json, lead~ : Double) -> Self
 
 #external
 pub type VirtualizerProps
 pub fn VirtualizerProps::from_json(@json.Json) -> Self
-
-#external
-pub type VirtualizerScrollTo
-pub fn VirtualizerScrollTo::from_json(@json.Json) -> Self
+pub fn VirtualizerProps::make(count? : Double, item_size~ : Double, sizes? : ArrayView[Double], measure? : Bool, keys? : ArrayView[String], overscan? : Double, initial_count? : Double, dataset? : String, scroll_to? : @json.Json, reserve_start? : Double, sticky? : ArrayView[Double], layout? : String, track_scroll? : Bool) -> Self
 
 #external
 pub type VirtualizerStored
 pub fn VirtualizerStored::from_json(@json.Json) -> Self
+pub fn VirtualizerStored::make(position~ : @json.Json, height~ : Double, at_start~ : Bool, at_end~ : Bool, overflowing~ : Bool, lanes~ : Double, gap~ : Double, width~ : Double, sizes~ : @json.Json, dataset~ : String, epoch~ : Double, focused~ : @json.Json, scroll~ : @json.Json, offset~ : Double, length~ : Double, scrolling~ : Bool, announced~ : @json.Json, lead~ : Double) -> Self
 
 #external
 pub type VirtualizerWaitingOfOut

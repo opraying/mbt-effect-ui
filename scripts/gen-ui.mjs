@@ -635,6 +635,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
   const opaqueTypes = new Map()
   const opaqueJsonMeta = new Map() // hName -> { jsonSites, nonJsonSites, rejectReasons, sampleSites }
   const opaqueReturnFields = new Map() // hName -> { fields, declMod, declName, decls, multiOwner, sourceUpstreamRef, modSpec }
+  const opaqueInputFields = new Map() // hName -> { fields, declMod, declName, decls, modSpec, paramName, conflict }
   const emittedCallbackOptions = []
   const generatedEnums = new Map() // enumName -> { variants: [{ctor, lit}], doc }
 
@@ -704,6 +705,40 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
     prev.declMod = null
     prev.declName = null
     prev.fields = prev.fields.filter((pf) => returnFields.some((nf) => recordFieldMatches(pf, nf)))
+  }
+
+  const recordOpaqueInputFields = (bp, fallbackModSpec) => {
+    for (const c of bp?.opaqueInputCandidates ?? []) {
+      const hName = c?.hName
+      if (!hName || !opaqueTypes.has(hName) || !Array.isArray(c.fields) || c.fields.length === 0) continue
+      const newDeclKey = declIdOf(c.declMod, c.declName)
+      const prev = opaqueInputFields.get(hName)
+      if (!prev) {
+        opaqueInputFields.set(hName, {
+          fields: [...c.fields],
+          declMod: c.declMod ?? null,
+          declName: c.declName ?? null,
+          decls: new Set(newDeclKey ? [newDeclKey] : []),
+          modSpec: c.modSpec || fallbackModSpec,
+          paramName: c.paramName,
+          conflict: false,
+        })
+        continue
+      }
+      if (prev.conflict) continue
+      const exactSameFields =
+        prev.fields.length === c.fields.length &&
+        prev.fields.every((pf) => c.fields.some((nf) => recordFieldMatches(pf, nf)))
+      if (newDeclKey && prev.decls.has(newDeclKey)) {
+        if (c.fields.length > prev.fields.length) prev.fields = [...c.fields]
+        continue
+      }
+      if (exactSameFields) {
+        if (newDeclKey) prev.decls.add(newDeclKey)
+        continue
+      }
+      prev.conflict = true
+    }
   }
 
   const isCleanGetterType = (m) => {
@@ -2911,6 +2946,313 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
   const outermostParamMbtType = (mapped) =>
     mapped?.isArray ? `ArrayView[${mapped.innerMapped.mbt}]` : mapped.mbt
 
+  const hasOpaqueFallback = (m) => {
+    if (!m) return false
+    return Boolean(
+      m.isOpaqueFallback ||
+        hasOpaqueFallback(m.innerMapped) ||
+        hasOpaqueFallback(m.valMapped) ||
+        hasOpaqueFallback(m.okMapped) ||
+        hasOpaqueFallback(m.errMapped) ||
+        hasOpaqueFallback(m.baseMapped) ||
+        hasOpaqueFallback(m.argMapped) ||
+        hasOpaqueFallback(m.arg0Mapped) ||
+        hasOpaqueFallback(m.arg1Mapped) ||
+        hasOpaqueFallback(m.retMapped),
+    )
+  }
+
+  const hasCallbackFallback = (m) => {
+    if (!m) return false
+    return Boolean(
+      m.isOpaqueFallback ||
+        m.isSyntheticFallback ||
+        m.mbt === "Unknown" ||
+        m.mbt === "@Schema.Unknown" ||
+        hasCallbackFallback(m.innerMapped) ||
+        hasCallbackFallback(m.valMapped) ||
+        hasCallbackFallback(m.okMapped) ||
+        hasCallbackFallback(m.errMapped) ||
+        hasCallbackFallback(m.baseMapped) ||
+        hasCallbackFallback(m.argMapped) ||
+        hasCallbackFallback(m.arg0Mapped) ||
+        hasCallbackFallback(m.arg1Mapped) ||
+        hasCallbackFallback(m.retMapped),
+    )
+  }
+
+  const mapCallbackOptionField = (f, cbBaseCtx, modShort) => {
+    if (!f?.isCallback || !Array.isArray(f.cbParams) || !f.cbReturn) return undefined
+    const arity = f.cbArity ?? f.cbParams.length
+    if (arity < 0 || arity > 2) return undefined
+    const cbCtx = {
+      ...cbBaseCtx,
+      inFn: true,
+      inOptionField: true,
+      forceInt32: false,
+      allowExistingOpaque: true,
+      sawDryOpaque: false,
+      flags: { hasUnusableFallbackER: false },
+    }
+    const mapLeaf = (rawStr, pos, hint, meta) => {
+      const trimmed = (rawStr ?? "").trim()
+      if (/^\(\s*\)\s*=>\s*(?:void|undefined)$/.test(trimmed)) {
+        return { mbt: "() -> Unit", isVoidThunk: true }
+      }
+      const m = mapType(trimmed, pos, hint, cbCtx, meta)
+      if (!m || cbCtx.sawDryOpaque || cbCtx.flags.hasUnusableFallbackER || hasCallbackFallback(m)) return undefined
+      if (m.isFn) return undefined
+      if (m.isTypeVar && !cbBaseCtx?.boundInputTypeVars?.has(m.mbt)) return undefined
+      return m
+    }
+    const argMappedList = []
+    for (let ci = 0; ci < arity; ci++) {
+      const cp = f.cbParams[ci]
+      const rawParamStr = cp.optional && !/\bundefined\b/.test(cp.typeStr) ? `${cp.typeStr} | undefined` : cp.typeStr
+      const am = mapLeaf(rawParamStr, "out", `${modShort}${pascal(f.name)}Arg${ci}`, {
+        nullable: cp.nullable,
+        isDurationInput: cp.isDurationInput,
+        isDuration: cp.isDuration,
+        isDateTimeInput: cp.isDateTimeInput,
+        isByteSizeInput: cp.isByteSizeInput,
+        typeAliasName: cp.typeAliasName,
+        typeAliasModule: cp.typeAliasModule,
+        stringLiteralMembers: cp.stringLiteralMembers,
+      })
+      if (!am || am.mbt === "Unit") return undefined
+      argMappedList.push(am)
+    }
+    const retStr = (f.cbReturn.typeStr ?? "void").trim()
+    const retM =
+      retStr === "void" || retStr === "undefined"
+        ? { mbt: "Unit" }
+        : mapLeaf(retStr, "in", `${modShort}${pascal(f.name)}Ret`, {
+            nullable: f.cbReturn.nullable,
+            isDurationInput: f.cbReturn.isDurationInput,
+            isDuration: f.cbReturn.isDuration,
+            isDateTimeInput: f.cbReturn.isDateTimeInput,
+            isByteSizeInput: f.cbReturn.isByteSizeInput,
+            typeAliasName: f.cbReturn.typeAliasName,
+            typeAliasModule: f.cbReturn.typeAliasModule,
+            stringLiteralMembers: f.cbReturn.stringLiteralMembers,
+          })
+    if (!retM) return undefined
+    const paramSig = argMappedList.map((a) => (a.isVoidThunk ? `(${a.mbt})` : a.mbt)).join(", ")
+    const retSig = retM.mbt
+    const baseObj = {
+      mbt: `(${paramSig}) -> ${retSig}`,
+      isFn: true,
+      isCallbackOption: true,
+      arity,
+      retMapped: retM,
+      isPredicate: retM.mbt === "Bool",
+    }
+    if (arity === 1) baseObj.argMapped = argMappedList[0]
+    if (arity === 2) {
+      baseObj.arg0Mapped = argMappedList[0]
+      baseObj.arg1Mapped = argMappedList[1]
+    }
+    return baseObj
+  }
+
+  const mapOptionBagFields = (
+    candidateFields,
+    baseCtx,
+    { modShort, scopeLabel, seenNames, isReqBag = false, requireAllRequiredFields = isReqBag, recordCallbackStats = true, allowExistingOpaque = false },
+  ) => {
+    const cloneCtxState = (src) => ({
+      ...src,
+      sawDryOpaque: false,
+      taken: new Set(src?.taken ?? []),
+      activeTypeVars: new Map(src?.activeTypeVars ?? []),
+      boundInputTypeVars: new Set(src?.boundInputTypeVars ?? []),
+      flags: { hasUnusableFallbackER: false },
+    })
+    const commitCtxState = (dst, src) => {
+      dst.taken = src.taken
+      dst.activeTypeVars = src.activeTypeVars
+      dst.boundInputTypeVars = src.boundInputTypeVars
+    }
+    const isCleanField = (m, c) =>
+      Boolean(m) && !c.sawDryOpaque && !c.flags.hasUnusableFallbackER && !hasOpaqueFallback(m)
+    const dryCtx = {
+      ...baseCtx,
+      dryOpaque: true,
+      allowExistingOpaque,
+      inOptionField: !isReqBag,
+      forceInt32: false,
+      ...cloneCtxState(baseCtx),
+    }
+    const mappedFields = []
+    const seenOptField = new Set(seenNames)
+    let collision = false
+    for (const f of candidateFields) {
+      if (!isReqBag && f.typeStr.includes("=>") && !f.isCallback) continue
+      dryCtx.inOptionField = isReqBag ? false : Boolean(f.optional) || !requireAllRequiredFields
+      dryCtx.forceInt32 = UI_INT32_PARAM_TABLE.has(`${modShort}.${scopeLabel}.${f.name}`)
+      const parsedF = parseNullishUnion(f.typeStr, f.nullable)
+      const mapCoreWith = (targetCtx) => mapCoreType(parsedF.inner, "in", `${modShort}${pascal(f.name)}`, targetCtx, {
+        isDurationInput: f.isDurationInput,
+        isDuration: f.isDuration,
+        isDateTimeInput: f.isDateTimeInput,
+        isByteSizeInput: f.isByteSizeInput,
+        typeAliasName: f.typeAliasName,
+        typeAliasModule: f.typeAliasModule,
+        stringLiteralMembers: f.stringLiteralMembers,
+      })
+      let usedCallbackFallback = false
+      let fm
+      let activeCtx = cloneCtxState(dryCtx)
+      if (isReqBag) {
+        fm = mapCoreWith(activeCtx)
+        if (!isCleanField(fm, activeCtx) && f.isCallback) {
+          const cbDry = cloneCtxState(dryCtx)
+          const cbFm = mapCallbackOptionField(f, cbDry, modShort)
+          if (isCleanField(cbFm, cbDry)) {
+            fm = cbFm
+            activeCtx = cbDry
+            usedCallbackFallback = true
+          }
+        }
+      } else {
+        if (f.isCallback) {
+          const cbDry = cloneCtxState(dryCtx)
+          const cbFm = mapCallbackOptionField(f, cbDry, modShort)
+          if (isCleanField(cbFm, cbDry)) {
+            fm = cbFm
+            activeCtx = cbDry
+            usedCallbackFallback = true
+          }
+        }
+        if (!fm) {
+          activeCtx = cloneCtxState(dryCtx)
+          fm = mapCoreWith(activeCtx)
+        }
+      }
+      if (isCleanField(fm, activeCtx)) {
+        commitCtxState(dryCtx, activeCtx)
+      }
+      let useJsonFallback = false
+      if (!isCleanField(fm, activeCtx) && f.isJsonObject) {
+        fm = { mbt: "Json", isJsonValue: true, needsConversion: true }
+        useJsonFallback = true
+      }
+      if (!useJsonFallback && !isCleanField(fm, activeCtx)) continue
+      if (fm.isFn && !isReqBag && !f.isCallback) continue
+      const fnField = ident(f.name)
+      if (seenOptField.has(fnField)) {
+        collision = true
+        break
+      }
+      seenOptField.add(fnField)
+      const safeJsKey = /^[A-Za-z_$][\w$]*$/.test(f.name) ? (RESERVED_IDENT.has(f.name) ? `opt_${f.name}` : f.name) : fnField
+      mappedFields.push({ rawKey: f.name, jsKey: safeJsKey, fnName: fnField, fm, parsedF, fMeta: f, requiredField: !f.optional, useJsonFallback, usedCallbackFallback })
+    }
+    const reqFieldCount = candidateFields.filter((f) => !f.optional).length
+    const mappedReqCount = mappedFields.filter((mf) => mf.requiredField).length
+    const reqBagComplete = !requireAllRequiredFields || mappedReqCount === reqFieldCount
+    if (collision || mappedFields.length === 0 || !reqBagComplete) return null
+
+    const outMbtParams = []
+    const outDocNotes = []
+    const commitCtx = {
+      ...baseCtx,
+      dryOpaque: false,
+      sawDryOpaque: false,
+      allowExistingOpaque,
+      inOptionField: !isReqBag,
+      forceInt32: false,
+      flags: { hasUnusableFallbackER: false },
+    }
+    for (const mf of mappedFields) {
+      commitCtx.inOptionField = isReqBag ? false : Boolean(mf.fMeta.optional) || !requireAllRequiredFields
+      commitCtx.forceInt32 = UI_INT32_PARAM_TABLE.has(`${modShort}.${scopeLabel}.${mf.rawKey}`)
+      const mapCommitCore = () =>
+        mapCoreType(mf.parsedF.inner, "in", `${modShort}${pascal(mf.rawKey)}`, commitCtx, {
+          isDurationInput: mf.fMeta.isDurationInput,
+          isDuration: mf.fMeta.isDuration,
+          isDateTimeInput: mf.fMeta.isDateTimeInput,
+          isByteSizeInput: mf.fMeta.isByteSizeInput,
+          typeAliasName: mf.fMeta.typeAliasName,
+          typeAliasModule: mf.fMeta.typeAliasModule,
+          stringLiteralMembers: mf.fMeta.stringLiteralMembers,
+        })
+      mf.fm = mf.useJsonFallback
+        ? { mbt: "Json", isJsonValue: true, needsConversion: true }
+        : isReqBag
+          ? (mf.usedCallbackFallback ? mapCallbackOptionField(mf.fMeta, commitCtx, modShort) : mapCommitCore())
+          : (mf.fMeta.isCallback ? mapCallbackOptionField(mf.fMeta, commitCtx, modShort) : null) ?? mapCommitCore()
+      if (recordCallbackStats && mf.fMeta.isCallback) {
+        emittedCallbackOptions.push({ pkg: pkgName, site: `${modShort}.${scopeLabel}`, field: mf.fnName, sig: mf.fm.mbt })
+      }
+      seenNames?.add(mf.fnName)
+      const fieldMbt = mf.fm.isDurationInput
+        ? `${effPfx}Duration`
+        : mf.fm.isDateTimeInput
+          ? `${dataPfx}DateTimeInput`
+          : mf.fm.isByteSizeInput
+            ? `${fsPfx}ByteSizeInput`
+            : outermostParamMbtType(mf.fm)
+      outMbtParams.push(mf.requiredField ? `${mf.fnName}~ : ${fieldMbt}` : `${mf.fnName}? : ${fieldMbt}`)
+      if (mf.fm.allowedLiterals?.length) {
+        outDocNotes.push(`- **Allowed \`${mf.fnName}\`**: ${mf.fm.allowedLiterals.map((l) => `\`${l}\``).join(" | ")}`)
+      }
+    }
+    return {
+      mappedFields,
+      mbtParams: outMbtParams,
+      extraDocNotes: outDocNotes,
+      hasAnyRequired: mappedFields.some((mf) => mf.requiredField),
+    }
+  }
+
+  const emitOptionPackExpr = (mappedFields, optFfiName) => {
+    const marshalCbField = (pn, fm, typed = false) => {
+      if (fm.arity === 0) {
+        const retBody = fm.retMapped.mbt === "Unit"
+          ? `{ ${pn}(); @ffi.ffi_undefined() }`
+          : toJsExpr(`${pn}()`, fm.retMapped)
+        return typed ? `fn() -> @ffi.Js { ${retBody} }` : `fn() { ${retBody} }`
+      }
+      if (fm.arity === 1 && fm.isPredicate) {
+        return typed
+          ? `fn(_fx : @ffi.Js) -> Bool { ${pn}(${fromJsExpr("_fx", fm.argMapped)}) }`
+          : `fn(_fx) { ${pn}(${fromJsExpr("_fx", fm.argMapped)}) }`
+      }
+      if (fm.arity === 1) {
+        const retBody = fm.retMapped.mbt === "Unit"
+          ? `{ ${pn}(${fromJsExpr("_fx", fm.argMapped)}); @ffi.ffi_undefined() }`
+          : toJsExpr(`${pn}(${fromJsExpr("_fx", fm.argMapped)})`, fm.retMapped)
+        return typed ? `fn(_fx : @ffi.Js) -> @ffi.Js { ${retBody} }` : `fn(_fx) { ${retBody} }`
+      }
+      if (fm.arity === 2 && fm.isPredicate) {
+        return typed
+          ? `fn(_fx0 : @ffi.Js, _fx1 : @ffi.Js) -> Bool { ${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)}) }`
+          : `fn(_fx0, _fx1) { ${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)}) }`
+      }
+      const retBody = fm.retMapped.mbt === "Unit"
+        ? `{ ${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)}); @ffi.ffi_undefined() }`
+        : toJsExpr(`${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)})`, fm.retMapped)
+      return typed ? `fn(_fx0 : @ffi.Js, _fx1 : @ffi.Js) -> @ffi.Js { ${retBody} }` : `fn(_fx0, _fx1) { ${retBody} }`
+    }
+    return `${optFfiName}(${mappedFields
+      .map((mf) => {
+        if (mf.fm.isFn) {
+          return mf.requiredField
+            ? marshalCbField(mf.fnName, mf.fm, false)
+            : `match ${mf.fnName} { Some(_cb) => @ffi.js(${marshalCbField("_cb", mf.fm, true)}); None => @ffi.ffi_undefined() }`
+        }
+        const isDirectHandle = mf.fm.isDurationInput || mf.fm.isDateTimeInput || mf.fm.isByteSizeInput
+        if (mf.requiredField) {
+          return isDirectHandle ? `@ffi.js(${mf.fnName})` : toJsExpr(mf.fnName, mf.fm)
+        }
+        return isDirectHandle
+          ? `match ${mf.fnName} { Some(_ov) => @ffi.js(_ov); None => @ffi.ffi_undefined() }`
+          : `match ${mf.fnName} { Some(_ov) => ${toJsExpr("_ov", mf.fm)}; None => @ffi.ffi_undefined() }`
+      })
+      .join(", ")})`
+  }
+
   const buildParams = (params, modShort, expName, ctx, { reservedSelf = false, allowRestArray = false } = {}) => {
     const mbtParams = []
     const ffiParams = []
@@ -2923,6 +3265,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
     const extraDocNotes = []
     const seenPn = new Set(reservedSelf ? ["self"] : [])
     const paramMeta = []
+    const opaqueInputCandidates = []
     let durIdx = 0
     let dtIdx = 0
     let bsIdx = 0
@@ -2944,7 +3287,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         siteLabel: `${modShort}.${expName}(${p.name})`,
       }
 
-      // Phase 10 WS-1.1: Expand optional option bags (up to 32 fields) and required/inline object bags (up to 12 fields, including required callbacks)
+      // Phase 10 WS-1.1 + Round 2: Expand optional option bags (up to 32 fields) and required/inline object bags (up to 12 fields)
       const unwrappedForBag = parseNullishUnion(p.typeStr, p.nullable).inner
       const candidateFields =
         Array.isArray(p.optionFields) && p.optionFields.length > 0
@@ -2956,245 +3299,22 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         candidateFields.length <= 32 &&
         candidateFields.every((f) => f.optional)
       const isReqBag =
+        !p.optional &&
         candidateFields.length > 0 &&
-        candidateFields.length <= 12 &&
-        (!p.optional || candidateFields.some((f) => !f.optional))
+        candidateFields.length <= 12
       if (isOptBag || isReqBag) {
-        const dryCtx = {
-          ...paramCtx,
-          dryOpaque: true,
-          sawDryOpaque: false,
-          inOptionField: !isReqBag,
-          forceInt32: false,
-          taken: new Set(paramCtx?.taken ?? []),
-          activeTypeVars: new Map(paramCtx?.activeTypeVars ?? []),
-          boundInputTypeVars: new Set(paramCtx?.boundInputTypeVars ?? []),
-          flags: { hasUnusableFallbackER: false },
-        }
-        const mappedFields = []
-        const seenOptField = new Set(seenPn)
-        let collision = false
-        const hasOpaqueFallback = (m) => {
-          if (!m) return false
-          return Boolean(
-            m.isOpaqueFallback ||
-              hasOpaqueFallback(m.innerMapped) ||
-              hasOpaqueFallback(m.valMapped) ||
-              hasOpaqueFallback(m.okMapped) ||
-              hasOpaqueFallback(m.errMapped) ||
-              hasOpaqueFallback(m.baseMapped) ||
-              hasOpaqueFallback(m.argMapped) ||
-              hasOpaqueFallback(m.arg0Mapped) ||
-              hasOpaqueFallback(m.arg1Mapped) ||
-              hasOpaqueFallback(m.retMapped),
-          )
-        }
-        const hasCallbackFallback = (m) => {
-          if (!m) return false
-          return Boolean(
-            m.isOpaqueFallback ||
-              m.isSyntheticFallback ||
-              m.mbt === "Unknown" ||
-              m.mbt === "@Schema.Unknown" ||
-              hasCallbackFallback(m.innerMapped) ||
-              hasCallbackFallback(m.valMapped) ||
-              hasCallbackFallback(m.okMapped) ||
-              hasCallbackFallback(m.errMapped) ||
-              hasCallbackFallback(m.baseMapped) ||
-              hasCallbackFallback(m.argMapped) ||
-              hasCallbackFallback(m.arg0Mapped) ||
-              hasCallbackFallback(m.arg1Mapped) ||
-              hasCallbackFallback(m.retMapped),
-          )
-        }
-        // Phase 11A.3 Layer 1 (Bucket C): Map simple non-generic IR v8 callback optionFields cleanly
-        const mapCallbackOptionField = (f, cbBaseCtx) => {
-          if (!f?.isCallback || !Array.isArray(f.cbParams) || !f.cbReturn) return undefined
-          const arity = f.cbArity ?? f.cbParams.length
-          if (arity < 0 || arity > 2) return undefined
-          const cbCtx = {
-            ...cbBaseCtx,
-            inFn: true,
-            inOptionField: true,
-            forceInt32: false,
-            allowExistingOpaque: true,
-            sawDryOpaque: false,
-            flags: { hasUnusableFallbackER: false },
-          }
-          const mapLeaf = (rawStr, pos, hint, meta) => {
-            const trimmed = (rawStr ?? "").trim()
-            if (/^\(\s*\)\s*=>\s*(?:void|undefined)$/.test(trimmed)) {
-              return { mbt: "() -> Unit", isVoidThunk: true }
-            }
-            const m = mapType(trimmed, pos, hint, cbCtx, meta)
-            if (!m || cbCtx.sawDryOpaque || cbCtx.flags.hasUnusableFallbackER || hasCallbackFallback(m)) return undefined
-            if (m.isFn) return undefined
-            if (m.isTypeVar && !cbBaseCtx?.boundInputTypeVars?.has(m.mbt)) return undefined
-            return m
-          }
-          const argMappedList = []
-          for (let ci = 0; ci < arity; ci++) {
-            const cp = f.cbParams[ci]
-            const rawParamStr = cp.optional && !/\bundefined\b/.test(cp.typeStr) ? `${cp.typeStr} | undefined` : cp.typeStr
-            const am = mapLeaf(rawParamStr, "out", `${modShort}${pascal(f.name)}Arg${ci}`, {
-              nullable: cp.nullable,
-              isDurationInput: cp.isDurationInput,
-              isDuration: cp.isDuration,
-              isDateTimeInput: cp.isDateTimeInput,
-              isByteSizeInput: cp.isByteSizeInput,
-              typeAliasName: cp.typeAliasName,
-              typeAliasModule: cp.typeAliasModule,
-              stringLiteralMembers: cp.stringLiteralMembers,
-            })
-            if (!am || am.mbt === "Unit") return undefined
-            argMappedList.push(am)
-          }
-          const retStr = (f.cbReturn.typeStr ?? "void").trim()
-          const retM =
-            retStr === "void" || retStr === "undefined"
-              ? { mbt: "Unit" }
-              : mapLeaf(retStr, "in", `${modShort}${pascal(f.name)}Ret`, {
-                  nullable: f.cbReturn.nullable,
-                  isDurationInput: f.cbReturn.isDurationInput,
-                  isDuration: f.cbReturn.isDuration,
-                  isDateTimeInput: f.cbReturn.isDateTimeInput,
-                  isByteSizeInput: f.cbReturn.isByteSizeInput,
-                  typeAliasName: f.cbReturn.typeAliasName,
-                  typeAliasModule: f.cbReturn.typeAliasModule,
-                  stringLiteralMembers: f.cbReturn.stringLiteralMembers,
-                })
-          if (!retM) return undefined
-          const paramSig = argMappedList.map((a) => (a.isVoidThunk ? `(${a.mbt})` : a.mbt)).join(", ")
-          const retSig = retM.mbt
-          const baseObj = {
-            mbt: `(${paramSig}) -> ${retSig}`,
-            isFn: true,
-            isCallbackOption: true,
-            arity,
-            retMapped: retM,
-            isPredicate: retM.mbt === "Bool",
-          }
-          if (arity === 1) baseObj.argMapped = argMappedList[0]
-          if (arity === 2) {
-            baseObj.arg0Mapped = argMappedList[0]
-            baseObj.arg1Mapped = argMappedList[1]
-          }
-          return baseObj
-        }
-        for (const f of candidateFields) {
-          if (!isReqBag && f.typeStr.includes("=>") && !f.isCallback) continue
-          dryCtx.sawDryOpaque = false
-          dryCtx.flags.hasUnusableFallbackER = false
-          dryCtx.forceInt32 = UI_INT32_PARAM_TABLE.has(`${modShort}.${expName}.${f.name}`)
-          const parsedF = parseNullishUnion(f.typeStr, f.nullable)
-          const fm = f.isCallback
-            ? mapCallbackOptionField(f, dryCtx)
-            : mapCoreType(parsedF.inner, "in", `${modShort}${pascal(f.name)}`, dryCtx, {
-                isDurationInput: f.isDurationInput,
-                isDuration: f.isDuration,
-                isDateTimeInput: f.isDateTimeInput,
-                isByteSizeInput: f.isByteSizeInput,
-                typeAliasName: f.typeAliasName,
-                typeAliasModule: f.typeAliasModule,
-                stringLiteralMembers: f.stringLiteralMembers,
-              })
-          if (!fm || dryCtx.sawDryOpaque || dryCtx.flags.hasUnusableFallbackER || hasOpaqueFallback(fm)) continue
-          if (fm.isFn && !isReqBag && !f.isCallback) continue
-          const fnField = ident(f.name)
-          if (seenOptField.has(fnField)) {
-            collision = true
-            break
-          }
-          seenOptField.add(fnField)
-          const safeJsKey = /^[A-Za-z_$][\w$]*$/.test(f.name) ? (RESERVED_IDENT.has(f.name) ? `opt_${f.name}` : f.name) : fnField
-          mappedFields.push({ rawKey: f.name, jsKey: safeJsKey, fnName: fnField, fm, parsedF, fMeta: f, requiredField: !f.optional })
-        }
-        const reqFieldCount = candidateFields.filter((f) => !f.optional).length
-        const mappedReqCount = mappedFields.filter((mf) => mf.requiredField).length
-        const reqBagComplete = !isReqBag || mappedReqCount === reqFieldCount
-        if (!collision && mappedFields.length > 0 && reqBagComplete) {
-          // Commit any non-dry generated enums / bound type vars now that expansion succeeded
-          const commitCtx = {
-            ...paramCtx,
-            dryOpaque: false,
-            inOptionField: !isReqBag,
-            forceInt32: false,
-          }
-          for (const mf of mappedFields) {
-            commitCtx.forceInt32 = UI_INT32_PARAM_TABLE.has(`${modShort}.${expName}.${mf.rawKey}`)
-            mf.fm = mf.fMeta.isCallback
-              ? mapCallbackOptionField(mf.fMeta, commitCtx)
-              : mapCoreType(mf.parsedF.inner, "in", `${modShort}${pascal(mf.rawKey)}`, commitCtx, {
-                  isDurationInput: mf.fMeta.isDurationInput,
-                  isDuration: mf.fMeta.isDuration,
-                  isDateTimeInput: mf.fMeta.isDateTimeInput,
-                  isByteSizeInput: mf.fMeta.isByteSizeInput,
-                  typeAliasName: mf.fMeta.typeAliasName,
-                  typeAliasModule: mf.fMeta.typeAliasModule,
-                  stringLiteralMembers: mf.fMeta.stringLiteralMembers,
-                })
-            if (mf.fMeta.isCallback) {
-              emittedCallbackOptions.push({ pkg: pkgName, site: `${modShort}.${expName}`, field: mf.fnName, sig: mf.fm.mbt })
-            }
-            seenPn.add(mf.fnName)
-            const fieldMbt = mf.fm.isDurationInput
-              ? `${effPfx}Duration`
-              : mf.fm.isDateTimeInput
-                ? `${dataPfx}DateTimeInput`
-                : mf.fm.isByteSizeInput
-                  ? `${fsPfx}ByteSizeInput`
-                  : outermostParamMbtType(mf.fm)
-            mbtParams.push(mf.requiredField ? `${mf.fnName}~ : ${fieldMbt}` : `${mf.fnName}? : ${fieldMbt}`)
-            if (mf.fm.allowedLiterals?.length) {
-              extraDocNotes.push(`- **Allowed \`${mf.fnName}\`**: ${mf.fm.allowedLiterals.map((l) => `\`${l}\``).join(" | ")}`)
-            }
-          }
-          const hasAnyRequired = mappedFields.some((mf) => mf.requiredField)
-          const optFfiName = allocOrReuseOptsFfi(mappedFields, `ffi_opts_${snake(modShort)}_${ident(p.name)}`, { required: hasAnyRequired })
-          const marshalCbField = (pn, fm, typed = false) => {
-            if (fm.arity === 0) {
-              const retBody = fm.retMapped.mbt === "Unit"
-                ? `{ ${pn}(); @ffi.ffi_undefined() }`
-                : toJsExpr(`${pn}()`, fm.retMapped)
-              return typed ? `fn() -> @ffi.Js { ${retBody} }` : `fn() { ${retBody} }`
-            }
-            if (fm.arity === 1 && fm.isPredicate) {
-              return typed
-                ? `fn(_fx : @ffi.Js) -> Bool { ${pn}(${fromJsExpr("_fx", fm.argMapped)}) }`
-                : `fn(_fx) { ${pn}(${fromJsExpr("_fx", fm.argMapped)}) }`
-            }
-            if (fm.arity === 1) {
-              const retBody = fm.retMapped.mbt === "Unit"
-                ? `{ ${pn}(${fromJsExpr("_fx", fm.argMapped)}); @ffi.ffi_undefined() }`
-                : toJsExpr(`${pn}(${fromJsExpr("_fx", fm.argMapped)})`, fm.retMapped)
-              return typed ? `fn(_fx : @ffi.Js) -> @ffi.Js { ${retBody} }` : `fn(_fx) { ${retBody} }`
-            }
-            if (fm.arity === 2 && fm.isPredicate) {
-              return typed
-                ? `fn(_fx0 : @ffi.Js, _fx1 : @ffi.Js) -> Bool { ${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)}) }`
-                : `fn(_fx0, _fx1) { ${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)}) }`
-            }
-            const retBody = fm.retMapped.mbt === "Unit"
-              ? `{ ${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)}); @ffi.ffi_undefined() }`
-              : toJsExpr(`${pn}(${fromJsExpr("_fx0", fm.arg0Mapped)}, ${fromJsExpr("_fx1", fm.arg1Mapped)})`, fm.retMapped)
-            return typed ? `fn(_fx0 : @ffi.Js, _fx1 : @ffi.Js) -> @ffi.Js { ${retBody} }` : `fn(_fx0, _fx1) { ${retBody} }`
-          }
-          const packExpr = `${optFfiName}(${mappedFields
-            .map((mf) => {
-              if (mf.fm.isFn) {
-                return mf.requiredField
-                  ? marshalCbField(mf.fnName, mf.fm, false)
-                  : `match ${mf.fnName} { Some(_cb) => @ffi.js(${marshalCbField("_cb", mf.fm, true)}); None => @ffi.ffi_undefined() }`
-              }
-              const isDirectHandle = mf.fm.isDurationInput || mf.fm.isDateTimeInput || mf.fm.isByteSizeInput
-              if (mf.requiredField) {
-                return isDirectHandle ? `@ffi.js(${mf.fnName})` : toJsExpr(mf.fnName, mf.fm)
-              }
-              return isDirectHandle
-                ? `match ${mf.fnName} { Some(_ov) => @ffi.js(_ov); None => @ffi.ffi_undefined() }`
-                : `match ${mf.fnName} { Some(_ov) => ${toJsExpr("_ov", mf.fm)}; None => @ffi.ffi_undefined() }`
-            })
-            .join(", ")})`
+        const bagRes = mapOptionBagFields(candidateFields, paramCtx, {
+          modShort,
+          scopeLabel: expName,
+          seenNames: seenPn,
+          isReqBag,
+          requireAllRequiredFields: isReqBag,
+        })
+        if (bagRes) {
+          mbtParams.push(...bagRes.mbtParams)
+          extraDocNotes.push(...bagRes.extraDocNotes)
+          const optFfiName = allocOrReuseOptsFfi(bagRes.mappedFields, `ffi_opts_${snake(modShort)}_${ident(p.name)}`, { required: bagRes.hasAnyRequired })
+          const packExpr = emitOptionPackExpr(bagRes.mappedFields, optFfiName)
           let pnOpt = ident(p.name)
           while (seenPn.has(pnOpt)) pnOpt += "_"
           seenPn.add(pnOpt)
@@ -3236,6 +3356,21 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
       const mapped = mapType(p.typeStr, "in", fallbackParamHint, paramCtx, pMetaObj)
       if (!mapped) return undefined
       if (p.isRest && !mapped.isArray) return undefined
+      const targetHandle = mapped.optional && mapped.baseMapped ? mapped.baseMapped.mbt : mapped.mbt
+      if (
+        candidateFields.length > 0 &&
+        /^[A-Z][A-Za-z0-9_]*$/.test(targetHandle) &&
+        opaqueTypes.has(targetHandle)
+      ) {
+        opaqueInputCandidates.push({
+          hName: targetHandle,
+          fields: candidateFields,
+          declMod: p.typeDeclModule ?? null,
+          declName: p.typeDeclName ?? null,
+          modSpec: ctx?.modSpec ?? "",
+          paramName: p.name,
+        })
+      }
 
       // Q5.3 + Stage 10B-2: Use `self` for MoonBit first receiver parameter when TS param is `self`
       // (keep `self_` in extern "js"); for any non-receiver `self` parameter (idx > 0, service method, or optional),
@@ -3442,7 +3577,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         declaringModule: p.typeDeclModule ?? p.declaringModule,
       })
     }
-    return { mbtParams, ffiParams, directFfiParams, jsArgNames, jsCallArgs, callExprs, directCallExprs, durTparams, paramMeta, extraDocNotes, seenPn }
+    return { mbtParams, ffiParams, directFfiParams, jsArgNames, jsCallArgs, callExprs, directCallExprs, durTparams, paramMeta, extraDocNotes, seenPn, opaqueInputCandidates }
   }
 
   // A service declared by another opraying/ui package this one may import (lower PKG_LAYER).
@@ -3783,6 +3918,28 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           const fName = allocFfiName(`ffi_${snake(primaryType)}_${mIdent}`)
           return { pubName: fKey, ffiName: fName, isMethod: true }
         }
+      }
+    }
+
+    // Companion `Type::make` promotion (e.g., `Command.make` -> `Command::make`, `Router.make` -> `Router::make`)
+    if (exp.kind === "fn" && exp.name === "make") {
+      const retBase = unwrapPrimaryReturnBase(retMapped)
+      const isValidCompanion = (cand) =>
+        Boolean(cand) &&
+        !handOverlay.genericTypes?.has(cand) &&
+        !RESERVED_TYPE_NAMES.has(cand) &&
+        (emittedTypes.has(cand) || opaqueTypes.has(cand) || localServices.has(cand))
+      let companion = [modTypes[0], modShort, `${pkgName}${modShort}`].find(isValidCompanion) ?? null
+      if (!companion && retBase && modShort === retBase && isValidCompanion(retBase)) {
+        companion = retBase
+      }
+      if (companion && !usedFnNames.has(`${companion}::make`)) {
+        if (firstP?.pn === "self") {
+          renameFirstParamFromSelf(bp, deriveSelfParamName(firstP.mapped, bp.seenPn), true)
+        }
+        const mKey = `${companion}::make`
+        usedFnNames.add(mKey)
+        return { pubName: mKey, ffiName: allocFfiName(`ffi_${snake(companion)}_make`), isMethod: true }
       }
     }
 
@@ -4313,10 +4470,12 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
             renameFirstParamFromSelf(bp, deriveSelfParamName(bp.paramMeta[0].mapped, bp.seenPn), true)
           }
         }
-        const { mbtParams, ffiParams, directFfiParams, jsArgNames, callExprs, directCallExprs, durTparams, extraDocNotes } = bp
-        const fnName = allocFnName(modSpec, exp.name)
         const meta = resolveLayerMeta(modSpec, exp.returnShape, ctx)
-        const ffiName = allocFfiName(`ffi_${fnName}`)
+        const { pubName: fnName, ffiName } = pickPubSymbol(modSpec, exp, bp, {
+          mbt: meta.mbtROut.replace(/^@(?:Effect\.)?Provided\[(.*)\]$/, "$1"),
+        })
+        recordOpaqueInputFields(bp, modSpec)
+        const { mbtParams, ffiParams, directFfiParams, jsArgNames, callExprs, directCallExprs, durTparams, extraDocNotes } = bp
         const layerRetSig = `${effPfx}Layer[${meta.mbtROut}, ${meta.mbtErr}, RIn]`
         const tparams = assembleTparams([...ctx.boundInputTypeVars], durTparams, {
           includeE: !meta.hasFixedErr,
@@ -4376,6 +4535,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           continue
         }
         const { pubName, ffiName } = pickPubSymbol(modSpec, exp, bp, retAMapped)
+        recordOpaqueInputFields(bp, modSpec)
         recordOpaqueReturnFields(retAMapped, exp.returnShape.aReturnFields, exp.returnShape.aReturnFieldsMeta, { modSpec, upstreamRef })
         const errInfo = classifyTsError(exp.returnShape.e, ctx, exp.returnShape.eResolved)
         const { reqConstraint, capLines } = collectReqs(exp.returnShape.r, "R")
@@ -4443,6 +4603,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           continue
         }
         const { pubName, ffiName } = pickPubSymbol(modSpec, exp, bp, retAMapped)
+        recordOpaqueInputFields(bp, modSpec)
         recordOpaqueReturnFields(retAMapped, exp.returnShape.aReturnFields, exp.returnShape.aReturnFieldsMeta, { modSpec, upstreamRef })
         const errInfo = classifyTsError(exp.returnShape.e, ctx, exp.returnShape.eResolved)
         const { reqConstraint, capLines } = collectReqs(exp.returnShape.r, "R")
@@ -4509,6 +4670,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           continue
         }
         const { pubName, ffiName } = pickPubSymbol(modSpec, exp, bp, retAMapped)
+        recordOpaqueInputFields(bp, modSpec)
         recordOpaqueReturnFields(retAMapped, exp.returnShape.aReturnFields, exp.returnShape.aReturnFieldsMeta, { modSpec, upstreamRef })
         const errInfo = classifyTsError(exp.returnShape.e, ctx, exp.returnShape.eResolved)
         const { reqConstraint, capLines } = collectReqs(exp.returnShape.r, "R")
@@ -4609,6 +4771,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           continue
         }
         const { pubName, ffiName } = pickPubSymbol(modSpec, exp, bp, retMapped)
+        recordOpaqueInputFields(bp, modSpec)
         recordOpaqueReturnFields(retMapped, exp.returnFields, exp.returnFieldsMeta, { modSpec, upstreamRef })
         const expDoc = formatDocLines({
           docBody: exp.docBody,
@@ -4715,6 +4878,53 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
   const emittedFromJson = []
   const disqualifiedFromJson = []
   const emittedRecordGetters = []
+  const opaqueMakeBlocks = new Map()
+  for (const hName of [...opaqueTypes.keys()].sort()) {
+    const inInfo = opaqueInputFields.get(hName)
+    const makeKey = `${hName}::make`
+    if (
+      !returnedOpaqueTypes.has(hName) &&
+      !handOverlay.genericTypes?.has(hName) &&
+      !usedFnNames.has(makeKey) &&
+      inInfo &&
+      !inInfo.conflict &&
+      inInfo.fields.length > 0
+    ) {
+      const makeRes = mapOptionBagFields(
+        inInfo.fields,
+        {
+          activeTypeVars: new Map(),
+          candidateTypeVars: new Set(),
+          unconstrainedTpNames: new Set(),
+          specializedTypeVars: new Map(),
+          taken: new Set(),
+          boundInputTypeVars: new Set(),
+          allowDurationInput: true,
+          modSpec: inInfo.declMod || inInfo.modSpec,
+          flags: { hasUnusableFallbackER: false },
+        },
+        {
+          modShort: hName,
+          scopeLabel: "make",
+          seenNames: new Set(),
+          isReqBag: false,
+          requireAllRequiredFields: true,
+          recordCallbackStats: false,
+          allowExistingOpaque: true,
+        },
+      )
+      if (makeRes) {
+        usedFnNames.add(makeKey)
+        const makeFfiName = allocOrReuseOptsFfi(makeRes.mappedFields, `ffi_make_${snake(hName)}`, { required: true })
+        const makePackExpr = emitOptionPackExpr(makeRes.mappedFields, makeFfiName)
+        const extraMakeDocs = makeRes.extraDocNotes.length ? `\n///\n${makeRes.extraDocNotes.map((l) => `/// ${l}`).join("\n")}` : ""
+        opaqueMakeBlocks.set(
+          hName,
+          `///|\n/// Construct a \`${hName}\` option/configuration handle.${extraMakeDocs}\n///\n/// - **Extension**: Generated typed constructor for opaque handle \`${hName}\`.\npub fn ${makeKey}(${makeRes.mbtParams.join(", ")}) -> ${hName} {\n  ${makePackExpr}.cast()\n}\n`,
+        )
+      }
+    }
+  }
   const files = {}
   if (layerEnvStructs.size > 0) {
     const envLines = [
@@ -4870,6 +5080,11 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           typeLines.push(`///|\n${docBlock}\n${warnAttr}pub fn ${getterKey}(self : ${hName}) -> ${fm.mbt} {\n  ${bodyCall}\n}\n`)
           emittedRecordGetters.push({ pkg: pkgName, type: hName, field: mName, mbt: fm.mbt })
         }
+      }
+
+      const makeBlock = opaqueMakeBlocks.get(hName)
+      if (makeBlock) {
+        typeLines.push(makeBlock)
       }
 
       const jMeta = opaqueJsonMeta.get(hName)

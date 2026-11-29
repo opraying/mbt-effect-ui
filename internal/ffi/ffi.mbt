@@ -1729,12 +1729,21 @@ extern "js" fn ffi_router_cmd_service_factory() -> Js = "Service"
 extern "js" fn ffi_router_outcome_literals(vals : FixedArray[String]) -> Js = "Literals"
 
 ///|
-extern "js" fn ffi_cached_router_cmd_make(
+extern "js" fn ffi_router_cmd_from_upstream(
+  export_name : String,
   key : String,
   make_factory : () -> Js,
   outcome_schema : Js,
 ) -> Js =
-  #| (key, makeFactory, outcomeSchema) => {
+  #| (exportName, key, makeFactory, outcomeSchema) => {
+  #|   if (typeof require === "function") {
+  #|     try {
+  #|       const mod = require("@effect/ui/Router");
+  #|       if (mod && mod[exportName] && typeof mod[exportName].make === "function") {
+  #|         return mod[exportName].make({});
+  #|       }
+  #|     } catch {}
+  #|   }
   #|   const cache = (globalThis[Symbol.for("opraying/ui/routerCmds")] ??= new Map());
   #|   let svc = cache.get(key);
   #|   if (svc === undefined) {
@@ -1745,11 +1754,12 @@ extern "js" fn ffi_cached_router_cmd_make(
   #| }
 
 ///|
-/// Build an upstream-compatible `@effect/ui/Router/Back` Command (`Outcome = "navigated" | "blocked"`).
+/// Build an upstream `@effect/ui/Router.Back` Command (`Outcome = "navigated" | "blocked"`).
 ///
 /// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
 pub fn ffi_router_back_make() -> Js {
-  ffi_cached_router_cmd_make(
+  ffi_router_cmd_from_upstream(
+    "Back",
     "@effect/ui/Router/Back",
     ffi_router_cmd_service_factory,
     ffi_router_outcome_literals(["navigated", "blocked"]),
@@ -1757,11 +1767,12 @@ pub fn ffi_router_back_make() -> Js {
 }
 
 ///|
-/// Build an upstream-compatible `@effect/ui/Router/Forward` Command (`Outcome = "navigated" | "blocked"`).
+/// Build an upstream `@effect/ui/Router.Forward` Command (`Outcome = "navigated" | "blocked"`).
 ///
 /// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
 pub fn ffi_router_forward_make() -> Js {
-  ffi_cached_router_cmd_make(
+  ffi_router_cmd_from_upstream(
+    "Forward",
     "@effect/ui/Router/Forward",
     ffi_router_cmd_service_factory,
     ffi_router_outcome_literals(["navigated", "blocked"]),

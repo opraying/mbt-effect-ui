@@ -1003,6 +1003,40 @@ pub fn[A, B, R] SubItem::map(
 }
 
 ///|
+/// Filter and transform emitted messages of a `SubItem`, dropping `None` emissions while keeping `Router` settlement intact.
+///
+/// - **Extension**: Partial functor map over `SubItem`.
+pub fn[A, B, R] SubItem::filter_map(
+  self : SubItem[A, R],
+  f : (A) -> B?,
+) -> SubItem[B, R] {
+  let dispatch = fn(
+    a : @ffi.Js,
+    on_some : (@ffi.Js) -> Unit,
+    on_none : () -> Unit,
+  ) -> Unit {
+    match f(@ffi.unbox_value(a)) {
+      Some(b) => on_some(@ffi.box_value(b))
+      None => on_none()
+    }
+  }
+  let stream_fn = fn(a : @ffi.Js) -> @ffi.Js? {
+    match f(@ffi.unbox_value(a)) {
+      Some(b) => Some(@ffi.box_value(b))
+      None => None
+    }
+  }
+  let st : @Stream.Stream[@ffi.Js, @Effect.NoError, R] = ffi_sub_stream(
+    @ffi.js(self),
+  ).cast()
+  ffi_sub_filter_with_stream(
+    @ffi.js(self),
+    @ffi.js(st.filter_map(stream_fn)),
+    dispatch,
+  ).cast()
+}
+
+///|
 /// Construct a keyed Subscription driven by an Effect `Stream`.
 ///
 /// - **Extension**: Typed Stream subscription wrapper over `@effect/ui/Subscription.make`.
@@ -1050,6 +1084,34 @@ extern "js" fn ffi_sub_with_stream(
   #|     stream: st,
   #|     [DIRECT]: (context, emit, fail, enter) =>
   #|       connect(context, (message, accepted) => emit(f(message), accepted), fail, enter),
+  #|   };
+  #| }
+
+///|
+extern "js" fn ffi_sub_filter_with_stream(
+  sub : @ffi.Js,
+  st : @ffi.Js,
+  dispatch : (@ffi.Js, (@ffi.Js) -> Unit, () -> Unit) -> Unit,
+) -> @ffi.Js =
+  #| (s, st, dispatch) => {
+  #|   const DIRECT = Symbol.for("@effect/ui/Subscription/direct");
+  #|   const connect = s[DIRECT];
+  #|   if (typeof connect !== "function") return { ...s, stream: st };
+  #|   return {
+  #|     ...s,
+  #|     stream: st,
+  #|     [DIRECT]: (context, emit, fail, enter) =>
+  #|       connect(
+  #|         context,
+  #|         (message, accepted) =>
+  #|           dispatch(
+  #|             message,
+  #|             (mapped) => emit(mapped, accepted),
+  #|             () => { if (typeof accepted === "function") accepted(); },
+  #|           ),
+  #|         fail,
+  #|         enter,
+  #|       ),
   #|   };
   #| }
 

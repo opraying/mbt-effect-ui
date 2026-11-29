@@ -510,3 +510,101 @@ async test "query values without value_schema: structs hydrate, enums are refetc
   )
   assert_eq(state, "{\"~deferred\":[\"/FreeTierQuery\"],\"~query\":{}}")
 }
+
+///|
+priv enum GlobalSubMsg {
+  GotKeydown(String)
+  GotCustom
+}
+
+///|
+priv struct GlobalSubEnv {
+  scope : @Effect.Provided[@Effect.Scope]
+  host : @Effect.Provided[@UiTesting.TestHost]
+  events : @Effect.Provided[@UiHtmlTesting.TestGlobalEvents]
+}
+
+///|
+impl @Effect.HasScope for GlobalSubEnv with fn scope_cap(self) {
+  self.scope
+}
+
+///|
+impl @UiTesting.HasTestHost for GlobalSubEnv with fn test_host_cap(self) {
+  self.host
+}
+
+///|
+impl @UiHtmlTesting.HasTestGlobalEvents for GlobalSubEnv with fn test_global_events_cap(
+  self,
+) {
+  self.events
+}
+
+///|
+async test "DOM on_document_event and on_custom_event_typed subscriptions dispatch messages into update" {
+  let comp : @Ui.UiComp[Unit, Array[String], GlobalSubMsg, @Effect.NoEnv] = @UiHtml.html_component(
+    "GlobalSubComp",
+    init=fn(ctx) { ctx.set([]) },
+    update=fn(ctx, msg) {
+      let next = ctx.model().copy()
+      match msg {
+        GotKeydown(k) => next.push("key:" + k)
+        GotCustom => next.push("custom:ping")
+      }
+      ctx.set(next)
+    },
+    subscriptions=fn(_m, _p) {
+      [
+        @UiHtml.on_document_event("keydown", fn(ev) {
+          Some(GotKeydown(ev.key()))
+        }),
+        @UiHtml.on_custom_event_typed("ping", fn(_) { Some(GotCustom) }),
+      ]
+    },
+    view=fn(h, log) { @UiHtml.html_div(h).text_child(log.join(",")) },
+  )
+  let prog : @Effect.Effect[Array[String], Error, GlobalSubEnv] = @Effect.gen(g => {
+    let root = @UiTesting.mount_test_root(comp, ()).bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    let _ = @UiHtmlTesting.test_global_events_fire("document", "keydown").bind(
+      g,
+    )
+    let _ = @UiHtmlTesting.test_global_events_fire_custom_event("ping").bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    root.model()
+  })
+  let host_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let ev_layer : @Effect.Layer[
+    @Effect.Provided[@UiHtmlTesting.TestGlobalEvents],
+    Error,
+    @Effect.NoEnv,
+  ] = @UiHtmlTesting.test_global_events_layer()
+  let combined : @Effect.Layer[
+    (
+      @UiTesting.TestHostProvided,
+      @Effect.Provided[@UiHtmlTesting.TestGlobalEvents],
+    ),
+    Error,
+    @Effect.NoEnv,
+  ] = host_layer.merge2(ev_layer, fn(h, ev) { (h, ev) })
+  let events_log = @Async.wait(
+    prog
+    .scoped_some(fn(
+      p : (
+        @UiTesting.TestHostProvided,
+        @Effect.Provided[@UiHtmlTesting.TestGlobalEvents],
+      ),
+      scope,
+    ) {
+      { scope, host: @UiTesting.HasTestHost::test_host_cap(p.0), events: p.1, }
+    })
+    .provide_layer_some(combined, fn(_, out) { out }),
+  )
+  assert_true(events_log.iter().any(fn(s) { s.has_prefix("key:") }))
+  assert_true(events_log.contains("custom:ping"))
+}

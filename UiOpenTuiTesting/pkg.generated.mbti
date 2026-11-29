@@ -21,9 +21,7 @@ pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events() -> @Effect.Effect[Tes
 
 pub fn[E, RIn] test_open_tui_events_layer() -> @Effect.Layer[TestOpenTuiEventsProvided, E, RIn]
 
-pub fn test_open_tui_events_make() -> TestOpenTuiEventsMakeOut
-
-pub fn test_open_tui_events_make_host_recorder(initial_rect? : Rect) -> TestOpenTuiEventsMakeHostRecorderOut
+pub fn test_open_tui_events_make_host_recorder(Rect?) -> TestOpenTuiEventsMakeHostRecorderOut
 
 pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events_paste(String) -> @Effect.Effect[Bool, E, R]
 
@@ -55,10 +53,12 @@ pub impl @UiOpenTui.HasHost for OpenTuiTestProvided
 #external
 pub type Rect
 pub fn Rect::from_json(@json.Json) -> Self
+pub fn Rect::make(x~ : Double, y~ : Double, width~ : Double, height~ : Double) -> Self
 
 #external
 pub type TestOpenTuiEvents
 pub fn[K] TestOpenTuiEvents::fire(Self, K, TestOpenTuiEventsPayload) -> Bool
+pub fn TestOpenTuiEvents::make() -> TestOpenTuiEventsMakeOut
 pub fn TestOpenTuiEvents::paste(Self, String) -> Bool
 pub fn TestOpenTuiEvents::press_key(Self, String, sequence? : String, ctrl? : Bool, shift? : Bool, meta? : Bool, option? : Bool, repeat? : Bool, event_type? : String, editable? : Bool) -> Bool
 pub fn TestOpenTuiEvents::release_key(Self, String, sequence? : String, ctrl? : Bool, shift? : Bool, meta? : Bool, option? : Bool, repeat? : Bool, event_type? : String, editable? : Bool) -> Bool
@@ -87,7 +87,7 @@ pub impl HasTestOpenTuiHost for TestOpenTuiEventsProvided
 #external
 pub type TestOpenTuiHost
 pub fn TestOpenTuiHost::clear(Self) -> Unit
-pub fn TestOpenTuiHost::rect(Self, Rect) -> Unit
+pub fn TestOpenTuiHost::rect(Self, x~ : Double, y~ : Double, width~ : Double, height~ : Double) -> Unit
 pub fn TestOpenTuiHost::service_id() -> String
 pub impl @Effect.ServiceTag for TestOpenTuiHost
 

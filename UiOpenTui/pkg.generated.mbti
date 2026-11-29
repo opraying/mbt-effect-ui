@@ -31,11 +31,11 @@ pub fn[E, RIn] open_tui_host_layer_from_renderer(CliRenderer, on_title? : (Strin
 
 pub fn[E, R] open_tui_host_make_host(CliRenderer, on_title? : (String) -> Unit) -> @Effect.Effect[Host, E, R]
 
-pub fn[E, RIn] open_tui_host_mount(Members, OpenTuiHostProps, head? : Bool) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn] open_tui_host_mount(Members, OpenTuiHostProps, query? : @json.Json, head? : Bool, renderer? : @json.Json) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[E, R : @Effect.HasScope] open_tui_host_mount_effect(Members, OpenTuiHostProps, head? : Bool) -> @Effect.Effect[Root, E, R]
+pub fn[E, R : @Effect.HasScope] open_tui_host_mount_effect(Members, OpenTuiHostProps, query? : @json.Json, head? : Bool, renderer? : @json.Json) -> @Effect.Effect[Root, E, R]
 
-pub fn[E, R] open_tui_host_run(Members, OpenTuiHostProps, head? : Bool) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] open_tui_host_run(Members, OpenTuiHostProps, query? : @json.Json, head? : Bool, renderer? : @json.Json) -> @Effect.Effect[Unit, E, R]
 
 pub fn[T] open_tui_keyboard_shortcuts(T) -> OpenTuiKeyboardShortcutsOut?
 

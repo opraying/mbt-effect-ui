@@ -45,15 +45,13 @@ pub fn[V] html_locator_value(V) -> String?
 
 pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] html_play_from_case(Case) -> @Effect.Effect[HtmlPlay, Error, R]
 
-pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] html_play_make(Members, HtmlPlayProps) -> @Effect.Effect[HtmlPlay, Error, R]
-
 pub fn[C, E, R : @Effect.HasScope] html_scene_make(C, Props) -> @Effect.Effect[Steps, E, R]
 
 pub fn[C] html_scene_start(C, Props) -> Steps
 
 pub fn[E, R : @Effect.HasScope] open_happy_dom(url? : String) -> @Effect.Effect[HappyDomWindow, E, R]
 
-pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, budget? : @Effect.Duration, static_? : Bool, log_size? : Int32, frames? : (Element) -> String) -> @Effect.Effect[Ssr, SsrError, R]
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, budget? : @Effect.Duration, static_? : Bool, query? : @json.Json, log_size? : Int32, frames? : (Element) -> String) -> @Effect.Effect[Ssr, SsrError, R]
 
 pub fn[Props, Model, Msg, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[Ssr, SsrError, R]
 
@@ -63,8 +61,6 @@ pub fn[E, R : HasTestAnimationFrames] test_animation_frames_fire(delta? : Double
 
 pub fn[E, RIn] test_animation_frames_layer() -> @Effect.Layer[@Effect.Provided[TestAnimationFrames], E, RIn]
 
-pub fn test_animation_frames_make() -> TestAnimationFramesMakeOut
-
 pub fn[E, R : HasTestFiles] test_files() -> @Effect.Effect[TestFiles, E, R]
 
 pub fn[E, R : HasTestFiles] test_files_choose(ArrayView[@UiHtml.WebFile]) -> @Effect.Effect[Unit, E, R]
@@ -72,8 +68,6 @@ pub fn[E, R : HasTestFiles] test_files_choose(ArrayView[@UiHtml.WebFile]) -> @Ef
 pub fn[E, R : HasTestFiles] test_files_dismiss() -> @Effect.Effect[Unit, E, R]
 
 pub fn[E, RIn] test_files_layer() -> @Effect.Layer[@Effect.Provided[TestFiles], E, RIn]
-
-pub fn test_files_make() -> TestFilesMakeOut
 
 pub fn[E, R : HasTestGlobalEvents] test_global_events() -> @Effect.Effect[TestGlobalEvents, E, R]
 
@@ -83,23 +77,17 @@ pub fn[E, R : HasTestGlobalEvents] test_global_events_fire_custom_event(String, 
 
 pub fn[E, RIn] test_global_events_layer() -> @Effect.Layer[@Effect.Provided[TestGlobalEvents], E, RIn]
 
-pub fn test_global_events_make() -> TestGlobalEventsMakeOut
-
 pub fn[E, R : HasTestImages] test_images() -> @Effect.Effect[TestImages, E, R]
 
-pub fn[E, R : HasTestImages] test_images_fail(ImageSource) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R : HasTestImages] test_images_fail(src? : String, src_set? : String, sizes? : String, cross_origin? : String, referrer_policy? : String) -> @Effect.Effect[Unit, E, R]
 
 pub fn[E, RIn] test_images_layer() -> @Effect.Layer[@Effect.Provided[TestImages], E, RIn]
 
-pub fn[E, R : HasTestImages] test_images_load(ImageSource) -> @Effect.Effect[Unit, E, R]
-
-pub fn test_images_make() -> TestImagesMakeOut
+pub fn[E, R : HasTestImages] test_images_load(src? : String, src_set? : String, sizes? : String, cross_origin? : String, referrer_policy? : String) -> @Effect.Effect[Unit, E, R]
 
 pub fn[E, R : HasTestMediaQueries] test_media_queries() -> @Effect.Effect[TestMediaQueries, E, R]
 
 pub fn[E, RIn] test_media_queries_layer() -> @Effect.Layer[@Effect.Provided[TestMediaQueries], E, RIn]
-
-pub fn test_media_queries_make() -> TestMediaQueriesMakeOut
 
 pub fn[E, R : HasTestMediaQueries] test_media_queries_set(String, Bool) -> @Effect.Effect[Unit, E, R]
 
@@ -127,13 +115,10 @@ pub fn HappyDomWindow::mount_root(Self, String, initial_html? : String) -> @UiHt
 
 #external
 pub type HtmlPlay
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] HtmlPlay::make(Members, HtmlPlayProps) -> @Effect.Effect[Self, Error, R]
 
 #external
 pub type HtmlPlayProps
-
-#external
-pub type ImageSource
-pub fn ImageSource::from_json(@json.Json) -> Self
 
 #external
 pub type Locator
@@ -149,9 +134,6 @@ pub type PickOptions
 pub fn PickOptions::accept(Self) -> Array[String]?
 pub fn PickOptions::capture(Self) -> String?
 pub fn PickOptions::multiple(Self) -> Bool?
-
-#external
-pub type Picked
 
 #external
 pub type Props
@@ -176,6 +158,7 @@ pub type Steps
 #external
 pub type TestAnimationFrames
 pub fn TestAnimationFrames::fire(Self, delta? : Double) -> Unit
+pub fn TestAnimationFrames::make() -> TestAnimationFramesMakeOut
 pub fn TestAnimationFrames::service_id() -> String
 pub impl @Effect.ServiceTag for TestAnimationFrames
 
@@ -185,9 +168,10 @@ pub type TestAnimationFramesMakeOut
 #external
 pub type TestFiles
 pub fn TestFiles::downloads(Self) -> Array[@UiHtml.WebFile]
+pub fn TestFiles::make() -> TestFilesMakeOut
 pub fn TestFiles::pending(Self) -> Array[PickOptions]
 pub fn TestFiles::service_id() -> String
-pub fn TestFiles::settle(Self, Picked) -> Unit
+pub fn TestFiles::settle(Self, opened~ : Bool, files~ : ArrayView[@UiHtml.WebFile]) -> Unit
 pub impl @Effect.ServiceTag for TestFiles
 
 #external
@@ -197,6 +181,7 @@ pub type TestFilesMakeOut
 pub type TestGlobalEvents
 pub fn[T, K] TestGlobalEvents::fire(Self, T, K, payload? : TestGlobalEventsPayload) -> Bool
 pub fn TestGlobalEvents::fire_custom_event(Self, String, default_prevented? : Bool, time_stamp? : Double, modal? : Bool, detail? : @Schema.Unknown) -> Bool
+pub fn TestGlobalEvents::make() -> TestGlobalEventsMakeOut
 pub fn TestGlobalEvents::service_id() -> String
 pub impl @Effect.ServiceTag for TestGlobalEvents
 
@@ -208,8 +193,9 @@ pub type TestGlobalEventsPayload
 
 #external
 pub type TestImages
+pub fn TestImages::make() -> TestImagesMakeOut
 pub fn TestImages::service_id() -> String
-pub fn TestImages::settle(Self, ImageSource, String) -> Unit
+pub fn TestImages::settle(Self, src? : String, src_set? : String, sizes? : String, cross_origin? : String, referrer_policy? : String, String) -> Unit
 pub impl @Effect.ServiceTag for TestImages
 
 #external
@@ -217,6 +203,7 @@ pub type TestImagesMakeOut
 
 #external
 pub type TestMediaQueries
+pub fn TestMediaQueries::make() -> TestMediaQueriesMakeOut
 pub fn TestMediaQueries::service_id() -> String
 pub fn TestMediaQueries::set(Self, String, Bool) -> Unit
 pub impl @Effect.ServiceTag for TestMediaQueries

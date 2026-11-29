@@ -416,20 +416,33 @@ pub fn[R, Msg, Env : HasRouter] TypedRoutes::subscription(
   ignore(_cap)
   let raw = self.raw
   let decode = self.decode
-  router_route_sub(raw, (self.encode)(held), fn(matched) {
+  router_route_sub(raw, (self.encode)(held), fn(matched) -> Msg? {
     match decode(matched) {
-      Some(r) => to_msg(r)
+      Some(r) => Some(to_msg(r))
       None =>
         match on_unmatched {
-          Some(cb) => cb(raw.print(matched))
-          None =>
-            abort(
-              "TypedRoutes::subscription: unmatched route \"" +
-              raw.print(matched) +
-              "\"; provide `on_unmatched` to handle decoded misses",
-            )
+          Some(cb) => Some(cb(raw.print(matched)))
+          None => None
         }
     }
+  }).filter_map(fn(m) { m })
+}
+
+///|
+/// Subscribe to typed route changes from `Router`, delivering `Some(route)` on matched routes and `None` when `decode` returns `None`.
+///
+/// - **Extension**: Optional typed route-change Subscription helper over `@effect/ui/Router.subscription`.
+pub fn[R, Msg, Env : HasRouter] TypedRoutes::subscription_opt(
+  self : TypedRoutes[R],
+  held : R,
+  to_msg : (R?) -> Msg,
+) -> SubItem[Msg, Env] {
+  let _cap : (Env) -> @Effect.Provided[Router] = HasRouter::router_cap
+  ignore(_cap)
+  let raw = self.raw
+  let decode = self.decode
+  router_route_sub(raw, (self.encode)(held), fn(matched) {
+    to_msg(decode(matched))
   })
 }
 

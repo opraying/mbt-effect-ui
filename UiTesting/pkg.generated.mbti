@@ -13,19 +13,19 @@ pub fn[A] case_is_case(A) -> Bool
 
 pub fn[C, T] case_make(C, T) -> CaseMakeOut
 
-pub fn[N] locator_all(N, Locator) -> Array[N]
+pub fn locator_all(tag? : String, attrs? : @json.Json, text? : String, Locator) -> Array[@Schema.Unknown]
 
 pub fn locator_attr(String, value? : String) -> Locator
 
-pub fn[N] locator_elements(N) -> Array[N]
+pub fn locator_elements(tag? : String, attrs? : @json.Json, text? : String) -> Array[@Schema.Unknown]
 
-pub fn[V] locator_fire(Firable, String, V) -> Unit
+pub fn[V] locator_fire(fire~ : (String, @Schema.Unknown) -> Unit, tag? : String, attrs? : @json.Json, text? : String, String, V) -> Unit
 
-pub fn[N] locator_get(N, Locator) -> N
+pub fn locator_get(tag? : String, attrs? : @json.Json, text? : String, Locator) -> @Schema.Unknown
 
 pub fn locator_inside(Locator, Locator) -> Locator
 
-pub fn[N] locator_query(N, Locator) -> N?
+pub fn locator_query(tag? : String, attrs? : @json.Json, text? : String, Locator) -> @Schema.Unknown?
 
 pub fn locator_tag(String) -> Locator
 
@@ -33,13 +33,11 @@ pub fn locator_test_id(String) -> Locator
 
 pub fn locator_text(String, exact? : Bool) -> Locator
 
-pub fn locator_text_of(Node) -> String
+pub fn locator_text_of(tag? : String, attrs? : @json.Json, text? : String) -> String
 
 pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] mount_test_root(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[TestRoot[Model, Msg], E, R]
 
 pub fn[R : @Effect.HasScope + HasTestHost] play_from_case(Case) -> @Effect.Effect[Play, Error, R]
-
-pub fn[R : @Effect.HasScope + HasTestHost] play_make(Members, PlayProps) -> @Effect.Effect[Play, Error, R]
 
 pub fn[A] run_in_test_host(@Effect.Effect[A, Error, TestHostEnv]) -> @Effect.Effect[A, Error, @Effect.NoEnv]
 
@@ -77,7 +75,7 @@ pub fn[E, RIn] test_host_layer(budget? : Int32, log_size? : Int32) -> @Effect.La
 
 pub fn test_host_make_host() -> TestHostMakeHostOut
 
-pub fn[E, R : @Effect.HasScope + HasTestHost] test_host_mount(Members, TestHostProps, options? : TestHostOptions) -> @Effect.Effect[UiTestingTestRoot, E, R]
+pub fn[E, R : @Effect.HasScope + HasTestHost] test_host_mount(Members, TestHostProps, query? : @json.Json) -> @Effect.Effect[UiTestingTestRoot, E, R]
 
 pub fn[E, R : HasTestHost] test_host_set_online(Bool) -> @Effect.Effect[Unit, E, R]
 
@@ -158,9 +156,6 @@ pub fn Fetch::stored(Self) -> Bool
 pub fn Fetch::trigger(Self) -> String
 
 #external
-pub type Firable
-
-#external
 pub type Headless
 
 #external
@@ -177,6 +172,7 @@ pub type Pending
 
 #external
 pub type Play
+pub fn[R : @Effect.HasScope + HasTestHost] Play::make(Members, PlayProps) -> @Effect.Effect[Self, Error, R]
 
 #external
 pub type PlayCursor
@@ -227,13 +223,13 @@ pub type Stub
 pub type TestHost
 pub fn TestHost::busy(Self) -> Bool
 pub fn TestHost::drain(Self, Double) -> Bool
-pub fn TestHost::draining_clock(Self, Clock, @Effect.Context) -> Clock
+pub fn TestHost::draining_clock(Self, current_time_millis_unsafe~ : () -> Double, current_time_millis~ : @Effect.Effect[Double, @Effect.NoError, @Effect.NoEnv], current_time_nanos_unsafe~ : () -> Int64, current_time_nanos~ : @Effect.Effect[Int64, @Effect.NoError, @Effect.NoEnv], monotonic_time_nanos_unsafe~ : () -> Int64, monotonic_time_nanos~ : @Effect.Effect[Int64, @Effect.NoError, @Effect.NoEnv], sleep~ : (@Effect.Duration) -> @Effect.Effect[Unit, @Effect.NoError, @Effect.NoEnv], @Effect.Context) -> Clock
 pub fn TestHost::expect_problem(Self, String) -> Array[UiTestingAny]
 pub fn TestHost::pending(Self) -> Array[Pending]
 pub fn TestHost::problems(Self) -> Array[UiTestingAny]
 pub fn TestHost::ran(Self) -> Double
-pub fn TestHost::register(Self, Tree) -> TestHostRegisterOut
-pub fn TestHost::report(Self, UiTestingAny) -> Unit
+pub fn TestHost::register(Self, pending~ : () -> Array[Pending], crashed~ : () -> @Effect.CauseRaw, path~ : String) -> TestHostRegisterOut
+pub fn TestHost::report(Self, tag~ : String, message~ : String) -> Unit
 pub fn TestHost::service_id() -> String
 pub fn TestHost::trees(Self) -> ReadonlySet
 pub impl @Effect.ServiceTag for TestHost
@@ -249,10 +245,6 @@ pub type TestHostExpectProblemResultItem
 
 #external
 pub type TestHostMakeHostOut
-
-#external
-pub type TestHostOptions
-pub fn TestHostOptions::from_json(@json.Json) -> Self
 
 #external
 pub type TestHostProps
@@ -302,9 +294,6 @@ pub fn[Model, Msg] TestRoot::log_count(Self[Model, Msg]) -> Int32
 pub fn[Model, Msg] TestRoot::model(Self[Model, Msg]) -> Model
 pub fn[Model, Msg] TestRoot::send(Self[Model, Msg], Msg) -> Unit
 pub fn[Model, Msg] TestRoot::text(Self[Model, Msg]) -> String
-
-#external
-pub type Tree
 
 #external
 pub type UiTestingAny

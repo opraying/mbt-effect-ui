@@ -1,11 +1,25 @@
 # Changelog
 
+## 0.6.0 — 2026-11-29
+
+- **Breaking**:
+  - Promoted module-level companion constructors (`*_make` returning the module's primary type `Xxx`) to static type methods `Xxx::make(...)` (`@Ui.Command::make`, etc.).
+  - `TypedRoutes::subscription` no longer calls `abort()` when `decode(matched)` returns `None` without `on_unmatched`; unmatched routes are now safely suppressed without crashing while still settling `Router` navigation. Added `SubItem::filter_map` (`Ui/command_query_sub.mbt`) and `TypedRoutes::subscription_opt` (`Ui/route_validation_head.mbt`) for explicit `(R?) -> Msg` matching.
+- **Added**:
+  - **Typed `H::make(...)` builders on input-only opaque option handles (`scripts/gen-ui.mjs`)** and unified required/optional option-bag extraction (`scripts/tsrs-ir.mjs` IR v13).
+  - **Upstream `@effect/ui/Router` command alignment**: `ffi_router_back_make` and `ffi_router_forward_make` (`internal/ffi/ffi.mbt`) now delegate directly to `Router.Back.make({})` and `Router.Forward.make({})`.
+  - **`Error`-channel soundness (`UpstreamError` normalization)**: Wrapped `test_host_settle` (`UiTesting/story_play.mbt`) with `@Effect.Effect::decode_error_to_upstream` alongside `opraying/effect@0.6.0` core boundary normalization, with throwing-`view` regression coverage in `UiTesting/soundness_test.mbt`.
+  - **DOM subscription dispatch test**: Added runtime `on_document_event` / `on_custom_event_typed` test in `UiHtmlTesting/ui_html_testing_test.mbt`.
+- **Changed**:
+  - Aligned `opraying/effect` dependency to `0.6.0` and Browser E2E runner to `opraying/playwright@0.3.2`.
+  - Strict CI callability gate in `scripts/ci.sh`: fail if `check-callability.mjs` is missing unless `SKIP_CALLABILITY=1`.
+
 ## 0.5.1 — 2026-11-29
 
 - **Breaking**:
-  - Removed the 12 zero-cost `%identity` type-erasure bridges from `UiKit/kit_helpers.mbt` (`Helper::from_ctx`, `HelperBase::from_ctx`, `ButtonH::from_ctx`, `InputH::from_ctx`, `DialogH::from_ctx`, `Child::{to_view_node, from_view_node}`, `ButtonElement::{to_view_node, as_builder}`, `InputElement::{to_view_node, as_builder}`, `DialogTriggerElement::to_view_node`). Use typed `UiKit` wrappers (`@UiKit.kit_button`, `@UiKit.kit_input`, `kit_checkbox`, `kit_switch`, etc.).
+  - Removed generated raw `button` / `input` helpers and raw option/element types (`button`, `input`, `ButtonH`, `InputH`, `ButtonElement`, `InputElement`, `InputOptions`) along with the 12 zero-cost `%identity` type-erasure bridges from `UiKit/kit_helpers.mbt` (`Helper::from_ctx`, `HelperBase::from_ctx`, `ButtonH::from_ctx`, `InputH::from_ctx`, `DialogH::from_ctx`, `Child::{to_view_node, from_view_node}`, `ButtonElement::{to_view_node, as_builder}`, `InputElement::{to_view_node, as_builder}`, `DialogTriggerElement::to_view_node`). Use typed `UiKit` wrappers (`@UiKit.kit_button`, `@UiKit.kit_input`, `kit_checkbox`, `kit_switch`, etc.).
   - Renamed `UiHtml.Handler::{from_msg, from_fn}` to `Handler::{unsafe_from_msg, unsafe_from_fn}` (`UiHtml/browser_router_overlay.mbt`).
-  - `TypedRoutes::subscription` now takes optional `on_unmatched? : (String) -> Msg` and fails explicitly when decoding misses without an `on_unmatched` handler instead of silently re-emitting `fallback`.
+  - `TypedRoutes::subscription` now takes optional `on_unmatched? : (String) -> Msg` (upgraded in `0.6.0` to safely suppress decoded misses instead of aborting).
   - Fixed `tsrs-ir.mjs` parameter optionality (`isParamOptional` instead of nested `/\|\s*undefined\b/` text matching) and tightened `gen-ui.mjs` optional fallback, eliminating 32 false-optional `options? : *OptionsHandle` parameters across `@effect/ui-kit` headless widgets that require `view` closures. Callability measurement updates honestly to reflect those unreachable closure-only raw signatures alongside new typed helpers.
 - **Added**:
   - `@UiKit.kit_button` and `@UiKit.kit_input` with interactive `TestHost` coverage (`UiKit/ui_kit_test.mbt`), plus `TestHost` tests for `router_forward_cmd` and `TypedRoutes::subscription(..., on_unmatched=...)` (`UiTesting/ui_testing_test.mbt`).

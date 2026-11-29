@@ -7,7 +7,7 @@
 // - `@effect/ui/html/HtmlServerViteDocument` — ambient-only virtual module `.d.ts`.
 // - `@effect/ui-devtools/node/DevToolsVite` — Vite build-time plugin.
 // - Index barrels (`index`, `testing/index`, `html/index`, `html/testing/index`, `node/index`).
-// - `effect` — existing `opraying/effect@0.5.0`.
+// - `effect` — existing `opraying/effect@0.6.0`.
 
 export const UI_NPM_PACKAGES = [
   "@effect/ui",

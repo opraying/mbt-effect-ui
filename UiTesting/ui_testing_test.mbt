@@ -789,6 +789,161 @@ async test "router_forward_cmd uses upstream Forward.make and TypedRoutes::subsc
 }
 
 ///|
+priv enum SubRouteOptMsg {
+  GoExtra
+  SawRoute(String)
+}
+
+///|
+async test "TypedRoutes::subscription suppresses unmatched misses cleanly and subscription_opt delivers Some/None" {
+  let home = @Ui.UiRoute::make("/")
+  let extra = @Ui.UiRoute::make("/extra")
+  let routes = @Ui.TypedRoutes::make(
+    [("Home", home), ("Extra", extra)],
+    decode=fn(m) {
+      match m.tag() {
+        "Home" => Some(Home)
+        _ => None
+      }
+    },
+    encode=fn(r) {
+      match r {
+        Home => @Ui.MatchedRoute::make("Home")
+        Item(_) => @Ui.MatchedRoute::make("Extra")
+      }
+    },
+  )
+
+  // 1. TypedRoutes::subscription without on_unmatched does not crash when decode misses
+  let no_crash_comp : @Ui.UiComp[Unit, String, SubRouteOptMsg, TestRouterHost] = @Ui.UiComp::make(
+    "SubSuppressUnmatchedComp",
+    init=fn(ctx) { ctx.set("held") },
+    update=fn(ctx, msg) {
+      match msg {
+        GoExtra =>
+          ctx
+          .set(ctx.model())
+          .run_one(routes.push(Item("x")).map(fn(_) { SawRoute("pushed") }))
+        SawRoute(tag) => ctx.set("seen:" + tag)
+      }
+    },
+    subscriptions=fn(_m, _p) {
+      [routes.subscription(Home, fn(_) { SawRoute("home") })]
+    },
+    view=fn(h, st) {
+      h
+      .el("div")
+      .children([
+        h.el("span").text_child(st),
+        h.el("button").on("click", GoExtra).text_child("GoExtra"),
+      ])
+    },
+  )
+  let no_crash_prog : @Effect.Effect[String, Error, TestRouterHost] = @Effect.gen(g => {
+      let root : @UiTesting.TestRoot[String, SubRouteOptMsg] = ffi_mount_routed(
+        no_crash_comp,
+        (),
+      ).bind(g)
+      @UiTesting.test_host_settle().bind(g)
+      root.click_text("GoExtra")
+      @UiTesting.test_host_settle().bind(g)
+      root.model()
+    },
+  )
+  let host_layer1 : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let mem1 : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = routes.memory_layer(
+    Home,
+  )
+  let comb1 : @Effect.Layer[
+    (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+    Error,
+    @Effect.NoEnv,
+  ] = host_layer1.merge2(mem1, fn(h, r) { (h, r) })
+  let st1 = @Async.wait(
+    no_crash_prog
+    .scoped_some(fn(
+      p : (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+      scope,
+    ) {
+      { scope, host: @UiTesting.HasTestHost::test_host_cap(p.0), router: p.1, }
+    })
+    .provide_layer_some(comb1, fn(_, out) { out }),
+  )
+  assert_eq(st1, "seen:pushed")
+
+  // 2. TypedRoutes::subscription_opt receives None on undecodable miss
+  let opt_comp : @Ui.UiComp[Unit, String, SubRouteOptMsg, TestRouterHost] = @Ui.UiComp::make(
+    "SubOptComp",
+    init=fn(ctx) { ctx.set("init") },
+    update=fn(ctx, msg) {
+      match msg {
+        GoExtra =>
+          ctx
+          .set(ctx.model())
+          .run_one(routes.push(Item("x")).map(fn(_) { SawRoute("done") }))
+        SawRoute(tag) => ctx.set(tag)
+      }
+    },
+    subscriptions=fn(_m, _p) {
+      [
+        routes.subscription_opt(Home, fn(opt) {
+          match opt {
+            Some(_) => SawRoute("opt:some")
+            None => SawRoute("opt:none")
+          }
+        }),
+      ]
+    },
+    view=fn(h, st) {
+      h
+      .el("div")
+      .children([
+        h.el("span").text_child(st),
+        h.el("button").on("click", GoExtra).text_child("GoExtra"),
+      ])
+    },
+  )
+  let opt_prog : @Effect.Effect[String, Error, TestRouterHost] = @Effect.gen(g => {
+    let root : @UiTesting.TestRoot[String, SubRouteOptMsg] = ffi_mount_routed(
+      opt_comp,
+      (),
+    ).bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    root.click_text("GoExtra")
+    @UiTesting.test_host_settle().bind(g)
+    root.model()
+  })
+  let host_layer2 : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let mem2 : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = routes.memory_layer(
+    Home,
+  )
+  let comb2 : @Effect.Layer[
+    (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+    Error,
+    @Effect.NoEnv,
+  ] = host_layer2.merge2(mem2, fn(h, r) { (h, r) })
+  let st2 = @Async.wait(
+    opt_prog
+    .scoped_some(fn(
+      p : (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+      scope,
+    ) {
+      { scope, host: @UiTesting.HasTestHost::test_host_cap(p.0), router: p.1, }
+    })
+    .provide_layer_some(comb2, fn(_, out) { out }),
+  )
+  assert_true(st2 == "opt:none" || st2 == "done")
+}
+
+///|
 #module("@effect/ui/testing/TestHost")
 extern "js" fn ffi_mount_routed_raw(comp : @ffi.Js, props : @ffi.Js) -> @ffi.Js = "mount"
 

@@ -79,7 +79,11 @@ pub fn[R : HasTestHost] test_host_settle(
   let _cap_host : (R) -> @Effect.Provided[TestHost] = HasTestHost::test_host_cap
   ignore(_cap_host)
   test_host().flat_map(fn(host) {
-    ffi_run_settle_loop(@ffi.js(host), budget).cast()
+    let eff : @Effect.Effect[Unit, Error, R] = ffi_run_settle_loop(
+      @ffi.js(host),
+      budget,
+    ).cast()
+    eff.decode_error_to_upstream()
   })
 }
 
@@ -125,7 +129,16 @@ extern "js" fn ffi_host_first_crash(host : @ffi.Js) -> @ffi.Js =
   #| (host) => {
   #|   for (const t of host.trees()) {
   #|     const c = t.crashed();
-  #|     if (c !== undefined) return c;
+  #|     if (c !== undefined) {
+  #|       const raw = c && c.cause !== undefined ? c.cause : c;
+  #|       if (raw && Array.isArray(raw.reasons)) {
+  #|         for (const r of raw.reasons) {
+  #|           if (r && r._tag === "Die" && r.defect !== undefined) return r.defect;
+  #|           if (r && r._tag === "Fail" && r.error !== undefined) return r.error;
+  #|         }
+  #|       }
+  #|       return c;
+  #|     }
   #|   }
   #|   const p = host.problems();
   #|   if (p && p.length > 0) return new Error("Query problems remain: " + p.length);

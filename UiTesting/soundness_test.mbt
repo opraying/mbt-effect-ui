@@ -248,3 +248,47 @@ async test "to_layer_effect fetcher dependencies become the component's requirem
   )
   assert_eq(@Async.wait(@UiTesting.run_in_test_host(prog)), "prefix:ok")
 }
+
+///|
+extern "js" fn ffi_throw_js_view_error(
+  msg : String,
+) -> @Ui.ViewNode[Unit, @Effect.NoEnv] =
+  #| (msg) => { throw new TypeError(msg); }
+
+///|
+async test "Error-channel soundness: throwing JS view normalizes to UpstreamError without crashing" {
+  let comp : @Ui.UiComp[Unit, Unit, Unit, @Effect.NoEnv] = @Ui.UiComp::make(
+    "ThrowingViewComp",
+    init=fn(ctx) { ctx.set(()) },
+    update=fn(ctx, _) { ctx.set(()) },
+    view=fn(_h, _) { ffi_throw_js_view_error("raw js view boom") },
+  )
+  let catch_prog : @Effect.Effect[String, Error, @UiTesting.TestHostEnv] = @Effect.gen(g => {
+      let _root = @UiTesting.mount_test_root(comp, ()).bind(g)
+      let res = @UiTesting.test_host_settle()
+        .map(fn(_) { "unexpected ok" })
+        .catch_(fn(
+          e : Error,
+        ) -> @Effect.Effect[String, Error, @UiTesting.TestHostEnv] {
+          @Effect.succeed(e.to_string())
+        })
+        .bind(g)
+      res
+    },
+  )
+  let msg = @Async.wait(@UiTesting.run_in_test_host(catch_prog))
+  assert_true(msg.contains("raw js view boom"))
+
+  let wait_prog : @Effect.Effect[Unit, Error, @UiTesting.TestHostEnv] = @Effect.gen(g => {
+      let _root = @UiTesting.mount_test_root(comp, ()).bind(g)
+      @UiTesting.test_host_settle().bind(g)
+    },
+  )
+  let wait_msg = try {
+    @Async.wait(@UiTesting.run_in_test_host(wait_prog))
+    "unexpected ok"
+  } catch {
+    e => e.to_string()
+  }
+  assert_true(wait_msg.contains("raw js view boom"))
+}

@@ -36,7 +36,7 @@ pub fn date_field(HelperBase, DateFieldOptionsHandle) -> Child
 
 pub fn date_picker(HelperBase, DatePickerOptionsHandle) -> Child
 
-pub fn dialog_trigger(DialogH, DialogOptions) -> DialogTriggerElement
+pub fn dialog_trigger(DialogH, props~ : @json.Json) -> DialogTriggerElement
 
 pub fn direction_provider(HelperBase, DirectionProviderOptionsHandle) -> Child
 
@@ -90,17 +90,17 @@ pub fn list_navigation_arrow_keys(String, rtl? : Bool) -> ArrowKeys
 
 pub fn list_navigation_available(disabled? : Bool) -> Bool
 
-pub fn list_navigation_is_key(KeyEvent, orientation? : String) -> Bool
+pub fn list_navigation_is_key(key~ : String, shift~ : Bool, ctrl~ : Bool, alt~ : Bool, meta~ : Bool, composing~ : Bool, orientation? : String) -> Bool
 
 pub fn list_navigation_step(Double, Double, Int32, loop_? : String) -> Double
 
-pub fn list_navigation_target(String, TargetOptions) -> Double?
+pub fn list_navigation_target(String, at~ : Double, last~ : Double, orientation? : String, rtl? : Bool, loop_? : String) -> Double?
 
 pub fn menu(HelperBase, MenuOptionsHandle) -> Child
 
 pub fn menu_filter(usage? : String, locale_matcher? : String, numeric? : Bool, case_first? : String, sensitivity? : String, collation? : String, ignore_punctuation? : Bool, locale? : String) -> MenuFilter
 
-pub fn menu_trigger(MenuH, MenuOptions) -> MenuTriggerElement
+pub fn menu_trigger(MenuH, props~ : @json.Json) -> MenuTriggerElement
 
 pub fn menubar(HelperBase, MenubarOptionsHandle) -> Child
 
@@ -114,23 +114,23 @@ pub fn number_field(HelperBase, NumberFieldOptionsHandle) -> Child
 
 pub fn otp_field(HelperBase, OTPFieldOptionsHandle) -> Child
 
-pub fn popover_trigger(PopoverH, PopoverOptions) -> DialogTriggerElement
+pub fn popover_trigger(PopoverH, props~ : @json.Json) -> DialogTriggerElement
 
 pub fn positioning_arrow_style(String) -> String
 
-pub fn positioning_place(PlaceInput) -> PlaceResult
+pub fn positioning_place(anchor~ : @json.Json, popup~ : @json.Json, arrow~ : @json.Json, boundary~ : @json.Json, anchor_clip~ : @json.Json, rtl~ : Bool, options~ : @json.Json) -> PlaceResult
 
 pub fn positioning_positioner_style(String) -> String
 
-pub fn positioning_resolve_options(PositioningOptions, side~ : String, shift_cross_axis? : Bool) -> PositioningResolveOptionsOut
+pub fn positioning_resolve_options(PositioningOptions, side~ : String, collision_avoidance? : @json.Json, shift_cross_axis? : Bool) -> PositioningResolveOptionsOut
 
-pub fn positioning_track_args(PositioningProps, PositioningPopup) -> PositioningTrackArgsOut
+pub fn positioning_track_args(PositioningProps, side~ : String, collision_avoidance? : @json.Json, anchor_selector~ : String, anchor_rect? : @json.Json, shift_cross_axis? : Bool, arrow_id? : String, offset_as_padding? : Bool, leave_coordinates? : Bool, inline_? : Bool, inline_hit? : @json.Json) -> PositioningTrackArgsOut
 
 pub fn[E, R] positioning_track_position(@UiHtml.DomElement, PositioningArgs, @Stream.Stream[PositioningChanges, @Effect.NoError, @Effect.NoEnv]) -> @Stream.Stream[PositioningTrackPositionElem, E, R]
 
 pub fn preview_card(HelperBase, PreviewCardOptionsHandle) -> Child
 
-pub fn preview_card_trigger(PreviewCardH, PreviewCardOptions) -> PreviewCardTriggerElement
+pub fn preview_card_trigger(PreviewCardH, props~ : @json.Json) -> PreviewCardTriggerElement
 
 pub fn radio_group_make_radio_group(value~ : @Schema.Schema[String, String]) -> Headless
 
@@ -140,7 +140,7 @@ pub fn scroll_area(HelperBase, ScrollAreaOptionsHandle) -> Child
 
 pub fn select_make_select(value~ : @Schema.Schema[String, String]) -> Headless
 
-pub fn separator(SeparatorH, options? : SeparatorOptions) -> SeparatorElement
+pub fn separator(SeparatorH, props? : @json.Json) -> SeparatorElement
 
 pub fn sortable_list(HelperBase, SortableListOptionsHandle) -> Child
 
@@ -148,7 +148,7 @@ pub fn tabs_make_tabs(value~ : @Schema.Schema[String, String]) -> Headless
 
 pub fn toast_provider(HelperBase, ToastOptionsHandle) -> Child
 
-pub fn toggle(ToggleH, ToggleOptions) -> ToggleElement
+pub fn toggle(ToggleH, props~ : @json.Json) -> ToggleElement
 
 pub fn toggle_group(HelperBase, ToggleGroupOptionsHandle) -> Child
 
@@ -158,7 +158,7 @@ pub fn toolbar(HelperBase, ToolbarOptionsHandle) -> Child
 
 pub fn tooltip_provider(HelperBase, TooltipOptionsHandle) -> Child
 
-pub fn typeahead_is_printable(KeyEvent) -> Bool
+pub fn typeahead_is_printable(key~ : String, ctrl~ : Bool, alt~ : Bool, meta~ : Bool, composing~ : Bool) -> Bool
 
 pub fn typeahead_is_typing(typed~ : String, typed_from~ : Double, matched~ : Double) -> Bool
 
@@ -172,7 +172,7 @@ pub fn[T] typeahead_wait_reset(() -> T, delay? : Int32) -> Issued
 
 pub fn virtual_keyboard_initial_state(layout_width~ : Double, layout_height~ : Double) -> UiKitState
 
-pub fn virtual_keyboard_step(UiKitState, Sample) -> Step
+pub fn virtual_keyboard_step(layout_width~ : Double, tallest_layout_height~ : Double, keyboard_height~ : Double, Sample) -> Step
 
 pub fn virtual_keyboard_text_field_of(EventTarget?) -> @UiHtml.DomElement?
 
@@ -266,10 +266,7 @@ pub type DatePickerOptionsHandle
 
 #external
 pub type DialogH
-
-#external
-pub type DialogOptions
-pub fn DialogOptions::from_json(@json.Json) -> Self
+pub fn DialogH::make(button~ : DialogTriggerElement) -> Self
 
 #external
 pub type DialogParts
@@ -339,18 +336,11 @@ pub type Issued
 pub type Item
 
 #external
-pub type KeyEvent
-pub fn KeyEvent::from_json(@json.Json) -> Self
-
-#external
 pub type MenuFilter
 
 #external
 pub type MenuH
-
-#external
-pub type MenuOptions
-pub fn MenuOptions::from_json(@json.Json) -> Self
+pub fn MenuH::make(button~ : MenuTriggerElement) -> Self
 
 #external
 pub type MenuOptionsHandle
@@ -380,10 +370,6 @@ pub type NumberFieldOptionsHandle
 pub type OTPFieldOptionsHandle
 
 #external
-pub type PlaceInput
-pub fn PlaceInput::from_json(@json.Json) -> Self
-
-#external
 pub type PlaceResult
 pub fn PlaceResult::align(Self) -> String
 pub fn PlaceResult::anchor_hidden(Self) -> Bool
@@ -396,10 +382,7 @@ pub fn PlaceResult::y(Self) -> Double
 
 #external
 pub type PopoverH
-
-#external
-pub type PopoverOptions
-pub fn PopoverOptions::from_json(@json.Json) -> Self
+pub fn PopoverH::make(button~ : DialogTriggerElement) -> Self
 
 #external
 pub type PopoverParts
@@ -427,14 +410,12 @@ pub type PositioningChanges
 #external
 pub type PositioningOptions
 pub fn PositioningOptions::from_json(@json.Json) -> Self
-
-#external
-pub type PositioningPopup
-pub fn PositioningPopup::from_json(@json.Json) -> Self
+pub fn PositioningOptions::make(side? : String, align? : String, side_offset? : Double, align_offset? : Double, collision_avoidance? : @json.Json, collision_padding? : Double, sticky? : Bool, arrow_padding? : Double, position_method? : String, disable_anchor_tracking? : Bool, top_layer? : Bool) -> Self
 
 #external
 pub type PositioningProps
 pub fn PositioningProps::from_json(@json.Json) -> Self
+pub fn PositioningProps::make(side? : String, align? : String, side_offset? : Double, align_offset? : Double, collision_avoidance? : @json.Json, collision_padding? : Double, sticky? : Bool, arrow_padding? : Double, position_method? : String, disable_anchor_tracking? : Bool, top_layer? : Bool) -> Self
 
 #external
 pub type PositioningResolveOptionsOut
@@ -466,10 +447,7 @@ pub fn PositioningTrackPositionElem::side(Self) -> String
 
 #external
 pub type PreviewCardH
-
-#external
-pub type PreviewCardOptions
-pub fn PreviewCardOptions::from_json(@json.Json) -> Self
+pub fn PreviewCardH::make(a~ : PreviewCardTriggerElement) -> Self
 
 #external
 pub type PreviewCardOptionsHandle
@@ -504,6 +482,7 @@ pub type RangeCalendarOptionsHandle
 #external
 pub type Sample
 pub fn Sample::from_json(@json.Json) -> Self
+pub fn Sample::make(layout_width~ : Double, layout_height~ : Double, visual_width? : Double, visual_height~ : Double, visual_top~ : Double, scale~ : Double, small_viewport_height~ : Double, android~ : Bool, focused~ : Bool) -> Self
 
 #external
 pub type ScrollAreaOptionsHandle
@@ -532,10 +511,7 @@ pub type SeparatorElement
 
 #external
 pub type SeparatorH
-
-#external
-pub type SeparatorOptions
-pub fn SeparatorOptions::from_json(@json.Json) -> Self
+pub fn SeparatorH::make(div~ : SeparatorElement) -> Self
 
 #external
 pub type SliderParts
@@ -575,10 +551,6 @@ pub fn[Msg, R] TabsParts::tab(Self, @Ui.ViewBuilder[Msg, R], String) -> @Ui.View
 pub fn TabsParts::value(Self) -> String?
 
 #external
-pub type TargetOptions
-pub fn TargetOptions::from_json(@json.Json) -> Self
-
-#external
 pub type ToastOptionsHandle
 
 #external
@@ -589,10 +561,7 @@ pub type ToggleGroupOptionsHandle
 
 #external
 pub type ToggleH
-
-#external
-pub type ToggleOptions
-pub fn ToggleOptions::from_json(@json.Json) -> Self
+pub fn ToggleH::make(button~ : ToggleElement) -> Self
 
 #external
 pub type ToolbarOptionsHandle
@@ -629,7 +598,6 @@ pub fn TypeaheadState::reset(Self) -> Self
 
 #external
 pub type UiKitState
-pub fn UiKitState::from_json(@json.Json) -> Self
 pub fn UiKitState::keyboard_height(Self) -> Double?
 pub fn UiKitState::layout_width(Self) -> Double
 pub fn UiKitState::tallest_layout_height(Self) -> Double
