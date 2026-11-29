@@ -11,7 +11,7 @@ Upstream: [`Effect-TS/ui`](https://github.com/Effect-TS/ui) (`ec0cf0e`: `@effect
 ./scripts/ui-build.sh test
 ```
 
-`moon.mod` depends on `opraying/effect@0.4.0`; async tests use the standard library's `moonbitlang/core/async` (`for "test"`). The npm side pins `effect@4.1.6`, `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui`, `@opentui/core@0.9.9`, and `happy-dom@21.0.4`.
+`moon.mod` depends on `opraying/effect@0.4.4`; async tests use the standard library's `moonbitlang/core/async` (`for "test"`). The npm side pins `effect@4.1.7`, `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui`, `@opentui/core@0.9.9`, and `happy-dom@21.0.4`.
 
 | MoonBit package | Upstream | Modules |
 | --- | --- | --- |

@@ -53,7 +53,7 @@ pub fn[C] html_scene_start(C, Props) -> Steps
 
 pub fn[E, R : @Effect.HasScope] open_happy_dom(url? : String) -> @Effect.Effect[HappyDomWindow, E, R]
 
-pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, static_? : Bool, log_size? : Int32) -> @Effect.Effect[Ssr, SsrError, R]
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, budget? : @Effect.Duration, static_? : Bool, log_size? : Int32, frames? : (Element) -> String) -> @Effect.Effect[Ssr, SsrError, R]
 
 pub fn[Props, Model, Msg, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[Ssr, SsrError, R]
 

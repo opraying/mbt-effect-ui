@@ -60,6 +60,9 @@ fi
 echo "==> 9. one IIFE bundle, run in a bare context, compiled to Hermes bytecode"
 ./scripts/ui-build.sh hermes
 
+echo "==> 9b. browser E2E (Headless Chromium via opraying/playwright)"
+UI_REQUIRE_BROWSER=1 ./scripts/ui-build.sh browser-e2e
+
 echo "==> 10. .moonignore packaging check"
 ./scripts/ui-build.sh publish-check
 
@@ -108,6 +111,12 @@ elif [[ -z "$baseline" ]]; then
   :
 else
   echo "==> 12. public API diff skipped (no baseline at $baseline; set API_BASELINE_DIR)"
+fi
+
+cc_script="$(cd ../.. && pwd)/mbt-platforms/scripts/check-callability.mjs"
+if [[ -f "$cc_script" ]]; then
+  echo "==> 13. .mbti API callability ratchet ($cc_script)"
+  node "$cc_script" --repo mbt-ui
 fi
 
 echo "ci: ok"

@@ -101,7 +101,14 @@ if [[ -z "${VERSION}" ]]; then
 fi
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/ui-browser-e2e.XXXXXX")"
-trap 'rm -rf "${WORK}"' EXIT
+ROUTER_SRV_PID=""
+cleanup() {
+  if [[ -n "${ROUTER_SRV_PID}" ]]; then
+    kill "${ROUTER_SRV_PID}" 2>/dev/null || true
+  fi
+  rm -rf "${WORK}"
+}
+trap cleanup EXIT
 
 mkdir -p _release
 TARBALL="${ROOT}/_release/ui-${VERSION}.tar.gz"
@@ -131,7 +138,7 @@ ln -sf "${PW_CORE_DIR}" "${WORK}/node_modules/playwright-core"
 printf '%s\n' '{ "type": "module" }' > "${WORK}/package.json"
 
 APP_WS="${WORK}/app-ws"
-mkdir -p "${APP_WS}/e2e-app/shared" "${APP_WS}/e2e-app/ssr" "${APP_WS}/e2e-app/client"
+mkdir -p "${APP_WS}/e2e-app/shared" "${APP_WS}/e2e-app/ssr" "${APP_WS}/e2e-app/client" "${APP_WS}/e2e-app/router_client"
 ln -sf "${WORK}/node_modules" "${APP_WS}/node_modules"
 ln -sf "${WORK}/node_modules" "${APP_WS}/e2e-app/node_modules"
 printf '%s\n' '{ "type": "module" }' > "${APP_WS}/package.json"
@@ -388,23 +395,185 @@ fn main {
 }
 EOF
 
-echo "==> building ssr-gen + client-app"
+cat > "${APP_WS}/e2e-app/router_client/moon.pkg" <<'EOF'
+import {
+  "opraying/effect/Effect",
+  "opraying/ui/Ui",
+  "opraying/ui/UiHtml",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"
+EOF
+
+cat > "${APP_WS}/e2e-app/router_client/main.mbt" <<'EOF'
+///|
+extern "js" fn ffi_router_boot_probe() -> Unit =
+  #| () => {
+  #|   globalThis.__mbtRouterBootCount = (globalThis.__mbtRouterBootCount || 0) + 1;
+  #|   globalThis.__mbtRouterBooted = true;
+  #|   globalThis.__mbtRouterErrors = globalThis.__mbtRouterErrors || [];
+  #|   addEventListener("error", (e) => globalThis.__mbtRouterErrors.push("onerror: " + e.message));
+  #| }
+
+///|
+extern "js" fn ffi_location_pathname() -> String =
+  #| () => globalThis.location ? globalThis.location.pathname : "/router"
+
+///|
+enum BRRoute {
+  Home
+  Item(String)
+}
+
+///|
+enum BRMsg {
+  RouteChanged(BRRoute)
+  PushItem(String)
+  GoBack
+  NavDone
+}
+
+///|
+fn main {
+  guard @UiHtml.DomDocument::global() is Some(doc) else { return }
+  let home = @Ui.UiRoute::make("/router")
+  let item = @Ui.UiRoute::make("/items/:id", param_names=["id"])
+  let routes = @Ui.TypedRoutes::make(
+    [("Home", home), ("Item", item)],
+    decode=fn(m) {
+      match m.tag() {
+        "Home" => Some(Home)
+        "Item" =>
+          match m.param("id") {
+            Some(id) => Some(Item(id))
+            None => None
+          }
+        _ => None
+      }
+    },
+    encode=fn(r) {
+      match r {
+        Home => @Ui.MatchedRoute::make("Home")
+        Item(id) => @Ui.MatchedRoute::make("Item", params=[("id", id)])
+      }
+    },
+  )
+  let comp : @Ui.UiComp[BRRoute, BRRoute, BRMsg, @Ui.RouterProvided] = @UiHtml.html_component(
+    "BrowserRouterE2E",
+    init=fn(ctx) { ctx.set(ctx.props()) },
+    update=fn(ctx, msg) {
+      match msg {
+        RouteChanged(r) => ctx.set(r)
+        PushItem(id) =>
+          ctx.set(ctx.model()).run_one(routes.push(Item(id)).map(fn(_) { NavDone }))
+        GoBack =>
+          ctx.set(ctx.model()).run_one(@Ui.router_back_cmd().map(fn(_) { NavDone }))
+        NavDone => ctx.set(ctx.model())
+      }
+    },
+    subscriptions=fn(m, _p) {
+      [routes.subscription(m, fn(r) { RouteChanged(r) })]
+    },
+    view=fn(h, m) {
+      let label = match m {
+        Home => "Home"
+        Item(id) => "Item:" + id
+      }
+      @UiHtml.html_div(h)
+      .id("router-root")
+      .children([
+        @UiHtml.html_p(h).id("route-label").text_child(label),
+        h
+        .el("a")
+        .id("link-item-7")
+        .attr("href", routes.print(Item("7")))
+        .text_child("Link 7"),
+        @UiHtml.html_button(h)
+        .id("push-item-99")
+        .on("click", PushItem("99"))
+        .text_child("Push 99"),
+        @UiHtml.html_button(h)
+        .id("back-btn")
+        .on("click", GoBack)
+        .text_child("Back"),
+      ])
+    },
+  )
+  let initial = match routes.parse(ffi_location_pathname()) {
+    Some(r) => r
+    None => Home
+  }
+  let mounted : @Effect.Layer[@Effect.NoEnv, Error, @Ui.RouterProvided] = @UiHtml.mount_by_id(
+    doc,
+    "app",
+    comp,
+    initial,
+  )
+  let layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = mounted.provide(
+    @UiHtml.typed_browser_router(routes),
+  )
+  let launch : @Effect.Effect[Unit, Error, @Effect.NoEnv] = layer.launch()
+  ignore(launch.run_fork())
+  ffi_router_boot_probe()
+}
+EOF
+
+echo "==> building ssr-gen + client-app + router-client"
 (
   cd "${APP_WS}/e2e-app"
-  moon check --deny-warn --target js shared ssr client
-  moon build --target js --release ssr client
+  moon check --deny-warn --target js shared ssr client router_client
+  moon build --target js --release ssr client router_client
 )
 
 SSR_JS="$(find "${APP_WS}" -path '*/release/build/*' -path '*/ssr/ssr.js' | head -1)"
 CLIENT_JS="$(find "${APP_WS}" -path '*/release/build/*' -path '*/client/client.js' | head -1)"
-if [[ -z "${SSR_JS}" || -z "${CLIENT_JS}" ]]; then
-  echo "error: built ssr.js or client.js not found" >&2
+ROUTER_CLIENT_JS="$(find "${APP_WS}" -path '*/release/build/*' -path '*/router_client/router_client.js' | head -1)"
+if [[ -z "${SSR_JS}" || -z "${CLIENT_JS}" || -z "${ROUTER_CLIENT_JS}" ]]; then
+  echo "error: built ssr.js, client.js, or router_client.js not found" >&2
   exit 1
 fi
 
 "${MOON_NODE_OVERRIDE:-node}" "${SSR_JS}" > "${WORK}/index.html"
 "${ROOT}/node_modules/.bin/rolldown" "${CLIENT_JS}" \
   --format iife --platform browser --minify --file "${WORK}/client.iife.js" >/dev/null
+"${ROOT}/node_modules/.bin/rolldown" "${ROUTER_CLIENT_JS}" \
+  --format iife --platform browser --minify --file "${WORK}/router.iife.js" >/dev/null
+cat > "${WORK}/router.html" <<'EOF'
+<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script defer src="/router.iife.js"></script></body></html>
+EOF
+
+"${MOON_NODE_OVERRIDE:-node}" -e '
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const work = process.argv[1];
+const srv = http.createServer((req, res) => {
+  const urlPath = (req.url || "/").split("?")[0];
+  if (urlPath === "/router.iife.js") {
+    res.writeHead(200, { "content-type": "application/javascript; charset=utf-8" });
+    fs.createReadStream(path.join(work, "router.iife.js")).pipe(res);
+    return;
+  }
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  fs.createReadStream(path.join(work, "router.html")).pipe(res);
+});
+srv.listen(0, "127.0.0.1", () => {
+  fs.writeFileSync(path.join(work, "router-port.txt"), String(srv.address().port));
+});
+setInterval(() => {}, 60000);
+' "${WORK}" &
+ROUTER_SRV_PID=$!
+for _ in $(seq 1 50); do
+  [[ -s "${WORK}/router-port.txt" ]] && break
+  sleep 0.1
+done
+ROUTER_PORT="$(cat "${WORK}/router-port.txt")"
+if [[ -z "${ROUTER_PORT}" ]]; then
+  echo "error: router HTTP server failed to start" >&2
+  exit 1
+fi
 
 echo "==> building examples/tasks ssr + client (realistic app hydration)"
 (
@@ -424,7 +593,7 @@ cat > "${PW_WS}/moon.mod" <<EOF
 name = "demo/pw-runner"
 version = "0.1.0"
 import {
-  "opraying/playwright@0.2.0",
+  "opraying/playwright@0.3.1",
   "${EFFECT_SPEC}",
 }
 preferred_target = "js"
@@ -454,6 +623,9 @@ let chrome_path : String = "${CHROME_BIN}"
 
 ///|
 let tasks_url : String = "file://${WORK}/tasks.html"
+
+///|
+let router_url : String = "http://127.0.0.1:${ROUTER_PORT}/router"
 EOF
 
 cat > "${PW_WS}/main.mbt" <<'EOF'
@@ -469,30 +641,6 @@ fn assert_bool_eq(label : String, actual : Bool, expected : Bool) -> Unit {
   if actual != expected {
     abort("browser e2e failed [\{label}]: expected=\{expected}, actual=\{actual}")
   }
-}
-
-///|
-/// Poll a JS boolean expression (the UI updates asynchronously after each event).
-fn[R] wait_true(
-  page : @Playwright.Page,
-  label : String,
-  expr : String,
-) -> @Effect.Effect[Unit, @Errors.PlaywrightError, R] {
-  @Effect.gen(g => {
-    let mut ok = false
-    let mut tries = 0
-    while !ok && tries < 200 {
-      ok = page.evaluate_json("Boolean(" + expr + ")").bind(g) == "true"
-      if !ok {
-        @Effect.sleep(@Effect.Duration::millis(25)).bind(g)
-      }
-      tries += 1
-    }
-    if !ok {
-      let body = page.evaluate_json("document.body.innerText").bind(g)
-      abort("browser e2e failed [\{label}]: \{expr} never held; body=\{body}")
-    }
-  })
 }
 
 ///|
@@ -520,15 +668,15 @@ async fn main {
     let page = browser.new_page().bind(g)
     ignore(page.goto(index_url).bind(g))
     page.wait_for_load_state().bind(g)
-    @Effect.sleep(@Effect.Duration::millis(80)).bind(g)
+    page
+    .wait_for_function(
+      "Boolean(globalThis.__mbtClientBooted)",
+      options=@Model.WaitForFunctionOptions::make(timeout=5000),
+    )
+    .bind(g)
 
     // 1. SSR Query hydration without client re-fetch
-    let banner = page.locator("#banner-text").inner_text().bind(g)
-    assert_str_eq("ssr banner text", banner, "Banner:Ready")
-    let booted = page
-      .evaluate_json("Boolean(globalThis.__mbtClientBooted)")
-      .bind(g)
-    assert_str_eq("client booted", booted, "true")
+    page.locator("#banner-text").expect_text("Banner:Ready").bind(g)
     let client_fetches = page
       .evaluate_json("Number(globalThis.__mbtQueryFetches || 0)")
       .bind(g)
@@ -536,38 +684,18 @@ async fn main {
 
     // 2. Headless UiKit Checkbox aria-checked toggle in real DOM
     let cb = page.locator("#cb-btn")
-    assert_str_eq(
-      "checkbox before",
-      cb.get_attribute("aria-checked").bind(g).unwrap_or("none"),
-      "false",
-    )
+    cb.expect_attribute("aria-checked", Some("false")).bind(g)
     cb.click().bind(g)
-    assert_str_eq(
-      "checkbox after",
-      cb.get_attribute("aria-checked").bind(g).unwrap_or("none"),
-      "true",
-    )
+    cb.expect_attribute("aria-checked", Some("true")).bind(g)
 
     // 3. Msg = Unit and Ev = Unit child_on roundtrip
-    assert_str_eq(
-      "unit clicks before",
-      page.locator("#unit-count").inner_text().bind(g),
-      "0",
-    )
+    page.locator("#unit-count").expect_text("0").bind(g)
     page.locator("#unit-btn").click().bind(g)
-    assert_str_eq(
-      "unit clicks after",
-      page.locator("#unit-count").inner_text().bind(g),
-      "1",
-    )
+    page.locator("#unit-count").expect_text("1").bind(g)
 
     // 4. ElemRef + html_focus real DOM activeElement
     page.locator("#focus-btn").click().bind(g)
-    assert_str_eq(
-      "focus-ok text",
-      page.locator("#focus-ok").inner_text().bind(g),
-      "true",
-    )
+    page.locator("#focus-ok").expect_text("true").bind(g)
     let active_id = page
       .evaluate_json(
         "document.activeElement ? document.activeElement.id : ''",
@@ -579,15 +707,7 @@ async fn main {
     let dlg_popup = page.get_by_test_id("demo-popup")
     assert_bool_eq("dialog hidden initially", dlg_popup.is_visible().bind(g), false)
     page.locator("#open-dialog").click().bind(g)
-    dlg_popup
-    .wait_for(
-      options=@Model.LocatorWaitOptions::make(
-        state=@Model.LocatorState::Visible,
-        timeout=5000,
-      ),
-    )
-    .bind(g)
-    assert_bool_eq("dialog popup visible", dlg_popup.is_visible().bind(g), true)
+    dlg_popup.expect_visible().bind(g)
     let in_top_layer = page
       .evaluate_json(
         "Boolean(document.querySelector('[data-testid=\"demo-dialog\"]')?.matches(':popover-open'))",
@@ -595,15 +715,7 @@ async fn main {
       .bind(g)
     assert_str_eq("dialog :popover-open in top layer", in_top_layer, "true")
     page.keyboard().press("Escape").bind(g)
-    dlg_popup
-    .wait_for(
-      options=@Model.LocatorWaitOptions::make(
-        state=@Model.LocatorState::Hidden,
-        timeout=5000,
-      ),
-    )
-    .bind(g)
-    assert_bool_eq("dialog closed on Escape", dlg_popup.is_visible().bind(g), false)
+    dlg_popup.expect_hidden().bind(g)
 
     page.close().bind(g)
 
@@ -611,8 +723,14 @@ async fn main {
     let tasks = browser.new_page().bind(g)
     ignore(tasks.goto(tasks_url).bind(g))
     tasks.wait_for_load_state().bind(g)
-    wait_true(tasks, "tasks hydrated", "globalThis.__tasksBooted === true").bind(g)
-    wait_true(tasks, "ssr list", has_text("Buy milk") + " && " + has_text("3 left")).bind(g)
+    let wait_opts = @Model.WaitForFunctionOptions::make(timeout=5000)
+    tasks.wait_for_function("globalThis.__tasksBooted === true", options=wait_opts).bind(g)
+    tasks
+    .wait_for_function(
+      has_text("Buy milk") + " && " + has_text("3 left"),
+      options=wait_opts,
+    )
+    .bind(g)
     assert_str_eq(
       "tasks: no client refetch after hydration",
       tasks.evaluate_json("globalThis.__tasksFetches()").bind(g),
@@ -620,59 +738,82 @@ async fn main {
     )
     let submit = tasks.locator("[data-testid=new-task] button[type=submit]")
     submit.click().bind(g)
-    wait_true(tasks, "required title", has_text("Give the task a title")).bind(g)
+    tasks.wait_for_function(has_text("Give the task a title"), options=wait_opts).bind(g)
     tasks.get_by_test_id("title").fill("Write docs").bind(g)
     submit.click().bind(g)
-    wait_true(
-      tasks,
-      "created",
+    tasks
+    .wait_for_function(
       has_text("Added \"Write docs\"") + " && " + has_text("4 left"),
-    ).bind(g)
-    tasks.get_by_label("Mark Buy milk done").click().bind(g)
-    wait_true(tasks, "toggled", has_text("3 left")).bind(g)
-    assert_str_eq(
-      "tasks: checkbox aria-checked",
-      tasks
-      .get_by_label("Mark Buy milk done")
-      .get_attribute("aria-checked")
-      .bind(g)
-      .unwrap_or("none"),
-      "true",
-    )
-    tasks.locator("[role=tablist] > [role=tab]:nth-of-type(3)").click().bind(g)
-    wait_true(
-      tasks,
-      "done filter",
-      has_text("Buy milk") + " && !" + has_text("Ship release"),
-    ).bind(g)
-    tasks.locator("[role=tablist] > [role=tab]:nth-of-type(1)").click().bind(g)
-    wait_true(tasks, "all filter", has_text("Ship release")).bind(g)
-    tasks.get_by_test_id("delete-2").click().bind(g)
-    let confirm = tasks.get_by_test_id("confirm")
-    confirm
-    .wait_for(
-      options=@Model.LocatorWaitOptions::make(
-        state=@Model.LocatorState::Visible,
-        timeout=5000,
-      ),
+      options=wait_opts,
     )
     .bind(g)
+    tasks.get_by_label("Mark Buy milk done").click().bind(g)
+    tasks.wait_for_function(has_text("3 left"), options=wait_opts).bind(g)
+    tasks
+    .get_by_label("Mark Buy milk done")
+    .expect_attribute("aria-checked", Some("true"))
+    .bind(g)
+    tasks.locator("[role=tablist] > [role=tab]:nth-of-type(3)").click().bind(g)
+    tasks
+    .wait_for_function(
+      has_text("Buy milk") + " && !" + has_text("Ship release"),
+      options=wait_opts,
+    )
+    .bind(g)
+    tasks.locator("[role=tablist] > [role=tab]:nth-of-type(1)").click().bind(g)
+    tasks.wait_for_function(has_text("Ship release"), options=wait_opts).bind(g)
+    tasks.get_by_test_id("delete-2").click().bind(g)
+    let confirm = tasks.get_by_test_id("confirm")
+    confirm.expect_visible().bind(g)
     tasks.get_by_test_id("confirm-delete").click().bind(g)
-    wait_true(
-      tasks,
-      "deleted",
+    tasks
+    .wait_for_function(
       has_text("Deleted task #2") + " && !document.querySelector('[data-testid=task-2]')",
-    ).bind(g)
+      options=wait_opts,
+    )
+    .bind(g)
     tasks.get_by_test_id("open-3").click().bind(g)
-    wait_true(tasks, "detail", has_text("Status: to do")).bind(g)
+    tasks.wait_for_function(has_text("Status: to do"), options=wait_opts).bind(g)
     tasks.get_by_test_id("back").click().bind(g)
-    wait_true(tasks, "back to list", "Boolean(document.querySelector('[data-testid=task-3]'))").bind(g)
+    tasks
+    .wait_for_function(
+      "Boolean(document.querySelector('[data-testid=task-3]'))",
+      options=wait_opts,
+    )
+    .bind(g)
     assert_str_eq(
       "tasks: no runtime errors",
       tasks.evaluate_json("globalThis.__tasksErrors").bind(g),
       "[]",
     )
     tasks.close().bind(g)
+
+    // 7. typed_browser_router: real History pushState URL changes, link interception, and go_back()
+    let rpage = browser.new_page().bind(g)
+    ignore(rpage.goto(router_url).bind(g))
+    rpage.wait_for_load_state().bind(g)
+    rpage.wait_for_function("Boolean(globalThis.__mbtRouterBooted)", options=wait_opts).bind(g)
+    rpage.locator("#route-label").expect_text("Home").bind(g)
+    rpage.locator("#link-item-7").click().bind(g)
+    rpage.wait_for_url("**/items/7").bind(g)
+    rpage.locator("#route-label").expect_text("Item:7").bind(g)
+    assert_str_eq(
+      "router: no full page reload on link click",
+      rpage.evaluate_json("globalThis.__mbtRouterBootCount").bind(g),
+      "1",
+    )
+    rpage.locator("#push-item-99").click().bind(g)
+    rpage.wait_for_url("**/items/99").bind(g)
+    rpage.locator("#route-label").expect_text("Item:99").bind(g)
+    ignore(rpage.go_back().bind(g))
+    rpage.wait_for_url("**/items/7").bind(g)
+    rpage.locator("#route-label").expect_text("Item:7").bind(g)
+    assert_str_eq(
+      "router: no runtime errors",
+      rpage.evaluate_json("globalThis.__mbtRouterErrors").bind(g),
+      "[]",
+    )
+    rpage.close().bind(g)
   })
   try prog.provide_layer(layer) |> @Async.wait catch {
     err => abort("playwright browser e2e error: \{err}")

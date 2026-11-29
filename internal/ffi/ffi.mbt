@@ -1719,3 +1719,51 @@ pub fn[Init, Step, Upd, Msg, H, Model, Node, Props, Sub] ffi_component_make_opts
     subs,
   )
 }
+
+///|
+#module("@effect/ui/Command")
+extern "js" fn ffi_router_cmd_service_factory() -> Js = "Service"
+
+///|
+#module("effect/Schema")
+extern "js" fn ffi_router_outcome_literals(vals : FixedArray[String]) -> Js = "Literals"
+
+///|
+extern "js" fn ffi_cached_router_cmd_make(
+  key : String,
+  make_factory : () -> Js,
+  outcome_schema : Js,
+) -> Js =
+  #| (key, makeFactory, outcomeSchema) => {
+  #|   const cache = (globalThis[Symbol.for("opraying/ui/routerCmds")] ??= new Map());
+  #|   let svc = cache.get(key);
+  #|   if (svc === undefined) {
+  #|     svc = makeFactory()(key, { args: {}, success: outcomeSchema });
+  #|     cache.set(key, svc);
+  #|   }
+  #|   return svc.make({});
+  #| }
+
+///|
+/// Build an upstream-compatible `@effect/ui/Router/Back` Command (`Outcome = "navigated" | "blocked"`).
+///
+/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+pub fn ffi_router_back_make() -> Js {
+  ffi_cached_router_cmd_make(
+    "@effect/ui/Router/Back",
+    ffi_router_cmd_service_factory,
+    ffi_router_outcome_literals(["navigated", "blocked"]),
+  )
+}
+
+///|
+/// Build an upstream-compatible `@effect/ui/Router/Forward` Command (`Outcome = "navigated" | "blocked"`).
+///
+/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+pub fn ffi_router_forward_make() -> Js {
+  ffi_cached_router_cmd_make(
+    "@effect/ui/Router/Forward",
+    ffi_router_cmd_service_factory,
+    ffi_router_outcome_literals(["navigated", "blocked"]),
+  )
+}

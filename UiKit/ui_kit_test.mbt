@@ -516,3 +516,73 @@ extern "js" fn ffi_fire_select_mousedown(
   loc : @UiTesting.Locator,
 ) -> Unit =
   #| (r, loc) => r.get(loc).fire("mousedown", { button: 0, pointerType: "mouse" })
+
+///|
+#derive(Eq)
+struct KitButtonInputState {
+  clicks : Int32
+  text : String
+}
+
+///|
+enum KitButtonInputMsg {
+  IncClick
+  SetText(String)
+}
+
+///|
+async test "kit_button and kit_input drive real events and focusable disabled handling in TestHost" {
+  let comp : @Ui.UiComp[
+    Unit,
+    KitButtonInputState,
+    KitButtonInputMsg,
+    @Effect.NoEnv,
+  ] = @UiHtml.html_component(
+    "KitButtonInputDemo",
+    init=fn(ctx) { ctx.set({ clicks: 0, text: "init", }) },
+    update=fn(ctx, msg) {
+      let st = ctx.model()
+      match msg {
+        IncClick => ctx.set({ ..st, clicks: st.clicks + 1, })
+        SetText(t) => ctx.set({ ..st, text: t, })
+      }
+    },
+    view=fn(h, st) {
+      @UiHtml.html_div(h).children([
+        @UiKit.kit_button(h, on_press=IncClick).text_child(
+          "Enabled:" + st.clicks.to_string(),
+        ),
+        @UiKit.kit_button(
+          h,
+          on_press=IncClick,
+          disabled=true,
+          focusable_when_disabled=true,
+        ).text_child("DisabledFocusable"),
+        @UiKit.kit_input(h, value=st.text, on_update=fn(v) { SetText(v) })
+        .attr("aria-label", "NameField")
+        .to_node(),
+        @UiHtml.html_span(h).text_child("Echo:" + st.text),
+      ])
+    },
+  )
+  let prog : @Effect.Effect[(KitButtonInputState, String), Error, KitEnv] = @Effect.gen(g => {
+      let root = @UiTesting.mount_test_root(comp, ()).bind(g)
+      root.click_text("Enabled:0")
+      root.click_text("DisabledFocusable")
+      root.fire_value(@UiTesting.locator_tag("input"), "input", "moon")
+      @UiTesting.test_host_settle().bind(g)
+      (root.model(), root.text())
+    },
+  )
+  let wrapped = prog.scoped_some(fn(host, scope) { { scope, host, } })
+  let layer : @Effect.Layer[@UiTesting.TestHostProvided, Error, @Effect.NoEnv] = @UiTesting.test_host_layer()
+  let (st, txt) = @Async.wait(
+    wrapped.provide_layer_some(layer, fn(_, p) {
+      @UiTesting.HasTestHost::test_host_cap(p)
+    }),
+  )
+  assert_eq(st.clicks, 1)
+  assert_eq(st.text, "moon")
+  assert_true(txt.contains("Enabled:1"))
+  assert_true(txt.contains("Echo:moon"))
+}

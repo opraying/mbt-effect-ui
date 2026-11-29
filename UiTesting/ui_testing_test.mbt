@@ -526,3 +526,279 @@ fn ffi_direct_sub(
     ffi_direct_attach(listen),
   ).cast()
 }
+
+///|
+enum RoutedTestRoute {
+  Home
+  Item(String)
+}
+
+///|
+enum RoutedTestMsg {
+  RouteChanged(RoutedTestRoute)
+  PushItem(String)
+  GoBack
+  NavDone
+}
+
+///|
+struct TestRouterHost {
+  scope : @Effect.Provided[@Effect.Scope]
+  host : @Effect.Provided[@UiTesting.TestHost]
+  router : @Ui.RouterProvided
+}
+
+///|
+impl @Effect.HasScope for TestRouterHost with fn scope_cap(self) {
+  self.scope
+}
+
+///|
+impl @UiTesting.HasTestHost for TestRouterHost with fn test_host_cap(self) {
+  self.host
+}
+
+///|
+impl @Ui.HasRouter for TestRouterHost with fn router_cap(self) {
+  @Ui.HasRouter::router_cap(self.router)
+}
+
+///|
+impl @Ui.HasPush for TestRouterHost with fn push_cap(self) {
+  @Ui.HasPush::push_cap(self.router)
+}
+
+///|
+impl @Ui.HasBack for TestRouterHost with fn back_cap(self) {
+  @Ui.HasBack::back_cap(self.router)
+}
+
+///|
+impl @Ui.HasForward for TestRouterHost with fn forward_cap(self) {
+  @Ui.HasForward::forward_cap(self.router)
+}
+
+///|
+async test "TypedRoutes::push, router_back_cmd, and subscription work together on TestHost" {
+  let home = @Ui.UiRoute::make("/")
+  let item = @Ui.UiRoute::make("/items/:id", param_names=["id"])
+  let routes = @Ui.TypedRoutes::make(
+    [("Home", home), ("Item", item)],
+    decode=fn(m) {
+      match m.tag() {
+        "Home" => Some(Home)
+        "Item" =>
+          match m.param("id") {
+            Some(id) => Some(Item(id))
+            None => None
+          }
+        _ => None
+      }
+    },
+    encode=fn(r) {
+      match r {
+        Home => @Ui.MatchedRoute::make("Home")
+        Item(id) => @Ui.MatchedRoute::make("Item", params=[("id", id)])
+      }
+    },
+  )
+  let comp : @Ui.UiComp[
+    RoutedTestRoute,
+    RoutedTestRoute,
+    RoutedTestMsg,
+    TestRouterHost,
+  ] = @Ui.UiComp::make(
+    "RoutedComp",
+    init=fn(ctx) { ctx.set(ctx.props()) },
+    update=fn(ctx, msg) {
+      match msg {
+        RouteChanged(r) => ctx.set(r)
+        PushItem(id) =>
+          ctx
+          .set(ctx.model())
+          .run_one(routes.push(Item(id)).map(fn(_) { NavDone }))
+        GoBack =>
+          ctx
+          .set(ctx.model())
+          .run_one(@Ui.router_back_cmd().map(fn(_) { NavDone }))
+        NavDone => ctx.set(ctx.model())
+      }
+    },
+    subscriptions=fn(m, _p) {
+      [routes.subscription(m, fn(r) { RouteChanged(r) })]
+    },
+    view=fn(h, m) {
+      let label = match m {
+        Home => "Route:Home"
+        Item(id) => "Route:Item:" + id
+      }
+      h
+      .el("div")
+      .children([
+        h.el("span").text_child(label),
+        h.el("button").on("click", PushItem("42")).text_child("Go42"),
+        h.el("button").on("click", GoBack).text_child("GoBack"),
+      ])
+    },
+  )
+  let prog : @Effect.Effect[(String, String), Error, TestRouterHost] = @Effect.gen(g => {
+      let root : @UiTesting.TestRoot[RoutedTestRoute, RoutedTestMsg] = ffi_mount_routed(
+        comp,
+        Home,
+      ).bind(g)
+      @UiTesting.test_host_settle().bind(g)
+      root.click_text("Go42")
+      @UiTesting.test_host_settle().bind(g)
+      let after_push = root.text()
+      root.click_text("GoBack")
+      @UiTesting.test_host_settle().bind(g)
+      let after_back = root.text()
+      (after_push, after_back)
+    },
+  )
+  let mem : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = routes.memory_layer(
+    Home,
+  )
+  let host_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let combined : @Effect.Layer[
+    (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+    Error,
+    @Effect.NoEnv,
+  ] = host_layer.merge2(mem, fn(h, r) { (h, r) })
+  let with_scope = prog.scoped_some(fn(
+    p : (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+    scope,
+  ) {
+    { scope, host: @UiTesting.HasTestHost::test_host_cap(p.0), router: p.1, }
+  })
+  let (after_push, after_back) = @Async.wait(
+    with_scope.provide_layer_some(combined, fn(_, out) { out }),
+  )
+  assert_true(after_push.contains("Route:Item:42"))
+  assert_true(after_back.contains("Route:Home"))
+}
+
+///|
+enum FwdTestMsg {
+  GoTo
+  GoFwd
+  UnmatchedUrl(String)
+  FwdDone
+}
+
+///|
+async test "router_forward_cmd uses upstream Forward.make and TypedRoutes::subscription invokes on_unmatched" {
+  let home = @Ui.UiRoute::make("/")
+  let extra = @Ui.UiRoute::make("/extra")
+  let routes = @Ui.TypedRoutes::make(
+    [("Home", home), ("Extra", extra)],
+    decode=fn(m) {
+      match m.tag() {
+        "Home" => Some(Home)
+        _ => None
+      }
+    },
+    encode=fn(r) {
+      match r {
+        Home => @Ui.MatchedRoute::make("Home")
+        Item(_) => @Ui.MatchedRoute::make("Extra")
+      }
+    },
+  )
+  let comp : @Ui.UiComp[Unit, String, FwdTestMsg, TestRouterHost] = @Ui.UiComp::make(
+    "FwdUnmatchedComp",
+    init=fn(ctx) { ctx.set("init") },
+    update=fn(ctx, msg) {
+      match msg {
+        GoTo =>
+          ctx
+          .set(ctx.model())
+          .run_one(routes.push(Item("x")).map(fn(_) { FwdDone }))
+        GoFwd =>
+          ctx
+          .set(ctx.model())
+          .run_one(
+            @Ui.router_forward_cmd().map(fn(outcome) {
+              if outcome == "blocked" || outcome == "navigated" {
+                FwdDone
+              } else {
+                UnmatchedUrl("bad-outcome:" + outcome)
+              }
+            }),
+          )
+        UnmatchedUrl(url) => ctx.set("unmatched:" + url)
+        FwdDone => ctx.set(ctx.model())
+      }
+    },
+    subscriptions=fn(_m, _p) {
+      [
+        routes.subscription(Home, fn(_) { FwdDone }, on_unmatched=fn(url) {
+          UnmatchedUrl(url)
+        }),
+      ]
+    },
+    view=fn(h, st) {
+      h
+      .el("div")
+      .children([
+        h.el("span").text_child(st),
+        h.el("button").on("click", GoTo).text_child("PushExtra"),
+        h.el("button").on("click", GoFwd).text_child("GoFwd"),
+      ])
+    },
+  )
+  let prog : @Effect.Effect[String, Error, TestRouterHost] = @Effect.gen(g => {
+    let root : @UiTesting.TestRoot[String, FwdTestMsg] = ffi_mount_routed(
+      comp,
+      (),
+    ).bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    root.click_text("PushExtra")
+    @UiTesting.test_host_settle().bind(g)
+    root.click_text("GoFwd")
+    @UiTesting.test_host_settle().bind(g)
+    root.model()
+  })
+  let mem : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = routes.memory_layer(
+    Home,
+  )
+  let host_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let combined : @Effect.Layer[
+    (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+    Error,
+    @Effect.NoEnv,
+  ] = host_layer.merge2(mem, fn(h, r) { (h, r) })
+  let with_scope = prog.scoped_some(fn(
+    p : (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+    scope,
+  ) {
+    { scope, host: @UiTesting.HasTestHost::test_host_cap(p.0), router: p.1, }
+  })
+  let final_st = @Async.wait(
+    with_scope.provide_layer_some(combined, fn(_, out) { out }),
+  )
+  assert_eq(final_st, "unmatched:/extra")
+}
+
+///|
+#module("@effect/ui/testing/TestHost")
+extern "js" fn ffi_mount_routed_raw(comp : @ffi.Js, props : @ffi.Js) -> @ffi.Js = "mount"
+
+///|
+fn[Props, Model, Msg, E, R : @Effect.HasScope + @UiTesting.HasTestHost] ffi_mount_routed(
+  comp : @Ui.UiComp[Props, Model, Msg, R],
+  props : Props,
+) -> @Effect.Effect[@UiTesting.TestRoot[Model, Msg], E, R] {
+  let _sc : (R) -> @Effect.Provided[@Effect.Scope] = @Effect.HasScope::scope_cap
+  let _hc : (R) -> @Effect.Provided[@UiTesting.TestHost] = @UiTesting.HasTestHost::test_host_cap
+  ignore((_sc, _hc))
+  ffi_mount_routed_raw(@ffi.js(comp), @ffi.js(props)).cast()
+}

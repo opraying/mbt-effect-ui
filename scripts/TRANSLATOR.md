@@ -1,6 +1,6 @@
 # Translator contract (`opraying/ui`)
 
-`scripts/gen-ui.mjs` emits MoonBit bindings for `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, and `@effect/ui-opentui` from `scripts/tsrs-ir.mjs` semantic IR, reusing `scripts/effect-manifest.mjs` (`opraying/effect@0.4.0`) and the JS ABI rules in `scripts/abi.mjs`.
+`scripts/gen-ui.mjs` emits MoonBit bindings for `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, and `@effect/ui-opentui` from `scripts/tsrs-ir.mjs` semantic IR, reusing `scripts/effect-manifest.mjs` (`opraying/effect@0.4.4`) and the JS ABI rules in `scripts/abi.mjs`.
 
 No generator writes `.ts` or `.js` files into the repository.
 
@@ -12,7 +12,7 @@ No generator writes `.ts` or `.js` files into the repository.
 | Exclusions | Vite plugins (`HtmlServerVite`, `MarkdownVite`, `DevToolsVite`), ambient virtual `.d.ts` (`MarkdownContent`, `HtmlServerViteDocument`), barrel `index.d.ts` (`scripts/ui-manifest.mjs`) |
 | IR | `scripts/tsrs-ir.mjs`, cache `_build/tsrs-ir.json` |
 | Package map | `scripts/ui-manifest.mjs` (`Ui`, `UiTesting`, `UiHtml`, `UiHtmlTesting`, `UiKit`, `UiOpenTui`, `UiOpenTuiTesting`, `UiDevTools`) |
-| Effect types & schemas | `scripts/effect-manifest.mjs`, `opraying/effect@0.4.0`, and `@Ui.schema_from_json()` (`@Schema.Schema` + `ToJson`/`@json.FromJson`) |
+| Effect types & schemas | `scripts/effect-manifest.mjs`, `opraying/effect@0.4.4`, and `@Ui.schema_from_json()` (`@Schema.Schema` + `ToJson`/`@json.FromJson`) |
 | ABI, integer params & idioms | `scripts/abi.mjs`, `UI_INT32_PARAM_TABLE`, `internal/ffi/ffi.mbt`, `scripts/check-extern-abi.mjs`, `scripts/check-mbt-idioms.mjs` |
 
 ## Can / Cannot / Excluded

@@ -55,4 +55,29 @@ async test "OpenTui component mounts and renders box/text on TestHost" {
   )
   assert_eq(count, 11)
   assert_true(text.contains("TUI:11"))
+
+  let pos_xy = @UiOpenTui.ScrollPosition::make(x=0, y=5)
+  let pos_num = @UiOpenTui.ScrollPosition::from_int(12)
+  let sbox_ref : @Ui.ElemRef[@UiOpenTui.ScrollBoxRenderable] = @Ui.elem_ref(
+    "scroll-main",
+  )
+  let _scroll1 = @UiOpenTui.open_tui_command_scroll_to(sbox_ref, pos_xy, fn(
+    _f,
+  ) {
+    Up
+  })
+  let _scroll2 = @UiOpenTui.open_tui_command_scroll_by(sbox_ref, pos_num, fn(
+    _f,
+  ) {
+    Up
+  })
+  let _h1 = @UiOpenTui.Handler::from_msg(Up)
+  let _h2 = @UiOpenTui.Handler::from_fn(fn(ev) {
+    if ev.key() == "k" {
+      Some(Up)
+    } else {
+      None
+    }
+  })
+  let _sub = @UiOpenTui.open_tui_subscription_on_key_press(_h2)
 }

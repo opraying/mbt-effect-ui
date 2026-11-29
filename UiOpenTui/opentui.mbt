@@ -81,3 +81,44 @@ pub fn[Props, Msg, R] ot_input(
 ) -> @Ui.ViewBuilder[Msg, R] {
   h.el("input")
 }
+
+///|
+extern "js" fn ffi_ot_scroll_pos_xy(x : Double, y : Double) -> @ffi.Js =
+  #| (x, y) => ({ x, y })
+
+///|
+/// Construct a 2D `ScrollPosition` (`{ x, y }`) in terminal cells for OpenTUI scroll commands.
+///
+/// - **Extension**: 2D coordinate constructor for `@effect/ui-opentui/OpenTui.ScrollPosition`.
+pub fn ScrollPosition::make(x~ : Int32 = 0, y~ : Int32 = 0) -> ScrollPosition {
+  ffi_ot_scroll_pos_xy(x.to_double(), y.to_double()).cast()
+}
+
+///|
+/// Construct a 1D `ScrollPosition` (vertical cell offset) for OpenTUI scroll commands.
+///
+/// - **Extension**: Numeric offset constructor for `@effect/ui-opentui/OpenTui.ScrollPosition`.
+pub fn ScrollPosition::from_int(offset : Int32) -> ScrollPosition {
+  @ffi.js(offset.to_double()).cast()
+}
+
+///|
+/// Wrap a constant MoonBit message `Msg` as an OpenTUI Subscription `Handler`.
+///
+/// - **Extension**: Constant message constructor for `@effect/ui-opentui/OpenTuiSubscription` `Handler`.
+pub fn[Msg] Handler::from_msg(msg : Msg) -> Handler {
+  @ffi.box_value(msg).cast()
+}
+
+///|
+/// Wrap an event decoder callback into an OpenTUI Subscription `Handler`.
+///
+/// - **Extension**: Callback constructor for `@effect/ui-opentui/OpenTuiSubscription` `Handler`.
+pub fn[Msg] Handler::from_fn(f : (@Ui.DomEventPayload) -> Msg?) -> Handler {
+  @ffi.js(fn(ev : @ffi.Js) -> @ffi.Js {
+    match f(ev.cast()) {
+      Some(m) => @ffi.box_value(m)
+      None => @ffi.ffi_undefined()
+    }
+  }).cast()
+}

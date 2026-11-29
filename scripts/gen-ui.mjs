@@ -3109,7 +3109,9 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           const safeJsKey = /^[A-Za-z_$][\w$]*$/.test(f.name) ? (RESERVED_IDENT.has(f.name) ? `opt_${f.name}` : f.name) : fnField
           mappedFields.push({ rawKey: f.name, jsKey: safeJsKey, fnName: fnField, fm, parsedF, fMeta: f, requiredField: !f.optional })
         }
-        const reqBagComplete = !isReqBag || mappedFields.length === candidateFields.length
+        const reqFieldCount = candidateFields.filter((f) => !f.optional).length
+        const mappedReqCount = mappedFields.filter((mf) => mf.requiredField).length
+        const reqBagComplete = !isReqBag || mappedReqCount === reqFieldCount
         if (!collision && mappedFields.length > 0 && reqBagComplete) {
           // Commit any non-dry generated enums / bound type vars now that expansion succeeded
           const commitCtx = {
@@ -3390,7 +3392,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
           callExprs.push(ex)
           directCallExprs.push(ex)
         }
-      } else if (p.optional) {
+      } else if (p.optional && !candidateFields.some((f) => !f.optional)) {
         const optBase = mapped.baseMapped ?? mapped
         const paramType = outermostParamMbtType(optBase)
         mbtParams.push(`${pn}? : ${paramType}`)
@@ -4873,7 +4875,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
       const jMeta = opaqueJsonMeta.get(hName)
       const fromJsonKey = `${hName}::from_json`
       if (
-        !returnedOpaqueTypes.has(hName) &&
+        !handOverlay.constructedTypes?.has(hName) &&
         jMeta &&
         jMeta.jsonSites > 0 &&
         jMeta.nonJsonSites === 0 &&
@@ -4884,7 +4886,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         typeLines.push(
           `///|\n/// Construct a \`${hName}\` handle from a MoonBit \`Json\` object/value.\n///\n/// - **Extension**: Generated JSON constructor for plain-object opaque handle.\npub fn ${fromJsonKey}(json : Json) -> ${hName} {\n  @ffi.ffi_json_to_js(json).cast()\n}\n`,
         )
-      } else if (!returnedOpaqueTypes.has(hName) && jMeta && jMeta.nonJsonSites > 0) {
+      } else if (!handOverlay.constructedTypes?.has(hName) && jMeta && jMeta.nonJsonSites > 0) {
         disqualifiedFromJson.push({
           pkg: pkgName,
           type: hName,

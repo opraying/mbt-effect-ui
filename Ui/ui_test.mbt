@@ -405,3 +405,34 @@ async test "BoundQuery reads need only the Cache; QueryKey::to_layer_effect buil
   let got = @Async.wait(prog2.provide_layer(@Ui.query_cache_layer()))
   assert_eq(got, "svc:x")
 }
+
+///|
+async test "TypedRoutes::static_layer and current_or resolve initial SSR route cleanly" {
+  let home = @Ui.UiRoute::make("/")
+  let user = @Ui.UiRoute::make("/users/:id", param_names=["id"])
+  let typed = @Ui.TypedRoutes::make(
+    [("Home", home), ("User", user)],
+    decode=fn(m) {
+      match m.tag() {
+        "Home" => Some(Home)
+        "User" =>
+          match m.param("id") {
+            Some(id) => Some(User(id))
+            None => None
+          }
+        _ => None
+      }
+    },
+    encode=fn(r) {
+      match r {
+        Home => @Ui.MatchedRoute::make("Home")
+        User(id) => @Ui.MatchedRoute::make("User", params=[("id", id)])
+      }
+    },
+  )
+  let s_layer : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = typed.static_layer(
+    User("108"),
+  )
+  let resolved = @Async.wait(typed.current_or(Home).provide_layer(s_layer))
+  assert_eq(resolved, User("108"))
+}

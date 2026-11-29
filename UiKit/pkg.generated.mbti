@@ -12,63 +12,63 @@ import {
 }
 
 // Values
-pub fn alert_dialog(Helper, options? : AlertDialogOptionsHandle) -> Child
+pub fn alert_dialog(Helper, AlertDialogOptionsHandle) -> Child
 
-pub fn autocomplete(HelperBase, options? : AutocompleteOptionsHandle) -> Child
+pub fn autocomplete(HelperBase, AutocompleteOptionsHandle) -> Child
 
 pub fn autocomplete_make_autocomplete_filter(locale? : String) -> AutocompleteFilter
 
-pub fn avatar(HelperBase, options? : AvatarOptionsHandle) -> Child
+pub fn avatar(HelperBase, AvatarOptionsHandle) -> Child
 
-pub fn button(ButtonH, on_press? : @Schema.Unknown) -> ButtonElement
+pub fn calendar(HelperBase, CalendarOptionsHandle) -> Child
 
-pub fn calendar(HelperBase, options? : CalendarOptionsHandle) -> Child
+pub fn checkbox_group(HelperBase, CheckboxGroupOptionsHandle) -> Child
 
-pub fn checkbox_group(HelperBase, options? : CheckboxGroupOptionsHandle) -> Child
-
-pub fn combobox(HelperBase, options? : ComboboxOptionsHandle) -> Child
+pub fn combobox(HelperBase, ComboboxOptionsHandle) -> Child
 
 pub fn combobox_make_combobox(value~ : @Schema.Schema[String, String]) -> Headless
 
 pub fn combobox_make_combobox_filter(locale? : String) -> ComboboxFilter
 
-pub fn context_menu(Helper, options? : ContextMenuOptionsHandle) -> Child
+pub fn context_menu(Helper, ContextMenuOptionsHandle) -> Child
 
-pub fn date_field(HelperBase, options? : DateFieldOptionsHandle) -> Child
+pub fn date_field(HelperBase, DateFieldOptionsHandle) -> Child
 
-pub fn date_picker(HelperBase, options? : DatePickerOptionsHandle) -> Child
+pub fn date_picker(HelperBase, DatePickerOptionsHandle) -> Child
 
-pub fn dialog_trigger(DialogH, options? : DialogOptions) -> DialogTriggerElement
+pub fn dialog_trigger(DialogH, DialogOptions) -> DialogTriggerElement
 
-pub fn direction_provider(HelperBase, options? : DirectionProviderOptionsHandle) -> Child
+pub fn direction_provider(HelperBase, DirectionProviderOptionsHandle) -> Child
 
 pub fn[E, R] dismissal_track_dismissal(@UiHtml.DomElement, inside_selector? : String, reasons? : ArrayView[String], changes? : @Stream.Stream[DismissalChanges, @Effect.NoError, @Effect.NoEnv]) -> @Stream.Stream[DismissalTrackDismissalElem, E, R]
 
-pub fn drawer(HelperBase, options? : DrawerOptionsHandle) -> Child
+pub fn drawer(HelperBase, DrawerOptionsHandle) -> Child
 
-pub fn drawer_provider(HelperBase, options? : DrawerOptionsHandle) -> Child
+pub fn drawer_provider(HelperBase, DrawerOptionsHandle) -> Child
 
-pub fn field(HelperBase, options? : FieldOptionsHandle) -> Child
+pub fn field(HelperBase, FieldOptionsHandle) -> Child
 
 pub fn field_validation_props(Field) -> FieldFieldValidationPropsOut
 
-pub fn fieldset(HelperBase, options? : FieldsetOptionsHandle) -> Child
+pub fn fieldset(HelperBase, FieldsetOptionsHandle) -> Child
 
-pub fn file_drop(HelperBase, options? : FileDropOptionsHandle) -> Child
+pub fn file_drop(HelperBase, FileDropOptionsHandle) -> Child
 
-pub fn form(HelperBase, options? : FormOptionsHandle) -> Child
-
-pub fn input(InputH, options? : InputOptions) -> InputElement
+pub fn form(HelperBase, FormOptionsHandle) -> Child
 
 pub fn[Props, Msg, R] kit_accordion(@Ui.ViewCtx[Props], value~ : ArrayView[String], on_value_change~ : (Array[String]) -> Msg, multiple? : Bool, disabled? : Bool, keep_mounted? : Bool, orientation? : String, key? : String, view~ : (AccordionParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn[Props, Msg, R] kit_accordion_item(@Ui.ViewCtx[Props], value~ : String, disabled? : Bool, keep_mounted? : Bool, key? : String, view~ : (AccordionItemParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_button(@Ui.ViewCtx[Props], on_press? : Msg, disabled? : Bool, focusable_when_disabled? : Bool, button_type? : String, element? : @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] kit_checkbox(@Ui.ViewCtx[Props], checked~ : Bool, on_toggle~ : (Bool) -> Msg, indeterminate? : Bool, disabled? : Bool, read_only? : Bool, required? : Bool, name? : String, key? : String, view~ : (CheckboxParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn[Props, Msg, R] kit_collapsible(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, disabled? : Bool, keep_mounted? : Bool, key? : String, view~ : (CollapsibleParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn[Props, Msg, R] kit_dialog(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, modal? : Bool, top_layer? : Bool, key? : String, view~ : (DialogParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[Props, Msg, R] kit_input(@Ui.ViewCtx[Props], value~ : String, on_update? : (String) -> Msg, disabled? : Bool, element? : @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] kit_popover(@Ui.ViewCtx[Props], open~ : Bool, on_open_change~ : (Bool) -> Msg, side? : String, align? : String, modal? : Bool, keep_mounted? : Bool, top_layer? : Bool, key? : String, view~ : (PopoverParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
@@ -96,25 +96,25 @@ pub fn list_navigation_step(Double, Double, Int32, loop_? : String) -> Double
 
 pub fn list_navigation_target(String, TargetOptions) -> Double?
 
-pub fn menu(HelperBase, options? : MenuOptionsHandle) -> Child
+pub fn menu(HelperBase, MenuOptionsHandle) -> Child
 
 pub fn menu_filter(usage? : String, locale_matcher? : String, numeric? : Bool, case_first? : String, sensitivity? : String, collation? : String, ignore_punctuation? : Bool, locale? : String) -> MenuFilter
 
-pub fn menu_trigger(MenuH, options? : MenuOptions) -> MenuTriggerElement
+pub fn menu_trigger(MenuH, MenuOptions) -> MenuTriggerElement
 
-pub fn menubar(HelperBase, options? : MenubarOptionsHandle) -> Child
+pub fn menubar(HelperBase, MenubarOptionsHandle) -> Child
 
-pub fn meter(HelperBase, options? : MeterOptionsHandle) -> Child
+pub fn meter(HelperBase, MeterOptionsHandle) -> Child
 
-pub fn navigation_links(HelperBase, options? : NavigationLinksOptionsHandle) -> Child
+pub fn navigation_links(HelperBase, NavigationLinksOptionsHandle) -> Child
 
-pub fn navigation_menu(HelperBase, options? : NavigationMenuOptionsHandle) -> Child
+pub fn navigation_menu(HelperBase, NavigationMenuOptionsHandle) -> Child
 
-pub fn number_field(HelperBase, options? : NumberFieldOptionsHandle) -> Child
+pub fn number_field(HelperBase, NumberFieldOptionsHandle) -> Child
 
-pub fn otp_field(HelperBase, options? : OTPFieldOptionsHandle) -> Child
+pub fn otp_field(HelperBase, OTPFieldOptionsHandle) -> Child
 
-pub fn popover_trigger(PopoverH, options? : PopoverOptions) -> DialogTriggerElement
+pub fn popover_trigger(PopoverH, PopoverOptions) -> DialogTriggerElement
 
 pub fn positioning_arrow_style(String) -> String
 
@@ -122,41 +122,41 @@ pub fn positioning_place(PlaceInput) -> PlaceResult
 
 pub fn positioning_positioner_style(String) -> String
 
-pub fn positioning_resolve_options(side? : String, align? : String, side_offset? : Double, align_offset? : Double, collision_padding? : Double, sticky? : Bool, arrow_padding? : Double, position_method? : String, disable_anchor_tracking? : Bool, top_layer? : Bool, defaults? : PositioningDefaults) -> PositioningResolveOptionsOut
+pub fn positioning_resolve_options(PositioningOptions, side~ : String, shift_cross_axis? : Bool) -> PositioningResolveOptionsOut
 
-pub fn positioning_track_args(side? : String, align? : String, side_offset? : Double, align_offset? : Double, collision_padding? : Double, sticky? : Bool, arrow_padding? : Double, position_method? : String, disable_anchor_tracking? : Bool, top_layer? : Bool, popup? : PositioningPopup) -> PositioningTrackArgsOut
+pub fn positioning_track_args(PositioningProps, PositioningPopup) -> PositioningTrackArgsOut
 
-pub fn[E, R] positioning_track_position(@UiHtml.DomElement, args? : PositioningArgs, changes? : @Stream.Stream[PositioningChanges, @Effect.NoError, @Effect.NoEnv]) -> @Stream.Stream[PositioningTrackPositionElem, E, R]
+pub fn[E, R] positioning_track_position(@UiHtml.DomElement, PositioningArgs, @Stream.Stream[PositioningChanges, @Effect.NoError, @Effect.NoEnv]) -> @Stream.Stream[PositioningTrackPositionElem, E, R]
 
-pub fn preview_card(HelperBase, options? : PreviewCardOptionsHandle) -> Child
+pub fn preview_card(HelperBase, PreviewCardOptionsHandle) -> Child
 
-pub fn preview_card_trigger(PreviewCardH, options? : PreviewCardOptions) -> PreviewCardTriggerElement
+pub fn preview_card_trigger(PreviewCardH, PreviewCardOptions) -> PreviewCardTriggerElement
 
 pub fn radio_group_make_radio_group(value~ : @Schema.Schema[String, String]) -> Headless
 
-pub fn range_calendar(HelperBase, options? : RangeCalendarOptionsHandle) -> Child
+pub fn range_calendar(HelperBase, RangeCalendarOptionsHandle) -> Child
 
-pub fn scroll_area(HelperBase, options? : ScrollAreaOptionsHandle) -> Child
+pub fn scroll_area(HelperBase, ScrollAreaOptionsHandle) -> Child
 
 pub fn select_make_select(value~ : @Schema.Schema[String, String]) -> Headless
 
 pub fn separator(SeparatorH, options? : SeparatorOptions) -> SeparatorElement
 
-pub fn sortable_list(HelperBase, options? : SortableListOptionsHandle) -> Child
+pub fn sortable_list(HelperBase, SortableListOptionsHandle) -> Child
 
 pub fn tabs_make_tabs(value~ : @Schema.Schema[String, String]) -> Headless
 
-pub fn toast_provider(HelperBase, options? : ToastOptionsHandle) -> Child
+pub fn toast_provider(HelperBase, ToastOptionsHandle) -> Child
 
-pub fn toggle(ToggleH, options? : ToggleOptions) -> ToggleElement
+pub fn toggle(ToggleH, ToggleOptions) -> ToggleElement
 
-pub fn toggle_group(HelperBase, options? : ToggleGroupOptionsHandle) -> Child
+pub fn toggle_group(HelperBase, ToggleGroupOptionsHandle) -> Child
 
 pub fn toggle_group_make_toggle_group(value~ : @Schema.Schema[String, String]) -> Headless
 
-pub fn toolbar(HelperBase, options? : ToolbarOptionsHandle) -> Child
+pub fn toolbar(HelperBase, ToolbarOptionsHandle) -> Child
 
-pub fn tooltip_provider(HelperBase, options? : TooltipOptionsHandle) -> Child
+pub fn tooltip_provider(HelperBase, TooltipOptionsHandle) -> Child
 
 pub fn typeahead_is_printable(KeyEvent) -> Bool
 
@@ -178,7 +178,7 @@ pub fn virtual_keyboard_text_field_of(EventTarget?) -> @UiHtml.DomElement?
 
 pub fn[E, R] virtual_keyboard_watch(Node) -> @Stream.Stream[VirtualKeyboardWatchElem?, E, R]
 
-pub fn virtual_list(HelperBase, options? : VirtualListOptionsHandle) -> Child
+pub fn virtual_list(HelperBase, VirtualListOptionsHandle) -> Child
 
 // Errors
 
@@ -221,12 +221,6 @@ pub type AutocompleteOptionsHandle
 
 #external
 pub type AvatarOptionsHandle
-
-#external
-pub type ButtonElement
-
-#external
-pub type ButtonH
 
 #external
 pub type CalendarOptionsHandle
@@ -339,16 +333,6 @@ pub type Helper
 pub type HelperBase
 
 #external
-pub type InputElement
-
-#external
-pub type InputH
-
-#external
-pub type InputOptions
-pub fn InputOptions::from_json(@json.Json) -> Self
-
-#external
 pub type Issued
 
 #external
@@ -441,12 +425,16 @@ pub fn PositioningArgs::from_json(@json.Json) -> Self
 pub type PositioningChanges
 
 #external
-pub type PositioningDefaults
-pub fn PositioningDefaults::from_json(@json.Json) -> Self
+pub type PositioningOptions
+pub fn PositioningOptions::from_json(@json.Json) -> Self
 
 #external
 pub type PositioningPopup
 pub fn PositioningPopup::from_json(@json.Json) -> Self
+
+#external
+pub type PositioningProps
+pub fn PositioningProps::from_json(@json.Json) -> Self
 
 #external
 pub type PositioningResolveOptionsOut
@@ -641,6 +629,7 @@ pub fn TypeaheadState::reset(Self) -> Self
 
 #external
 pub type UiKitState
+pub fn UiKitState::from_json(@json.Json) -> Self
 pub fn UiKitState::keyboard_height(Self) -> Double?
 pub fn UiKitState::layout_width(Self) -> Double
 pub fn UiKitState::tallest_layout_height(Self) -> Double

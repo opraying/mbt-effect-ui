@@ -83,6 +83,8 @@ pub impl @Effect.UpstreamReference for GlobalEvents
 
 #external
 pub type Handler
+pub fn[Msg] Handler::from_fn((@Ui.DomEventPayload) -> Msg?) -> Self
+pub fn[Msg] Handler::from_msg(Msg) -> Self
 
 #external
 pub type Host
@@ -142,6 +144,8 @@ pub type ScrollBoxRenderable
 
 #external
 pub type ScrollPosition
+pub fn ScrollPosition::from_int(Int32) -> Self
+pub fn ScrollPosition::make(x? : Int32, y? : Int32) -> Self
 
 // Type aliases
 

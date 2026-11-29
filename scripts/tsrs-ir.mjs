@@ -15,7 +15,7 @@ import { dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { SKIP_UI_SPECS, UI_NPM_PACKAGES } from "./ui-manifest.mjs"
 
-const IR_SCHEMA_VERSION = 11
+const IR_SCHEMA_VERSION = 12
 const CACHE_PATH = "_build/tsrs-ir.json"
 const OPTION_FIELDS_CAP = 32
 const RETURN_FIELDS_CAP = 20
@@ -637,7 +637,7 @@ function splitUnionTop(str) {
   for (let i = 0; i < str.length; i++) {
     const ch = str[i]
     if (ch === "(" || ch === "<" || ch === "[" || ch === "{") depth++
-    else if (ch === ")" || ch === ">" || ch === "]" || ch === "}") depth--
+    else if (ch === ")" || (ch === ">" && str[i - 1] !== "=") || ch === "]" || ch === "}") depth--
     if (ch === "|" && depth === 0) {
       parts.push(cur.trim())
       cur = ""
@@ -2073,7 +2073,7 @@ function serializeSignature(checker, Sync, sig, repoRoot, jsonMemo = undefined) 
   const params = sig.getParameters().map((p, idx) => {
     const pt = checker.getTypeOfSymbol(p)
     const ptStr = typeToStr(checker, Sync, pt)
-    const optional = Boolean(p.flags & Sync.SymbolFlags.Optional) || /\|\s*undefined\b/.test(ptStr)
+    const optional = isParamOptional(checker, Sync, p)
     const isRest = Boolean(hasRest && idx === sig.getParameters().length - 1)
     const meta = inspectTypeMeta(checker, Sync, pt, repoRoot)
     const nnPt = checker.getNonNullableType?.(pt) ?? pt

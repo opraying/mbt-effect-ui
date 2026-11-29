@@ -35,7 +35,7 @@ pub fn[A] command_is_definition(A) -> Bool
 
 pub fn[A] command_is_unmatched(A) -> Bool
 
-pub fn[A] command_make(String, mode? : String, group? : ArrayView[@Schema.Unknown], (View) -> @Effect.Effect[A, @Effect.NoError, @Schema.Unknown]) -> Factory
+pub fn[A] command_make(String, CommandOptions, (View) -> @Effect.Effect[A, @Effect.NoError, @Schema.Unknown]) -> Factory
 
 pub fn[C] command_map(C, CommandF) -> Mapped
 
@@ -55,7 +55,7 @@ pub fn[A] component_is_step(A) -> Bool
 
 pub fn component_lazy_(String, ComponentLoad) -> Lazy
 
-pub fn component_shared_key(options? : ComponentOptionsHandle) -> SharedKey
+pub fn component_shared_key(ComponentOptionsHandle) -> SharedKey
 
 pub fn component_with_elements(Vocabulary) -> Define
 
@@ -79,7 +79,7 @@ pub fn head_merge(Tree, on_conflict? : (Conflict) -> Unit) -> Head
 
 pub fn head_reduce((Head) -> Head) -> Reduce
 
-pub fn head_resolve_title(node? : HeadNode, below? : String) -> String?
+pub fn head_resolve_title(HeadNode, below? : String) -> String?
 
 pub fn head_title(String) -> Title
 
@@ -99,7 +99,7 @@ pub fn[A] message_log_is_placeholder(A) -> Bool
 
 pub fn[E, R : @Effect.HasScope] message_log_make_encoded((Array[WireEntry]) -> @Effect.Effect[Unit, @Effect.NoError, @Effect.NoEnv], max_entry_bytes? : Int32) -> @Effect.Effect[MessageLog, E, R]
 
-pub fn message_log_make_encoder(max_entry_bytes? : Int32) -> Encoder
+pub fn message_log_make_encoder(max_entry_bytes? : Int32, on_warning? : (String) -> Unit) -> Encoder
 
 pub fn message_log_make_memory(size? : Int32) -> Memory
 
@@ -135,9 +135,9 @@ pub fn query_cache_layer() -> @Effect.Layer[@Effect.Provided[Cache], Error, @Eff
 
 pub fn query_infinite_service() -> QueryInfiniteServiceOut
 
-pub fn[R] query_invalidates_entry(run? : QueryRun, R, Args) -> Bool
+pub fn[R] query_invalidates_entry(QueryRun, R, Args) -> Bool
 
-pub fn[E, RIn : @Persistence.HasKeyValueStore] query_persistence_layer_kvs(options? : QueryPersistenceOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn : @Persistence.HasKeyValueStore] query_persistence_layer_kvs(QueryPersistenceOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn query_stream_service() -> QueryStreamServiceOut
 
@@ -153,7 +153,7 @@ pub fn[V, E, R : HasRenderer + @Effect.HasScope] renderer_mount(Members, Rendere
 
 pub fn[E, R] renderer_prerender(Members, RendererProps, budget? : @Effect.Duration, key? : String, static_? : Bool, include_props? : Bool) -> @Effect.Effect[Prerendered, E, R]
 
-pub fn[E, RIn] renderer_slow_phases(options? : RendererOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn] renderer_slow_phases(RendererOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R : HasReplace] replace() -> @Effect.Effect[Replace, E, R]
 
@@ -161,9 +161,13 @@ pub fn route_redirect(String, RouteTo) -> Redirect
 
 pub fn[E, R : HasRouter] router() -> @Effect.Effect[Router, E, R]
 
-pub fn[Msg] router_blocked_sub(String) -> SubItem[Msg, @Effect.Provided[Router]]
+pub fn[Env : HasBack] router_back_cmd() -> IssuedCmd[String, Env]
+
+pub fn[Msg, Env : HasRouter] router_blocked_sub(String) -> SubItem[Msg, Env]
 
 pub fn[E, R : HasRouter] router_current(UiRoutes) -> @Effect.Effect[MatchedRoute, E, R]
+
+pub fn[Env : HasForward] router_forward_cmd() -> IssuedCmd[String, Env]
 
 pub fn[E, RIn] router_make(RouterOptionsHandle) -> @Effect.Layer[RouterProvided, E, RIn]
 
@@ -175,11 +179,17 @@ pub fn[U, R] router_patch_search(U, R, SearchPatch, history? : String, scroll? :
 
 pub fn[U, E, R : HasRouter] router_props(U) -> @Effect.Effect[RouterPropsResult, E, R]
 
-pub fn router_push_route(MatchedRoute) -> IssuedCmd[String, @Effect.Provided[Push]]
+pub fn[Env : HasPush] router_push_route(MatchedRoute) -> IssuedCmd[String, Env]
 
 pub fn[U] router_replace(U, RouterRoute) -> Issued
 
+pub fn[Env : HasReplace] router_replace_route(MatchedRoute) -> IssuedCmd[String, Env]
+
+pub fn[Msg, Env : HasRouter] router_route_sub(UiRoutes, MatchedRoute, (MatchedRoute) -> Msg) -> SubItem[Msg, Env]
+
 pub fn[E, RIn] router_static_(RouterOptionsHandle) -> @Effect.Layer[RouterProvided, E, RIn]
+
+pub fn[E, RIn] router_static_layer(UiRoutes, url? : String) -> @Effect.Layer[RouterProvided, E, RIn]
 
 pub fn[U, T] router_subscription(U, RouterHeld, RouterF) -> SubItem[T, @Effect.Provided[Router]]
 
@@ -213,31 +223,31 @@ pub fn[P, F] view_wrap_part(P, F) -> ViewWrapPartOut
 
 pub fn virtualizer_aligned_start(Double, Double, Double, Double, String) -> Double
 
-pub fn virtualizer_end_threshold(props? : VirtualizerProps) -> Double?
+pub fn virtualizer_end_threshold(VirtualizerProps) -> Double?
 
-pub fn virtualizer_fresh_of(model? : VirtualizerModel, props? : VirtualizerProps) -> VirtualizerFreshOfOut?
+pub fn virtualizer_fresh_of(VirtualizerModel, VirtualizerProps) -> VirtualizerFreshOfOut?
 
-pub fn virtualizer_init_(props? : VirtualizerProps) -> VirtualizerInitOut
+pub fn virtualizer_init_(VirtualizerProps) -> VirtualizerInitOut
 
-pub fn virtualizer_key_of(props? : VirtualizerProps, Double) -> String?
+pub fn virtualizer_key_of(VirtualizerProps, Double) -> String?
 
-pub fn virtualizer_plan(stored? : VirtualizerStored, props? : VirtualizerProps) -> Plan
+pub fn virtualizer_plan(VirtualizerStored, VirtualizerProps) -> Plan
 
 pub fn[M] virtualizer_restore(M) -> M
 
 pub fn virtualizer_same(Double, Double) -> Bool
 
-pub fn virtualizer_same_scroll_to(a? : VirtualizerA, b? : VirtualizerB) -> Bool
+pub fn virtualizer_same_scroll_to(VirtualizerA, VirtualizerB) -> Bool
 
 pub fn virtualizer_same_tracked(offset~ : Double, height~ : Double, length~ : Double, VirtualizerB) -> Bool
 
-pub fn virtualizer_size_key(props? : VirtualizerProps, Double) -> String
+pub fn virtualizer_size_key(VirtualizerProps, Double) -> String
 
-pub fn virtualizer_target_of(stored? : VirtualizerStored, props? : VirtualizerProps, scroll_to? : VirtualizerScrollTo) -> Double?
+pub fn virtualizer_target_of(VirtualizerStored, VirtualizerProps, VirtualizerScrollTo) -> Double?
 
-pub fn[M] virtualizer_update(M, props? : VirtualizerProps, message? : VirtualizerMessage) -> Updated
+pub fn[M] virtualizer_update(M, VirtualizerProps, VirtualizerMessage) -> Updated
 
-pub fn virtualizer_waiting_of(model? : VirtualizerModel, props? : VirtualizerProps) -> VirtualizerWaitingOfOut?
+pub fn virtualizer_waiting_of(VirtualizerModel, VirtualizerProps) -> VirtualizerWaitingOfOut?
 
 pub fn virtualizer_within(start~ : Double, end~ : Double, Double) -> Bool
 
@@ -307,6 +317,10 @@ pub type Command
 
 #external
 pub type CommandF
+
+#external
+pub type CommandOptions
+pub fn CommandOptions::from_json(@json.Json) -> Self
 
 #external
 pub type CommandSelf
@@ -738,12 +752,16 @@ pub struct TypedRoutes[R] {
   // private fields
 }
 pub fn[R, E, Env : HasRouter] TypedRoutes::current(Self[R]) -> @Effect.Effect[R?, E, Env]
+pub fn[R, E, Env : HasRouter] TypedRoutes::current_or(Self[R], R) -> @Effect.Effect[R, E, Env]
 pub fn[R] TypedRoutes::make(ArrayView[(String, UiRoute)], decode~ : (MatchedRoute) -> R?, encode~ : (R) -> MatchedRoute) -> Self[R]
 pub fn[R, E, RIn] TypedRoutes::memory_layer(Self[R], R) -> @Effect.Layer[RouterProvided, E, RIn]
 pub fn[R] TypedRoutes::parse(Self[R], String) -> R?
 pub fn[R] TypedRoutes::print(Self[R], R) -> String
-pub fn[R] TypedRoutes::push(Self[R], R) -> IssuedCmd[String, @Effect.Provided[Push]]
+pub fn[R, Env : HasPush] TypedRoutes::push(Self[R], R) -> IssuedCmd[String, Env]
 pub fn[R] TypedRoutes::raw(Self[R]) -> UiRoutes
+pub fn[R, Env : HasReplace] TypedRoutes::replace(Self[R], R) -> IssuedCmd[String, Env]
+pub fn[R, E, RIn] TypedRoutes::static_layer(Self[R], R) -> @Effect.Layer[RouterProvided, E, RIn]
+pub fn[R, Msg, Env : HasRouter] TypedRoutes::subscription(Self[R], R, (R) -> Msg, on_unmatched? : (String) -> Msg) -> SubItem[Msg, Env]
 
 #external
 pub type UiAny

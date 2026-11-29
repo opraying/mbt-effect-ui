@@ -55,7 +55,7 @@ pub fn[C, E, R] story_check(C, Props, runs? : Int32, concurrency? : Int32, size?
 
 pub fn[C] story_explore(C, Props, ExploreOptions) -> Explored
 
-pub fn[C] story_from_log(C, entries? : ArrayView[StoryEntriesItem], path? : String) -> Replay
+pub fn[C] story_from_log(C, ArrayView[StoryEntriesItem], path? : String) -> Replay
 
 pub fn[C, E, R : @Effect.HasScope] story_make(C, Props) -> @Effect.Effect[Steps, E, R]
 

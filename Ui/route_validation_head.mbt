@@ -346,14 +346,91 @@ pub fn[R, E, Env : HasRouter] TypedRoutes::current(
 }
 
 ///|
+/// Provide a static SSR `Router` Layer fixed at the canonical URL of `initial`.
+///
+/// - **Extension**: Typed static-route SSR Layer helper on `TypedRoutes`.
+pub fn[R, E, RIn] TypedRoutes::static_layer(
+  self : TypedRoutes[R],
+  initial : R,
+) -> @Effect.Layer[RouterProvided, E, RIn] {
+  router_static_layer(self.raw, url=self.print(initial))
+}
+
+///|
 /// Issue a typed `Push` navigation command for route `R`.
 ///
 /// - **Extension**: Typed Push Command helper on `TypedRoutes`.
-pub fn[R] TypedRoutes::push(
+pub fn[R, Env : HasPush] TypedRoutes::push(
   self : TypedRoutes[R],
   route : R,
-) -> IssuedCmd[String, @Effect.Provided[Push]] {
-  router_push_route((self.encode)(route))
+) -> IssuedCmd[String, Env] {
+  let _cap : (Env) -> @Effect.Provided[Push] = HasPush::push_cap
+  ignore(_cap)
+  ffi_router_push_exec(@ffi.js(self.raw), @ffi.js((self.encode)(route))).cast()
+}
+
+///|
+/// Issue a typed `Replace` navigation command for route `R`.
+///
+/// - **Extension**: Typed Replace Command helper on `TypedRoutes`.
+pub fn[R, Env : HasReplace] TypedRoutes::replace(
+  self : TypedRoutes[R],
+  route : R,
+) -> IssuedCmd[String, Env] {
+  let _cap : (Env) -> @Effect.Provided[Replace] = HasReplace::replace_cap
+  ignore(_cap)
+  @ffi.js(
+    ffi_router_replace(@ffi.js(self.raw), @ffi.js((self.encode)(route)).cast()),
+  ).cast()
+}
+
+///|
+/// Read and decode the current URL route from `Router`, falling back to `fallback` if `decode` returns `None`.
+///
+/// - **Extension**: Fallback-safe current-route Effect reader on `TypedRoutes`.
+pub fn[R, E, Env : HasRouter] TypedRoutes::current_or(
+  self : TypedRoutes[R],
+  fallback : R,
+) -> @Effect.Effect[R, E, Env] {
+  self
+  .current()
+  .map(fn(opt) {
+    match opt {
+      Some(r) => r
+      None => fallback
+    }
+  })
+}
+
+///|
+/// Subscribe to typed route changes from `Router`, suppressing duplicate initial delivery.
+///
+/// - **Extension**: Typed route change Subscription helper over `@effect/ui/Router.subscription`.
+pub fn[R, Msg, Env : HasRouter] TypedRoutes::subscription(
+  self : TypedRoutes[R],
+  held : R,
+  to_msg : (R) -> Msg,
+  on_unmatched? : (String) -> Msg,
+) -> SubItem[Msg, Env] {
+  let _cap : (Env) -> @Effect.Provided[Router] = HasRouter::router_cap
+  ignore(_cap)
+  let raw = self.raw
+  let decode = self.decode
+  router_route_sub(raw, (self.encode)(held), fn(matched) {
+    match decode(matched) {
+      Some(r) => to_msg(r)
+      None =>
+        match on_unmatched {
+          Some(cb) => cb(raw.print(matched))
+          None =>
+            abort(
+              "TypedRoutes::subscription: unmatched route \"" +
+              raw.print(matched) +
+              "\"; provide `on_unmatched` to handle decoded misses",
+            )
+        }
+    }
+  })
 }
 
 ///|
@@ -380,6 +457,17 @@ pub fn[E, RIn] router_memory_layer(
 extern "js" fn ffi_router_memory(opts : @ffi.Js) -> @ffi.Js = "memory"
 
 ///|
+/// Provide a static Router Layer backed by `routes` fixed at `url` (for server rendering).
+///
+/// - **Extension**: Static Router Layer builder over `@effect/ui/Router.static`.
+pub fn[E, RIn] router_static_layer(
+  routes : UiRoutes,
+  url~ : String = "/",
+) -> @Effect.Layer[RouterProvided, E, RIn] {
+  ffi_router_static_(ffi_router_memory_opts(@ffi.js(routes), url).cast()).cast()
+}
+
+///|
 extern "js" fn ffi_router_memory_opts(
   routes : @ffi.Js,
   url : String,
@@ -390,15 +478,74 @@ extern "js" fn ffi_router_memory_opts(
 /// Issue a typed Router `Push` command navigating to a `MatchedRoute`.
 ///
 /// - **Extension**: Typed Push command helper over `@effect/ui/Router.push`.
-pub fn router_push_route(
+pub fn[Env : HasPush] router_push_route(
   route : MatchedRoute,
-) -> IssuedCmd[String, @Effect.Provided[Push]] {
-  ffi_router_push_exec(@ffi.js(route)).cast()
+) -> IssuedCmd[String, Env] {
+  let _cap : (Env) -> @Effect.Provided[Push] = HasPush::push_cap
+  ignore(_cap)
+  ffi_router_push_exec(@ffi.ffi_undefined(), @ffi.js(route)).cast()
 }
 
 ///|
 #module("@effect/ui/Router")
-extern "js" fn ffi_router_push_exec(route : @ffi.Js) -> @ffi.Js = "push"
+extern "js" fn ffi_router_push_exec(
+  routes : @ffi.Js,
+  route : @ffi.Js,
+) -> @ffi.Js = "push"
+
+///|
+/// Issue a typed Router `Replace` command replacing the current history entry with `MatchedRoute`.
+///
+/// - **Extension**: Typed Replace command helper over `@effect/ui/Router.replace`.
+pub fn[Env : HasReplace] router_replace_route(
+  route : MatchedRoute,
+) -> IssuedCmd[String, Env] {
+  let _cap : (Env) -> @Effect.Provided[Replace] = HasReplace::replace_cap
+  ignore(_cap)
+  @ffi.js(ffi_router_replace(@ffi.ffi_undefined(), @ffi.js(route).cast())).cast()
+}
+
+///|
+/// Issue an upstream-compatible `@effect/ui/Router/Back` command moving back one history entry.
+/// Resolves with `"navigated"` or `"blocked"`.
+///
+/// - **Extension**: Typed Back command helper over cached `@effect/ui/Router/Back` singleton.
+pub fn[Env : HasBack] router_back_cmd() -> IssuedCmd[String, Env] {
+  let _cap : (Env) -> @Effect.Provided[Back] = HasBack::back_cap
+  ignore(_cap)
+  @ffi.ffi_router_back_make().cast()
+}
+
+///|
+/// Issue an upstream-compatible `@effect/ui/Router/Forward` command moving forward one history entry.
+/// Resolves with `"navigated"` or `"blocked"`.
+///
+/// - **Extension**: Typed Forward command helper over cached `@effect/ui/Router/Forward` singleton.
+pub fn[Env : HasForward] router_forward_cmd() -> IssuedCmd[String, Env] {
+  let _cap : (Env) -> @Effect.Provided[Forward] = HasForward::forward_cap
+  ignore(_cap)
+  @ffi.ffi_router_forward_make().cast()
+}
+
+///|
+/// Subscribe to route changes from `Router`, mapping each `MatchedRoute` to `Msg`.
+///
+/// - **Extension**: Typed route-change Subscription helper over `@effect/ui/Router.subscription`.
+pub fn[Msg, Env : HasRouter] router_route_sub(
+  routes : UiRoutes,
+  held : MatchedRoute,
+  to_msg : (MatchedRoute) -> Msg,
+) -> SubItem[Msg, Env] {
+  let _cap : (Env) -> @Effect.Provided[Router] = HasRouter::router_cap
+  ignore(_cap)
+  ffi_router_subscription(
+    @ffi.js(routes),
+    @ffi.js(held).cast(),
+    @ffi.js(fn(route : @ffi.Js) -> @ffi.Js {
+      @ffi.box_value(to_msg(route.cast()))
+    }).cast(),
+  ).cast()
+}
 
 ///|
 /// Return the Router `currentRoute` Effect reading and parsing the current URL.
@@ -420,9 +567,11 @@ extern "js" fn ffi_router_current_route(routes : @ffi.Js) -> @ffi.Js = "currentR
 /// Build a navigation-blocking Subscription (`Router.blocked(key)`).
 ///
 /// - **Extension**: Navigation-blocking subscription helper over `@effect/ui/Router.blocked`.
-pub fn[Msg] router_blocked_sub(
+pub fn[Msg, Env : HasRouter] router_blocked_sub(
   key : String,
-) -> SubItem[Msg, @Effect.Provided[Router]] {
+) -> SubItem[Msg, Env] {
+  let _cap : (Env) -> @Effect.Provided[Router] = HasRouter::router_cap
+  ignore(_cap)
   ffi_router_blocked_exec(key).cast()
 }
 

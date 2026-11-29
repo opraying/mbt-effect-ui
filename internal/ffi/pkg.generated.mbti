@@ -398,6 +398,10 @@ pub fn ffi_retry(Js, Js) -> Js
 
 pub fn ffi_retry_options(Int32, Js) -> Js
 
+pub fn ffi_router_back_make() -> Js
+
+pub fn ffi_router_forward_make() -> Js
+
 pub fn ffi_run_fork(Js) -> Js
 
 pub fn ffi_run_sync_exit(Js) -> Js

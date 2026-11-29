@@ -19,13 +19,17 @@ pub fn browser_host_instances_at(Controllable, ArrayView[Node]) -> Array[Browser
 
 pub fn[E, RIn] browser_host_layer(document? : DomDocument) -> @Effect.Layer[BrowserHostProvided, E, RIn]
 
-pub fn browser_host_make_host(DomDocument, options? : BrowserHostOptionsHandle) -> BrowserHostMakeHostOut
+pub fn browser_host_make_host(DomDocument, warn? : (String) -> Unit) -> BrowserHostMakeHostOut
 
 pub fn[E, RIn] browser_host_mount(Members, BrowserHostProps, Element, head? : Bool, key? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R : @Effect.HasScope] browser_host_mount_effect(Members, BrowserHostProps, Element, head? : Bool, key? : String) -> @Effect.Effect[Root, E, R]
 
 pub fn browser_host_nodes_of(Controllable, Double) -> Array[Node]
+
+pub fn[E, RIn] browser_router(@Ui.UiRoutes, base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
+
+pub fn[E, RIn] browser_router_hash(@Ui.UiRoutes, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
 
 pub fn[E, RIn] browser_router_layer(BrowserRouterOptionsHandle) -> @Effect.Layer[BrowserRouterProvided, E, RIn]
 
@@ -137,11 +141,11 @@ pub fn html_head_json_ld(JsonLdValue, key? : String) -> JsonLd
 
 pub fn html_head_lang(String) -> Lang
 
-pub fn html_head_link(options? : HtmlHeadOptions) -> Link
+pub fn html_head_link(HtmlHeadOptions) -> Link
 
 pub fn html_head_merge(Tree, options? : MergeOptions) -> HtmlHead
 
-pub fn html_head_meta(options? : HtmlHeadOptions) -> Meta
+pub fn html_head_meta(HtmlHeadOptions) -> Meta
 
 pub fn html_head_reduce((HtmlHead) -> HtmlHead) -> Reduce
 
@@ -183,7 +187,7 @@ pub fn[Props, Msg, R] html_section(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R
 
 pub fn html_server_document(String, Rendered) -> String
 
-pub fn[E, RIn] html_server_http_layer_http(Members, options? : HtmlServerHttpOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn] html_server_http_layer_http(Members, HtmlServerHttpOptionsHandle) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
 pub fn[E, R] html_server_render_to_html(Members, HtmlServerProps, budget? : @Effect.Duration, key? : String, static_? : Bool, include_props? : Bool) -> @Effect.Effect[Rendered, E, R]
 
@@ -241,9 +245,25 @@ pub fn[Props, Model, Msg, R] mount_by_id(DomDocument, String, @Ui.UiComp[Props, 
 
 pub fn[Props, Model, Msg, R : @Effect.HasScope, E] mount_in_element(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props, DomElement) -> @Effect.Effect[Unit, E, R]
 
+pub fn[Msg, R] on_connectivity_change((Bool) -> Msg) -> @Ui.SubItem[Msg, R]
+
+pub fn[Msg, R] on_custom_event_typed(String, (@Ui.DomEventPayload) -> Msg?, capture? : Bool) -> @Ui.SubItem[Msg, R]
+
+pub fn[Msg, R] on_document_event(String, (@Ui.DomEventPayload) -> Msg?, capture? : Bool) -> @Ui.SubItem[Msg, R]
+
+pub fn[Msg, R] on_media_query_change(String, (Bool) -> Msg) -> @Ui.SubItem[Msg, R]
+
+pub fn[Msg, R] on_visibility_change((Bool) -> Msg) -> @Ui.SubItem[Msg, R]
+
+pub fn[Msg, R] on_window_event(String, (@Ui.DomEventPayload) -> Msg?, capture? : Bool) -> @Ui.SubItem[Msg, R]
+
 pub fn[Props, Model, Msg, R, E] render_to_html(@Ui.UiComp[Props, Model, Msg, R], Props, key? : String, is_static? : Bool) -> @Effect.Effect[SsrResult[Model], E, R]
 
 pub fn[E, R] static_() -> @Effect.Effect[Static, E, R]
+
+pub fn[Route, E, RIn] typed_browser_router(@Ui.TypedRoutes[Route], base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
+
+pub fn[Route, E, RIn] typed_browser_router_hash(@Ui.TypedRoutes[Route], scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
 
 // Errors
 pub(all) suberror FileReadError {
@@ -283,9 +303,6 @@ pub type BrowserHostInstancesAtOutItem
 pub type BrowserHostMakeHostOut
 
 #external
-pub type BrowserHostOptionsHandle
-
-#external
 pub type BrowserHostProps
 
 pub struct BrowserHostProvided {
@@ -297,6 +314,7 @@ pub impl HasHost for BrowserHostProvided
 
 #external
 pub type BrowserRouterOptionsHandle
+pub fn BrowserRouterOptionsHandle::make(@Ui.UiRoutes, base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> Self
 
 pub struct BrowserRouterProvided {
   router : @Effect.Provided[@Ui.Router]
@@ -434,6 +452,8 @@ pub fn Group::tag(Self) -> String
 
 #external
 pub type Handler
+pub fn[Msg] Handler::unsafe_from_fn((@Ui.DomEventPayload) -> Msg?) -> Self
+pub fn[Msg] Handler::unsafe_from_msg(Msg) -> Self
 
 #external
 pub type Host

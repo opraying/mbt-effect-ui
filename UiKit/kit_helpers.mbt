@@ -1,6 +1,105 @@
 /// - **Overlay**: builder-values — Ergonomic MoonBit constructors and headless UI parts wrappers over @effect/ui-kit.
 
 ///|
+/// Render a typed `@effect/ui-kit/Button` inside an HTML `ViewCtx`.
+/// Supports `disabled`, `focusable_when_disabled`, custom `button_type`, optional `element` stacking,
+/// and typed `on_press` message delivery without unsafe type erasures.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Button` typed wrapper.
+pub fn[Props, Msg, R] kit_button(
+  h : @Ui.ViewCtx[Props],
+  on_press? : Msg,
+  disabled~ : Bool = false,
+  focusable_when_disabled~ : Bool = false,
+  button_type~ : String = "button",
+  element? : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  let opts = ffi_button_opts(
+    match element {
+      Some(el) => @ffi.js(el)
+      None => @ffi.ffi_undefined()
+    },
+    disabled,
+    focusable_when_disabled,
+    button_type,
+    match on_press {
+      Some(msg) => @ffi.ffi_box_msg(@ffi.js(msg))
+      None => @ffi.ffi_undefined()
+    },
+  )
+  ffi_kit_button(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Button")
+extern "js" fn ffi_kit_button(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Button"
+
+///|
+extern "js" fn ffi_button_opts(
+  element : @ffi.Js,
+  disabled : Bool,
+  focusable_when_disabled : Bool,
+  button_type : String,
+  on_press : @ffi.Js,
+) -> @ffi.Js =
+  #| (element, disabled, focusableWhenDisabled, buttonType, onPress) => {
+  #|   const opts = { props: { disabled, focusableWhenDisabled, type: buttonType } };
+  #|   if (element !== undefined) opts.element = element;
+  #|   if (onPress !== undefined) opts.onPress = onPress;
+  #|   return opts;
+  #| }
+
+///|
+/// Render a controlled `@effect/ui-kit/Input` inside an HTML `ViewCtx`.
+/// Binds `value`, `disabled`, optional `element` stacking, and typed `on_update` callbacks
+/// without unsafe `%identity` bridges.
+///
+/// - **Extension**: Headless `@effect/ui-kit/Input` typed wrapper.
+pub fn[Props, Msg, R] kit_input(
+  h : @Ui.ViewCtx[Props],
+  value~ : String,
+  on_update? : (String) -> Msg,
+  disabled~ : Bool = false,
+  element? : @Ui.ViewBuilder[Msg, R],
+) -> @Ui.ViewBuilder[Msg, R] {
+  let on_update_fn : @ffi.Js = match on_update {
+    Some(cb) =>
+      @ffi.js(fn(val : String) -> @ffi.Js { @ffi.ffi_box_msg(@ffi.js(cb(val))) })
+    None => @ffi.ffi_undefined()
+  }
+  let opts = ffi_input_opts(
+    match element {
+      Some(el) => @ffi.js(el)
+      None => @ffi.ffi_undefined()
+    },
+    value,
+    disabled,
+    on_update_fn,
+  )
+  ffi_kit_input(@ffi.js(h), opts).cast()
+}
+
+///|
+#module("@effect/ui-kit/Input")
+extern "js" fn ffi_kit_input(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Input"
+
+///|
+extern "js" fn ffi_input_opts(
+  element : @ffi.Js,
+  value : String,
+  disabled : Bool,
+  on_update : @ffi.Js,
+) -> @ffi.Js =
+  #| (element, value, disabled, onUpdate) => {
+  #|   const opts = { props: { value, disabled } };
+  #|   if (element !== undefined) opts.element = element;
+  #|   if (onUpdate !== undefined) {
+  #|     opts.onUpdate = (ev) => onUpdate(String(ev && ev.value !== undefined ? ev.value : ""));
+  #|   }
+  #|   return opts;
+  #| }
+
+///|
 /// Parts handle passed to the `view` closure of `kit_checkbox`.
 #external
 pub type CheckboxParts

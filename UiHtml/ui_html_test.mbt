@@ -229,3 +229,41 @@ async test "a struct Model survives JSON, so it ships without model_schema" {
   assert_true(state.contains("\"/StructModel\":{\"x\":2,\"y\":2}"))
   assert_true(state.contains("\"~deferred\":[]"))
 }
+
+///|
+async test "BrowserRouterOptionsHandle::make and HtmlSubscription Handlers construct cleanly" {
+  let home = @Ui.UiRoute::make("/")
+  let routes = @Ui.UiRoutes::union([("Home", home)])
+  let opts = @UiHtml.BrowserRouterOptionsHandle::make(
+    routes,
+    base="/app",
+    scroll=false,
+    announce=false,
+    focus=false,
+    warn_on_unload=false,
+  )
+  let _layer : @Effect.Layer[
+    @UiHtml.BrowserRouterProvided,
+    @Effect.NoError,
+    @Effect.NoEnv,
+  ] = @UiHtml.browser_router_layer(opts)
+  let _h_msg = @UiHtml.Handler::unsafe_from_msg(Tick)
+  let _h_fn = @UiHtml.Handler::unsafe_from_fn(fn(ev) {
+    if ev.key() == "Enter" {
+      Some(Tick)
+    } else {
+      None
+    }
+  })
+  let _sub_doc : @Ui.SubItem[HtmlMsg, @Effect.NoEnv] = @UiHtml.on_document_event(
+    "keydown",
+    fn(_ev) { Some(Tick) },
+  )
+  let _sub_net : @Ui.SubItem[HtmlMsg, @Effect.NoEnv] = @UiHtml.on_connectivity_change(fn(
+      _online,
+    ) {
+      Tick
+    },
+  )
+  ignore(opts)
+}

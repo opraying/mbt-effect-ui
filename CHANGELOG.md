@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.5.1 — 2026-11-29
+
+- **Breaking**:
+  - Removed the 12 zero-cost `%identity` type-erasure bridges from `UiKit/kit_helpers.mbt` (`Helper::from_ctx`, `HelperBase::from_ctx`, `ButtonH::from_ctx`, `InputH::from_ctx`, `DialogH::from_ctx`, `Child::{to_view_node, from_view_node}`, `ButtonElement::{to_view_node, as_builder}`, `InputElement::{to_view_node, as_builder}`, `DialogTriggerElement::to_view_node`). Use typed `UiKit` wrappers (`@UiKit.kit_button`, `@UiKit.kit_input`, `kit_checkbox`, `kit_switch`, etc.).
+  - Renamed `UiHtml.Handler::{from_msg, from_fn}` to `Handler::{unsafe_from_msg, unsafe_from_fn}` (`UiHtml/browser_router_overlay.mbt`).
+  - `TypedRoutes::subscription` now takes optional `on_unmatched? : (String) -> Msg` and fails explicitly when decoding misses without an `on_unmatched` handler instead of silently re-emitting `fallback`.
+  - Fixed `tsrs-ir.mjs` parameter optionality (`isParamOptional` instead of nested `/\|\s*undefined\b/` text matching) and tightened `gen-ui.mjs` optional fallback, eliminating 32 false-optional `options? : *OptionsHandle` parameters across `@effect/ui-kit` headless widgets that require `view` closures. Callability measurement updates honestly to reflect those unreachable closure-only raw signatures alongside new typed helpers.
+- **Added**:
+  - `@UiKit.kit_button` and `@UiKit.kit_input` with interactive `TestHost` coverage (`UiKit/ui_kit_test.mbt`), plus `TestHost` tests for `router_forward_cmd` and `TypedRoutes::subscription(..., on_unmatched=...)` (`UiTesting/ui_testing_test.mbt`).
+- **Fixed**:
+  - `router_back_cmd` and `router_forward_cmd` (`Ui/route_validation_head.mbt`) now use cached `@effect/ui/Command.Service` singletons keyed by `@effect/ui/Router/{Back,Forward}` with the upstream `Schema.Literals(["navigated", "blocked"])` outcome schema instead of uncached local `Schema.String` definitions.
+  - Fixed arrow `=>` depth tracking in `scripts/tsrs-ir.mjs` `splitUnionTop`.
+- **Changed**:
+  - Aligned `opraying/effect` dependency to `0.5.0` and Browser E2E runner to `opraying/playwright@0.3.1`.
+
+## 0.5.0 — 2026-11-29
+
+- **Breaking**:
+  - `TypedRoutes::push`, `router_push_route`, and `router_blocked_sub` are now capability-polymorphic over their environment (`Env : HasPush` / `Env : HasRouter`) instead of hardcoding `@Effect.Provided[...]`, allowing components to compose multiple navigation commands and `@Ui.RouterProvided` / `@UiHtml.BrowserRouterProvided` in one `UiComp`.
+- **Fixed**:
+  - `TypedRoutes::push` and `router_push_route` now forward both `(_routes, route)` arguments to `@effect/ui/Router.push` (previously passing only 1 argument left `route` undefined at runtime).
+  - Generator (`scripts/gen-ui.mjs`): relaxed `reqBagComplete` to `mappedReqCount === reqFieldCount` and admitted verified structural JSON `::from_json` constructors for plain-record option handles (`38` structural handles; callback/closure-based `@effect/ui-kit` widgets remained structurally uncallable in 0.5.0 until `0.5.1` fixed `options?` optionality reporting).
+- **Added**:
+  - `Ui/`: `TypedRoutes::{static_layer, replace, current_or, subscription}` and `router_{static_layer, replace_route, back_cmd, forward_cmd, route_sub}`.
+  - `UiHtml/`: `UiHtml/browser_router_overlay.mbt` providing `BrowserRouterOptionsHandle::make`, `browser_router`, `browser_router_hash`, `typed_browser_router`, `typed_browser_router_hash`, and typed global subscriptions `on_document_event`, `on_window_event`, `on_custom_event_typed`, `on_media_query_change`, `on_visibility_change`, `on_connectivity_change`.
+  - `UiOpenTui/`: `ScrollPosition::{make, from_int}` and `Handler::{from_msg, from_fn}`.
+  - `scripts/test-browser-e2e.sh`: added real Headless Chromium `typed_browser_router` History API (`<a href>` interception, programmatic `TypedRoutes::push`, `go_back`/`popstate`) test over localhost HTTP.
+
+## 0.4.2 — 2026-11-29
+
+- **Upgrade `opraying/effect` to `0.4.4`** and regenerate bindings against `effect@4.1.7`.
+- **Mandatory Chromium CI**: Upgraded `scripts/test-browser-e2e.sh` to `opraying/playwright@0.3.0` (`wait_for_function`, `Locator::expect_*`) and wired `UI_REQUIRE_BROWSER=1 ./scripts/ui-build.sh browser-e2e` into `scripts/ci.sh`.
+
+## 0.4.1 — 2026-11-29
+
+- Aligned `opraying/effect` dependency to `0.4.3` and npm `effect` / `@effect/*` to `4.1.7`.
+
 ## 0.4.0 — 2026-11-28
 
 - **Breaking**:
