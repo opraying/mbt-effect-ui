@@ -705,7 +705,6 @@ pub type Shorthand
 
 #external
 pub type SubItem[Msg, R]
-pub fn[A, B, R] SubItem::filter_map(Self[A, R], (A) -> B?) -> Self[B, R]
 pub fn[Msg, R] SubItem::from_stream(String, @Stream.Stream[Msg, @Effect.NoError, R], dep_key? : String) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make(String, () -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]
 pub fn[Msg, R] SubItem::make_keyed(String, String, (String) -> @Stream.Stream[Msg, @Effect.NoError, R]) -> Self[Msg, R]

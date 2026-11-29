@@ -236,10 +236,11 @@ pub fn[Args, A, E, R] CmdService::to_layer(
   self : CmdService[Args, A, E, R],
   run : (Args) -> @Effect.Effect[A, E, @Effect.NoEnv],
 ) -> @Effect.Layer[R, Error, @Effect.NoEnv] {
-  ffi_cmd_service_to_layer(
+  let layer : @Effect.Layer[R, Error, @Effect.NoEnv] = ffi_cmd_service_to_layer(
     @ffi.js(self),
     @ffi.js(fn(args : @ffi.Js) -> @ffi.Js { @ffi.js(run(args.cast())) }),
   ).cast()
+  layer.decode_error_to_upstream()
 }
 
 ///|
@@ -257,7 +258,11 @@ pub fn[Args, A, E, R, RImpl] CmdService::to_layer_effect(
   let eff = build.map(fn(f) {
     fn(args : @ffi.Js) -> @ffi.Js { @ffi.js(f(args.cast())) }
   })
-  ffi_cmd_service_to_layer(@ffi.js(self), @ffi.js(eff)).cast()
+  let layer : @Effect.Layer[R, Error, RImpl] = ffi_cmd_service_to_layer(
+    @ffi.js(self),
+    @ffi.js(eff),
+  ).cast()
+  layer.decode_error_to_upstream()
 }
 
 ///|
@@ -451,7 +456,11 @@ pub fn[Args, A, E] QueryKey::to_layer(
   self : QueryKey[Args, A, E],
   fetcher : (Args) -> @Effect.Effect[A, E, @Effect.NoEnv],
 ) -> @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] {
-  ffi_query_to_layer(@ffi.js(self), @ffi.js(wrap_fetcher(fetcher))).cast()
+  let layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = ffi_query_to_layer(
+    @ffi.js(self),
+    @ffi.js(wrap_fetcher(fetcher)),
+  ).cast()
+  layer.decode_error_to_upstream()
 }
 
 ///|
@@ -468,7 +477,11 @@ pub fn[Args, A, E, RImpl] QueryKey::to_layer_effect(
   ],
 ) -> @Effect.Layer[@Effect.NoEnv, Error, RImpl] {
   let eff = build.map(fn(f) { wrap_fetcher(f) })
-  ffi_query_to_layer(@ffi.js(self), @ffi.js(eff)).cast()
+  let layer : @Effect.Layer[@Effect.NoEnv, Error, RImpl] = ffi_query_to_layer(
+    @ffi.js(self),
+    @ffi.js(eff),
+  ).cast()
+  layer.decode_error_to_upstream()
 }
 
 ///|
@@ -950,7 +963,8 @@ pub fn query_cache_layer() -> @Effect.Layer[
   Error,
   @Effect.NoEnv,
 ] {
-  ffi_query_cache_layer().cast()
+  let layer : @Effect.Layer[@Effect.Provided[Cache], Error, @Effect.NoEnv] = ffi_query_cache_layer().cast()
+  layer.decode_error_to_upstream()
 }
 
 ///|
@@ -1006,7 +1020,7 @@ pub fn[A, B, R] SubItem::map(
 /// Filter and transform emitted messages of a `SubItem`, dropping `None` emissions while keeping `Router` settlement intact.
 ///
 /// - **Extension**: Partial functor map over `SubItem`.
-pub fn[A, B, R] SubItem::filter_map(
+fn[A, B, R] SubItem::filter_map(
   self : SubItem[A, R],
   f : (A) -> B?,
 ) -> SubItem[B, R] {

@@ -164,12 +164,14 @@ pub fn[Props, Model, Msg, R] mount_by_id(
   props : Props,
 ) -> @Effect.Layer[@Effect.NoEnv, Error, R] {
   match document.get_element_by_id(element_id) {
-    Some(container) =>
-      browser_host_mount(
+    Some(container) => {
+      let layer : @Effect.Layer[@Effect.NoEnv, Error, R] = browser_host_mount(
         @ffi.js(component).cast(),
         @ffi.js(props).cast(),
         @ffi.js(container).cast(),
       )
+      layer.decode_error_to_upstream()
+    }
     None => fail_layer(ElementNotFound(element_id~))
   }
 }
@@ -191,12 +193,13 @@ pub fn[Props, Model, Msg, R] hydrate_by_id(
     Some(container) => {
       let parsed = @ffi.ffi_parse_json_safe(state_json)
       if ffi_parse_ok(parsed) {
-        html_hydrate_hydrate(
+        let layer : @Effect.Layer[@Effect.NoEnv, Error, R] = html_hydrate_hydrate(
           @ffi.js(component).cast(),
           @ffi.js(props).cast(),
           @ffi.js(container).cast(),
           ffi_parse_value(parsed).cast(),
         )
+        layer.decode_error_to_upstream()
       } else {
         fail_layer(InvalidHydrationJson(reason=ffi_parse_err(parsed)))
       }

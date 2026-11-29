@@ -633,6 +633,11 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
   const workflowPfx = pkgName === "Workflow" ? "" : "@Workflow."
   const httpPfx = pkgName === "Http" ? "" : "@Http."
   const opaqueTypes = new Map()
+  const opaqueFirstOwner = new Map()
+  const enumFirstOwner = new Map()
+  const refFirstOwner = new Map()
+  let currentModSpec = null
+  let currentModOwnedTypes = new Set()
   const opaqueJsonMeta = new Map() // hName -> { jsonSites, nonJsonSites, rejectReasons, sampleSites }
   const opaqueReturnFields = new Map() // hName -> { fields, declMod, declName, decls, multiOwner, sourceUpstreamRef, modSpec }
   const opaqueInputFields = new Map() // hName -> { fields, declMod, declName, decls, modSpec, paramName, conflict }
@@ -898,7 +903,11 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
       ctx.sawDryOpaque = true
       return { mbt: clean, isOpaqueFallback: true }
     }
-    if (!opaqueTypes.has(clean)) opaqueTypes.set(clean, doc)
+    if (!opaqueTypes.has(clean)) {
+      opaqueTypes.set(clean, doc)
+      if (currentModSpec && !opaqueFirstOwner.has(clean)) opaqueFirstOwner.set(clean, currentModSpec)
+      currentModOwnedTypes.add(clean)
+    }
     recordOpaqueJsonEvidence(clean, pos, meta, ctx?.siteLabel || "")
     return { mbt: clean, isOpaqueFallback: true }
   }
@@ -1047,6 +1056,10 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
     emittedCbLen: emittedCallbackOptions.length,
     optFfiEntries: [...optFfiCache.entries()],
     usedFfiNames: new Set(usedFfiNames),
+    opaqueEntries: [...opaqueTypes.entries()],
+    opaqueFirstOwnerEntries: [...opaqueFirstOwner.entries()],
+    enumEntries: [...generatedEnums.entries()],
+    enumFirstOwnerEntries: [...enumFirstOwner.entries()],
     opaqueJsonEntries: [...opaqueJsonMeta.entries()].map(([k, v]) => [
       k,
       {
@@ -1067,6 +1080,14 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
     for (const [k, v] of snap.optFfiEntries) optFfiCache.set(k, v)
     usedFfiNames.clear()
     for (const n of snap.usedFfiNames) usedFfiNames.add(n)
+    opaqueTypes.clear()
+    for (const [k, v] of snap.opaqueEntries) opaqueTypes.set(k, v)
+    opaqueFirstOwner.clear()
+    for (const [k, v] of snap.opaqueFirstOwnerEntries) opaqueFirstOwner.set(k, v)
+    generatedEnums.clear()
+    for (const [k, v] of snap.enumEntries) generatedEnums.set(k, v)
+    enumFirstOwner.clear()
+    for (const [k, v] of snap.enumFirstOwnerEntries) enumFirstOwner.set(k, v)
     opaqueJsonMeta.clear()
     for (const [k, v] of snap.opaqueJsonEntries) {
       opaqueJsonMeta.set(k, {
@@ -1478,6 +1499,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         doc: `String-literal union \`${aliasName}\` from \`${aliasMod}\`.`,
       })
       emittedTypes.add(enumName)
+      if (currentModSpec && !enumFirstOwner.has(enumName)) enumFirstOwner.set(enumName, currentModSpec)
     }
     return {
       mbt: enumName,
@@ -3921,17 +3943,43 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
       }
     }
 
-    // Companion `Type::make` promotion (e.g., `Command.make` -> `Command::make`, `Router.make` -> `Router::make`)
+    // Companion `Type::make` promotion (e.g., `Router.make` -> `Router::make`)
     if (exp.kind === "fn" && exp.name === "make") {
       const retBase = unwrapPrimaryReturnBase(retMapped)
-      const isValidCompanion = (cand) =>
+      const isDeclaredType = (cand) =>
         Boolean(cand) &&
-        !handOverlay.genericTypes?.has(cand) &&
         !RESERVED_TYPE_NAMES.has(cand) &&
         (emittedTypes.has(cand) || opaqueTypes.has(cand) || localServices.has(cand))
+      const isConcreteGenericCompanion = (cand) =>
+        handOverlay.genericTypes?.has(cand) &&
+        cand === modShort &&
+        retBase === cand &&
+        Boolean(retMapped?.mbt?.includes(`${cand}[`))
+      const isValidCompanion = (cand) =>
+        isDeclaredType(cand) &&
+        (!handOverlay.genericTypes?.has(cand) || isConcreteGenericCompanion(cand))
       let companion = [modTypes[0], modShort, `${pkgName}${modShort}`].find(isValidCompanion) ?? null
-      if (!companion && retBase && modShort === retBase && isValidCompanion(retBase)) {
-        companion = retBase
+      if (!companion && retBase && isValidCompanion(retBase)) {
+        const ownedHere =
+          modShort === retBase ||
+          currentModOwnedTypes.has(retBase) ||
+          opaqueFirstOwner.get(retBase) === modSpec ||
+          enumFirstOwner.get(retBase) === modSpec ||
+          refFirstOwner.get(retBase) === modSpec ||
+          localServiceModule.get(retBase) === modSpec
+        const hasNameAffinity =
+          modShort === retBase ||
+          modShort.endsWith(retBase) ||
+          retBase.endsWith(modShort)
+        if (
+          ownedHere &&
+          hasNameAffinity &&
+          !retBase.endsWith("MakeResult") &&
+          !retBase.endsWith("MakeOut") &&
+          !["Constructor", "Factory", "Service"].includes(retBase)
+        ) {
+          companion = retBase
+        }
       }
       if (companion && !usedFnNames.has(`${companion}::make`)) {
         if (firstP?.pn === "self") {
@@ -3989,6 +4037,8 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
   for (const modSpec of moduleSpecs) {
     const mod = ir.modules[modSpec]
     if (!mod) continue
+    currentModSpec = modSpec
+    currentModOwnedTypes = new Set(EFFECT_MODULE_MAP[modSpec]?.mbtTypes ?? [])
     // Phase 10 WS-6: Static `#module` for every module without peer deps in its import graph;
     // keep lazy `import()` ONLY when `mod.importedPeerDeps.length > 0` (plus constant `Layer` exports).
     const isLazyMod = (mod.importedPeerDeps?.length ?? 0) > 0
@@ -4031,6 +4081,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
         if (emittedTypes.has(refName) || Object.hasOwn(UI_KNOWN_MBT_SERVICES, refName)) continue
         const key = exp.serviceKey || `${modSpec}/${exp.name}`
         emittedTypes.add(refName)
+        if (!refFirstOwner.has(refName)) refFirstOwner.set(refName, modSpec)
         valueServiceTypes.add(refName)
 
         const LOG_LEVEL_REFS = new Set([

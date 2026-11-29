@@ -1,10 +1,28 @@
 # Changelog
 
+## 0.7.0 — 2026-11-29
+
+- **Breaking**:
+  - Made `Ui.SubItem::filter_map` (`Ui/command_query_sub.mbt`) package-private so external consumers use `TypedRoutes::subscription_opt` rather than reaching into internal route-filter combinators.
+  - Promoted `UiHtml.html_scheduler_make` to static companion method `UiHtml.Scheduler::make` (with name-affinity guard in `scripts/gen-ui.mjs` so multi-helper test modules like `UiTesting.{scene_make, story_make}` remain symmetric).
+  - Pruned unused `UiTesting.Component` opaque handle generated only by an unexported signature reference.
+- **Fixed**:
+  - Removed the `typeof require === "function"` + cached fallback in `ffi_router_back_make` and `ffi_router_forward_make` (`internal/ffi/ffi.mbt`); both now uniformly emit `require("@effect/ui/Router").Back.make({})` and `.Forward.make({})` (statically bundled cleanly by Rolldown).
+  - Normalized `Error`-channel JS throws at `@Effect.Layer` boundaries (`UpstreamError`) on `Ui.{CmdService::to_layer, CmdService::to_layer_sync, QueryKey::to_layer, QueryKey::to_layer_effect, query_cache_layer}` and `UiHtml.{mount_by_id, hydrate_by_id}` via `.decode_error_to_upstream()`.
+- **Changed**:
+  - Updated `opraying/effect` dependency to `0.7.0` and Browser E2E runner dependency to `opraying/playwright@0.4.0`.
+
 ## 0.6.0 — 2026-11-29
 
 - **Breaking**:
-  - Promoted module-level companion constructors (`*_make` returning the module's primary type `Xxx`) to static type methods `Xxx::make(...)` (`@Ui.Command::make`, etc.).
-  - `TypedRoutes::subscription` no longer calls `abort()` when `decode(matched)` returns `None` without `on_unmatched`; unmatched routes are now safely suppressed without crashing while still settling `Router` navigation. Added `SubItem::filter_map` (`Ui/command_query_sub.mbt`) and `TypedRoutes::subscription_opt` (`Ui/route_validation_head.mbt`) for explicit `(R?) -> Msg` matching.
+  - Promoted module-level companion constructors (`*_make` returning the module's primary type `Xxx`) to static type methods `Xxx::make(...)` (`Ui.Router::make`, `UiDevTools.Inspector::make`, `UiHtmlTesting.{HtmlPlay, TestAnimationFrames, TestFiles, TestGlobalEvents, TestImages, TestMediaQueries}::make`, `UiOpenTuiTesting.TestOpenTuiEvents::make`, `UiTesting.Play::make`).
+  - Removed 28 internal/redundant opaque option-bag handles and their untyped `::from_json` builders replaced by typed `H::make(...)` constructors or normalized parameter extraction:
+    - `Ui`: `CommandOptions`, `QueryPersistenceOptionsHandle`, `RouterHeld`, `RouterRoute`, `ViewFields`, `ViewVocabulary`, `VirtualizerA`, `VirtualizerScrollTo`
+    - `UiHtml`: `CustomElementConfig`, `DefineElementOptions`, `FocusOptions`, `HtmlServerHttpOptionsHandle`, `ScrollOptions`
+    - `UiHtmlTesting`: `ImageSource`, `Picked`
+    - `UiKit`: `DialogOptions`, `KeyEvent`, `MenuOptions`, `PlaceInput`, `PopoverOptions`, `PositioningPopup`, `PreviewCardOptions`, `SeparatorOptions`, `TargetOptions`, `ToggleOptions` (and `UiKitState::from_json`)
+    - `UiTesting`: `Firable`, `TestHostOptions`, `Tree`
+  - `TypedRoutes::subscription` no longer calls `abort()` when `decode(matched)` returns `None` without `on_unmatched`; unmatched routes are now safely suppressed without crashing while still settling `Router` navigation. Added `TypedRoutes::subscription_opt` (`Ui/route_validation_head.mbt`) for explicit `(R?) -> Msg` matching.
 - **Added**:
   - **Typed `H::make(...)` builders on input-only opaque option handles (`scripts/gen-ui.mjs`)** and unified required/optional option-bag extraction (`scripts/tsrs-ir.mjs` IR v13).
   - **Upstream `@effect/ui/Router` command alignment**: `ffi_router_back_make` and `ffi_router_forward_make` (`internal/ffi/ffi.mbt`) now delegate directly to `Router.Back.make({})` and `Router.Forward.make({})`.

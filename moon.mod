@@ -4,7 +4,7 @@
 
 name = "opraying/ui"
 
-version = "0.6.0"
+version = "0.7.0"
 
 repository = "https://github.com/opraying/mbt-ui"
 
@@ -32,5 +32,5 @@ supported_targets = "js"
 description = "Effect UI for MoonBit: typed Elm-Architecture components, HTML/SSR/hydration, headless UI kit, DevTools, and OpenTUI over opraying/effect"
 
 import {
-  "opraying/effect@0.6.0",
+  "opraying/effect@0.7.0",
 }

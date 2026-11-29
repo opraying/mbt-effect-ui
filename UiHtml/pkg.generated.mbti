@@ -181,8 +181,6 @@ pub fn[K] html_ref_(String, K) -> @Ui.ElemRef[HtmlRefOut]
 
 pub fn[E, RIn] html_scheduler_layer(budget? : @Effect.Duration) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn html_scheduler_make(budget? : @Effect.Duration) -> Scheduler
-
 pub fn[Props, Msg, R] html_section(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn html_server_document(String, Rendered) -> String
@@ -617,6 +615,7 @@ pub type Root
 
 #external
 pub type Scheduler
+pub fn Scheduler::make(budget? : @Effect.Duration) -> Self
 
 #external
 pub type SelectOptions

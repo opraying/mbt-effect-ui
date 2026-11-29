@@ -519,10 +519,10 @@ pub fn[Env : HasReplace] router_replace_route(
 }
 
 ///|
-/// Issue an upstream-compatible `@effect/ui/Router/Back` command moving back one history entry.
+/// Issue an upstream `@effect/ui/Router/Back` command (`Router.Back.make({})`) moving back one history entry.
 /// Resolves with `"navigated"` or `"blocked"`.
 ///
-/// - **Extension**: Typed Back command helper over cached `@effect/ui/Router/Back` singleton.
+/// - **Extension**: Typed Back command helper over upstream `@effect/ui/Router.Back`.
 pub fn[Env : HasBack] router_back_cmd() -> IssuedCmd[String, Env] {
   let _cap : (Env) -> @Effect.Provided[Back] = HasBack::back_cap
   ignore(_cap)
@@ -530,10 +530,10 @@ pub fn[Env : HasBack] router_back_cmd() -> IssuedCmd[String, Env] {
 }
 
 ///|
-/// Issue an upstream-compatible `@effect/ui/Router/Forward` command moving forward one history entry.
+/// Issue an upstream `@effect/ui/Router/Forward` command (`Router.Forward.make({})`) moving forward one history entry.
 /// Resolves with `"navigated"` or `"blocked"`.
 ///
-/// - **Extension**: Typed Forward command helper over cached `@effect/ui/Router/Forward` singleton.
+/// - **Extension**: Typed Forward command helper over upstream `@effect/ui/Router.Forward`.
 pub fn[Env : HasForward] router_forward_cmd() -> IssuedCmd[String, Env] {
   let _cap : (Env) -> @Effect.Provided[Forward] = HasForward::forward_cap
   ignore(_cap)

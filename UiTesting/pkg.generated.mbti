@@ -133,9 +133,6 @@ pub type Child
 pub type Clock
 
 #external
-pub type Component
-
-#external
 pub type Entry
 
 #external

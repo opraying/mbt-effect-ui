@@ -593,7 +593,7 @@ cat > "${PW_WS}/moon.mod" <<EOF
 name = "demo/pw-runner"
 version = "0.1.0"
 import {
-  "opraying/playwright@0.3.2",
+  "opraying/playwright@0.4.0",
   "${EFFECT_SPEC}",
 }
 preferred_target = "js"
