@@ -1720,16 +1720,91 @@ pub fn[Init, Step, Upd, Msg, H, Model, Node, Props, Sub] ffi_component_make_opts
   )
 }
 
-///|
-/// Build an upstream `@effect/ui/Router.Back` Command (`Outcome = "navigated" | "blocked"`).
-///
-/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
-pub extern "js" fn ffi_router_back_make() -> Js =
-  #| () => require("@effect/ui/Router").Back.make({})
+// ---- Router.Back / Router.Forward -------------------------------------------
+// `Back` and `Forward` are class *values* of `@effect/ui/Router`. A `#module`
+// import is emitted as `import { name as alias }` (ESM) or
+// `const { name: alias } = require(...)` (CJS) and is only ever *called*, so it
+// cannot bind a value, and upstream has no function export that issues them.
+// A bare `require(...)` in inline JS exists only in the CJS output (`moon test`)
+// and in bundles; in the ESM output that `moon build` / `moon run` produce it
+// throws `ReferenceError: require is not defined` under Node and Bun.
+//
+// So the definitions are rebuilt here from function exports only, the way
+// upstream declares them (`Command.Service()(key, { args: {}, success: Outcome })`).
+// A Command resolves its handler from the Context by `key`, so these issue
+// against the handlers of the upstream `Back.layer` / `Forward.layer`.
+// `UiTesting/router_cmd_parity_test.mbt` compares them with the upstream classes.
 
 ///|
-/// Build an upstream `@effect/ui/Router.Forward` Command (`Outcome = "navigated" | "blocked"`).
+#module("@effect/ui/Command")
+extern "js" fn ffi_router_cmd_service_factory() -> Js = "Service"
+
+///|
+#module("effect/Schema")
+extern "js" fn ffi_router_outcome_literals(vals : FixedArray[String]) -> Js = "Literals"
+
+///|
+extern "js" fn ffi_router_cmd_define(
+  factory : Js,
+  key : String,
+  outcome : Js,
+) -> Js =
+  #| (factory, key, outcome) => factory(key, { args: {}, success: outcome })
+
+///|
+extern "js" fn ffi_router_cmd_issue(definition : Js) -> Js =
+  #| (definition) => definition.make({})
+
+///|
+/// One definition per key for the whole program: each `Command.Service()` call
+/// makes a new class.
+let router_cmd_defs : Map[String, Js] = Map([])
+
+///|
+fn router_cmd_def(key : String) -> Js {
+  match router_cmd_defs.get(key) {
+    Some(definition) => definition
+    None => {
+      let definition = ffi_router_cmd_define(
+        ffi_router_cmd_service_factory(),
+        key,
+        ffi_router_outcome_literals(["navigated", "blocked"]),
+      )
+      router_cmd_defs[key] = definition
+      definition
+    }
+  }
+}
+
+///|
+/// The `@effect/ui/Router/Back` Command definition (`Outcome = "navigated" | "blocked"`),
+/// equal to upstream `@effect/ui/Router.Back`.
 ///
 /// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
-pub extern "js" fn ffi_router_forward_make() -> Js =
-  #| () => require("@effect/ui/Router").Forward.make({})
+pub fn ffi_router_back_def() -> Js {
+  router_cmd_def("@effect/ui/Router/Back")
+}
+
+///|
+/// The `@effect/ui/Router/Forward` Command definition, equal to upstream `@effect/ui/Router.Forward`.
+///
+/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+pub fn ffi_router_forward_def() -> Js {
+  router_cmd_def("@effect/ui/Router/Forward")
+}
+
+///|
+/// Issue `@effect/ui/Router.Back` (`Back.make({})`).
+///
+/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+pub fn ffi_router_back_make() -> Js {
+  ffi_router_cmd_issue(ffi_router_back_def())
+}
+
+///|
+/// Issue `@effect/ui/Router.Forward` (`Forward.make({})`).
+///
+/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+pub fn ffi_router_forward_make() -> Js {
+  ffi_router_cmd_issue(ffi_router_forward_def())
+}

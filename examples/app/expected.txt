@@ -1,1 +1,1 @@
-ui: route=Item:42->/items/42 field=Valid:ada@effect.website text=mbt-ui:Run
+ui: route=Item:42->/items/42 field=Valid:ada@effect.website text=mbt-ui:Run nav=@effect/ui/Router/Back

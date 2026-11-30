@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.1 — 2026-11-30
+
+- **Fixed**:
+  - `Ui.router_back_cmd` / `Ui.router_forward_cmd` threw `ReferenceError: require is not defined` in the plain ESM file `moon build` / `moon run` emit (Node and Bun, no bundler): `ffi_router_back_make` / `ffi_router_forward_make` (`internal/ffi/ffi.mbt`) called a bare `require("@effect/ui/Router")`, which exists only in the CommonJS test output and in bundles. `Back` / `Forward` are class values and a `#module` import can only bind a function it calls, so the two definitions are now built once from function exports (`Command.Service()(key, { args: {}, success: Schema.Literals(["navigated", "blocked"]) })`), exactly as upstream declares them; they resolve the handlers of the upstream `Back.layer` / `Forward.layer` by key.
+- **Added**:
+  - `UiTesting/router_cmd_parity_test.mbt`: compares those two definitions and the Commands they issue with the upstream `Router.Back` / `Router.Forward` classes, so an upstream change fails the test instead of drifting.
+  - `examples/app` issues `router_back_cmd`, so `ui-build.sh example` (unbundled ESM on Node) and `ui-build.sh hermes` (IIFE bundle) both cover it.
+  - `scripts/check-extern-abi.mjs` rejects a bare `require(...)` in non-test inline JS (`bare_require_in_inline_js`).
+- **Changed**:
+  - Browser E2E runner dependency updated to `opraying/playwright@0.4.1`.
+
 ## 0.7.0 — 2026-11-29
 
 - **Breaking**:

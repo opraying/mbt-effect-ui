@@ -60,9 +60,12 @@ fn main {
       ctx.el("button").on_click("run").text_child("Run"),
     ])
   let text = view.text_of()
+  // Issued without a bundler: this program runs as the plain ESM file `moon build` emits.
+  let back : @Ui.IssuedCmd[String, @Effect.Provided[@Ui.Back]] = @Ui.router_back_cmd()
+  let nav = back.to_raw().name()
   let summary = @Effect.gen(g => {
     let tag = @Effect.succeed(route_str).bind(g)
-    "ui: route=\{tag} field=\{field_str} text=\{text}"
+    "ui: route=\{tag} field=\{field_str} text=\{text} nav=\{nav}"
   }).run_sync() catch {
     err => abort(err.to_string())
   }

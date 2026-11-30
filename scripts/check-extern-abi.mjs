@@ -255,6 +255,28 @@ for (const file of scanFiles) {
     })
   }
 
+  // Inline JS is pasted verbatim into the output. `moon build` / `moon run` emit ESM,
+  // where `require` is not defined: only `moon test` (CommonJS) and bundles have it.
+  // Bind npm exports with `#module`, or guard the call with `typeof require`.
+  const srcLines = src.split("\n")
+  for (let i = 0; i < srcLines.length; i++) {
+    if (!/^\s*#\|/.test(srcLines[i]) || !/\brequire\s*\(/.test(srcLines[i])) continue
+    let lo = i
+    while (lo > 0 && /^\s*#\|/.test(srcLines[lo - 1])) lo--
+    let hi = i
+    while (hi + 1 < srcLines.length && /^\s*#\|/.test(srcLines[hi + 1])) hi++
+    if (/typeof\s+require\b/.test(srcLines.slice(lo, hi + 1).join("\n"))) continue
+    violations.push({
+      file: rel,
+      line: i + 1,
+      fn: "<inline js>",
+      slot: "body",
+      type: srcLines[i].replace(/^\s*#\|\s*/, "").trim(),
+      code: "bare_require_in_inline_js",
+      reason: "Bare `require(...)` throws ReferenceError in the unbundled ESM output of `moon build`; use a `#module` import or a `typeof require` guard.",
+    })
+  }
+
   for (const decl of decls) {
     totalExterns++
     const key = `${rel}::${decl.fnName}`
