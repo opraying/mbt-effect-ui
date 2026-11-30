@@ -23,6 +23,7 @@ Upstream: [`Effect-TS/ui`](https://github.com/Effect-TS/ui) (`ec0cf0e`: `@effect
 | `UiOpenTui` | `@effect/ui-opentui/*` (`OpenTui`, `OpenTuiHost`, `OpenTuiRuntime`, `Node`, …) | 5 |
 | `UiOpenTuiTesting` | `@effect/ui-opentui/testing/*` (`OpenTuiTest`, `TestOpenTuiEvents`) | 2 |
 | `UiDevTools` | `@effect/ui-devtools/{DevTools,DevToolsHeadless,Inspector,node/DevToolsServer}` | 4 |
+| `UiReactive` | Opt-in fine-grained reactivity bridge over `opraying/reactive@0.1.0` (`SubItem`/`Stream`/`Scope`/zero-VDOM `Mount` binders) | 1 |
 
 Excluded upstream targets: Vite plugins (`HtmlServerVite`, `MarkdownVite`, `DevToolsVite`), ambient-only virtual modules (`MarkdownContent`, `HtmlServerViteDocument`), and barrel `index` re-exports.
 

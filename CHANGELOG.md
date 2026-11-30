@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.3 — 2026-11-30
+
+- **Added**:
+  - `UiReactive` package bridging pure-MoonBit fine-grained reactivity from `opraying/reactive@0.1.0` (`Reactive` graph/signals/memos/effects/owners re-exported via `pub using @Reactive`) with `opraying/effect-ui`:
+    - Signal/read-signal to `@Ui.SubItem` and `@Stream.Stream` adapters (`sub_from_read`, `sub_from_signal`, `sub_select`, `effect_sub`, `stream_from_read`, `stream_from_signal`) with `Unit` message boxing and automatic cleanup on unsubscribe/unmount.
+    - `@Effect.Scope`-bound reactive owners (`scoped_owner`).
+    - Zero-VDOM DOM element bindings via `@effect/ui/Mount.make` (`beforeCommit: true`) + `ViewBuilder.onMount`: `bind_elem`, `bind_text`, `bind_attr`, `bind_style`, `bind_class`, plus fast-path `DomElement` mutators (`set_text_content`, `remove_attribute`, `set_style_property`, `toggle_class`). SSR skips client-only mounts cleanly.
+  - Added `opraying/reactive@0.1.0` dependency in `moon.mod` and inference case `tests/inference/cases/111_ui_reactive_scoped_owner.mbt`.
+
 ## 0.7.2 — 2026-11-30
 
 - **Breaking**:

@@ -17,6 +17,7 @@ Sibling conventions follow `mbt-effect` / `mbt-agent`.
 | `UiOpenTui/` | Generated bindings for `@effect/ui-opentui/*` (5 modules) + overlay (`opentui.mbt`) |
 | `UiOpenTuiTesting/` | Generated bindings for `@effect/ui-opentui/testing/*` (2 modules) + overlay (`opentui_test_helpers.mbt`) |
 | `UiDevTools/` | Generated bindings for `@effect/ui-devtools/*` (4 modules) + overlay (`devtools.mbt`: zero-stringify `@Schema.json_to_unknown`) |
+| `UiReactive/` | Opt-in fine-grained reactive bridge over `opraying/reactive@0.1.0` (`pub using @Reactive`, `@Ui.SubItem` / `@Stream.Stream` adapters, `scoped_owner`, and zero-VDOM `@effect/ui/Mount` DOM binders `bind_elem`/`bind_text`/`bind_attr`/`bind_style`/`bind_class`) |
 | `examples/` | `app/` (pure synchronous `TypedRoutes` + `FieldView` Hermes + Node sample), `counter-ssr/` (`UiHtml` SSR + `TestHost`), `tasks/` (realistic task tracker: `app/` library with routes, queries, command services, Kit widgets, tests; `main/` SSR + scripted TestHost transcript), and `module/` (`.d.ts` TypeScript consumer) |
 | `tests/` | `infer-env/` and `inference/` capability-inference matrix |
 | `scripts/` | `effect-ui-build.sh`, `ci.sh`, `check-tree.sh`, `pack-sdk.sh`, `test-sdk-consumer.sh`, `test-browser-e2e.sh`, `new-app.sh`, `api-snapshot.sh`, `abi.mjs`, `check-extern-abi.mjs`, `check-mbt-idioms.mjs`, `check-fmt.sh`, `tsrs-ir.mjs`, `gen-ui.mjs`, `ui-manifest.mjs`, `effect-manifest.mjs`, `opentui-stub.mjs`, `gen-dts.mjs`, `infer-env.mjs`, `check-*.mjs`, `TRANSLATOR.md` |
@@ -26,11 +27,7 @@ Sibling conventions follow `mbt-effect` / `mbt-agent`.
 - **Boxing invariant.** Every MoonBit value handed to JS as a message, event, or Command result goes through `@ffi.box_value` (the component `update`/`on_emit` unbox it), because upstream reads `undefined` (MoonBit `()`) as "no message". `UiTesting/soundness_test.mbt` pins it.
 - **Requirement soundness.** No public fn may drop or invent a component/Effect requirement type. Mirror `@Effect` (`provide` exact, `provide_some(layer, proof)`), and add an inference case under `tests/inference/cases` for each new discharge path.
 - **Upstream triage.** Record each upstream-related finding in `docs/UPSTREAM_BOUNDARIES.md` as upstream design, upstream inconsistency, or wrapper, together with the test that pins it.
-- **Strictly upstream's scope.** The wrapper covers exactly what `@effect/ui*` provides. Our job is correct FFI, plus generated and overlay code in idiomatic MoonBit style (typed handles, ADTs, labelled args). Don't add:
-  - integrations upstream doesn't have (no Atom bridge; upstream only uses the `AsyncResult` type),
-  - conveniences over other libraries (no `from_pubsub`; use `from_stream`),
-  - MoonBit reimplementations of upstream logic (call upstream instead, e.g. `join_class_names` calls `Html.classNames`).
-  Typed wrappers over an upstream function or component are in scope.
+- **Strictly upstream's scope (core packages).** Core packages `Ui/`..`UiDevTools/` cover exactly what `@effect/ui*` provides (correct FFI + idiomatic MoonBit typed wrappers; no extra core integrations or reimplementations). Opt-in fine-grained reactivity lives strictly in the dedicated `UiReactive/` bridge package on top of `opraying/reactive@0.1.0`.
 - **No generated TypeScript or JavaScript in git.** `check-tree.sh` and `ci.sh` fail on any stray `.ts`/`.js`/`.mts`/`.cjs` outside `examples/module/consumer.ts`.
 - **Zero `opraying/js` dependency.** DOM types (`DomDocument`, `DomElement`, `WebBlob`, `WebFile`) are `#external` handles in `UiHtml/dom_handles.mbt`.
 - **No non-test `moonbitlang/core/async` in library packages.** Library code wraps upstream Effects directly without `async fn` (`check-tree.sh` gate).

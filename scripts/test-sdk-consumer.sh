@@ -6,6 +6,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 export PATH="${HOME}/.moon/bin:${PATH}"
 ROOT="$(pwd)"
+if [[ -z "${MOON_HOME:-}" && -d "${ROOT}/../../mbt-platforms/local-registry/moon-home" ]]; then
+  export MOON_HOME="$(cd "${ROOT}/../../mbt-platforms/local-registry/moon-home" && pwd)"
+fi
+unset MOON_REGISTRY_API MOONCAKES_REGISTRY
 if [[ ! -d "${ROOT}/node_modules/@effect/ui" || ! -d "${ROOT}/node_modules/effect" ]]; then
   echo "error: npm dependencies are missing: run ./scripts/effect-ui-build.sh setup" >&2
   exit 1
@@ -57,12 +61,18 @@ if [[ -z "${EFFECT_SPEC}" ]]; then
   echo "error: packed SDK moon.mod does not import opraying/effect" >&2
   exit 1
 fi
+REACTIVE_SPEC="$(sed -n 's/.*"\(opraying\/reactive@[^"]*\)".*/\1/p' "${WORK}/${SDK}/moon.mod" | head -1)"
+if [[ -z "${REACTIVE_SPEC}" ]]; then
+  echo "error: packed SDK moon.mod does not import opraying/reactive" >&2
+  exit 1
+fi
 cat > "${DEMO}/moon.mod" <<EOF
 name = "demo/hello-app"
 version = "0.1.0"
 import {
   "opraying/effect-ui@${VERSION}",
   "${EFFECT_SPEC}",
+  "${REACTIVE_SPEC}",
 }
 preferred_target = "js"
 supported_targets = "js"
@@ -71,7 +81,9 @@ EOF
 cat > "${DEMO}/moon.pkg" <<'EOF'
 import {
   "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiReactive",
   "opraying/effect/Effect",
+  "opraying/reactive/Reactive",
 }
 
 pkgtype(kind: "executable")
@@ -82,7 +94,13 @@ EOF
 cat > "${DEMO}/main.mbt" <<'EOF'
 ///|
 fn main {
-  let node : @Ui.ViewNode[Unit, @Effect.NoEnv] = @Ui.ViewNode::text("ui sdk consumer: ok")
+  let label = @Reactive.Signal::new("ui sdk consumer: ok")
+  let _sub : @Ui.SubItem[String, @Effect.NoEnv] = @UiReactive.sub_from_signal(
+    "label",
+    label,
+    fn(v) { v },
+  )
+  let node : @Ui.ViewNode[Unit, @Effect.NoEnv] = @Ui.ViewNode::text(label.peek())
   println(node.text_of())
 }
 EOF

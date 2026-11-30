@@ -1,0 +1,22 @@
+import {
+  "opraying/reactive/Reactive",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiHtml",
+  "opraying/effect-ui/internal/ffi",
+  "opraying/effect/Effect",
+  "opraying/effect/Stream",
+}
+
+import {
+  "moonbitlang/core/async",
+  "opraying/effect/Async",
+  "opraying/effect/Testing",
+  "opraying/effect-ui/UiTesting",
+  "opraying/effect-ui/UiHtmlTesting",
+} for "test"
+
+supported_targets = "js"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

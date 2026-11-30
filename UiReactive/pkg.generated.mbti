@@ -1,0 +1,64 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/effect-ui/UiReactive"
+
+import {
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiHtml",
+  "opraying/effect/Effect",
+  "opraying/effect/Stream",
+  "opraying/reactive/Reactive",
+}
+
+// Values
+pub fn[Msg, R] bind_attr(@Ui.ViewBuilder[Msg, R], String, String, @Reactive.ReadSignal[String?], before_commit? : Bool, graph? : @Reactive.Graph) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Msg, R] bind_class(@Ui.ViewBuilder[Msg, R], String, String, @Reactive.ReadSignal[Bool], before_commit? : Bool, graph? : @Reactive.Graph) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Msg, R] bind_elem(@Ui.ViewBuilder[Msg, R], String, (@UiHtml.DomElement, @Reactive.Graph) -> Unit, before_commit? : Bool, graph? : @Reactive.Graph) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Msg, R] bind_style(@Ui.ViewBuilder[Msg, R], String, String, @Reactive.ReadSignal[String], before_commit? : Bool, graph? : @Reactive.Graph) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Msg, R] bind_text(@Ui.ViewBuilder[Msg, R], String, @Reactive.ReadSignal[String], before_commit? : Bool, graph? : @Reactive.Graph) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Msg] effect_sub(String, () -> Unit, dep_key? : String, graph? : @Reactive.Graph) -> @Ui.SubItem[Msg, @Effect.NoEnv]
+
+pub fn remove_attribute(@UiHtml.DomElement, String) -> Unit
+
+pub fn[R : @Effect.HasScope] scoped_owner((@Reactive.Owner) -> Unit, graph? : @Reactive.Graph) -> @Effect.Effect[@Reactive.Owner, @Effect.NoError, R]
+
+pub fn set_style_property(@UiHtml.DomElement, String, String) -> Unit
+
+pub fn set_text_content(@UiHtml.DomElement, String) -> Unit
+
+pub fn[A] stream_from_read(@Reactive.ReadSignal[A], emit_initial? : Bool, graph? : @Reactive.Graph) -> @Stream.Stream[A, @Effect.NoError, @Effect.NoEnv]
+
+pub fn[A] stream_from_signal(@Reactive.Signal[A], emit_initial? : Bool, graph? : @Reactive.Graph) -> @Stream.Stream[A, @Effect.NoError, @Effect.NoEnv]
+
+pub fn[A, Msg] sub_from_read(String, @Reactive.ReadSignal[A], (A) -> Msg, emit_initial? : Bool, dep_key? : String, graph? : @Reactive.Graph) -> @Ui.SubItem[Msg, @Effect.NoEnv]
+
+pub fn[A, Msg] sub_from_signal(String, @Reactive.Signal[A], (A) -> Msg, emit_initial? : Bool, dep_key? : String, graph? : @Reactive.Graph) -> @Ui.SubItem[Msg, @Effect.NoEnv]
+
+pub fn[A, B : Eq, Msg] sub_select(String, @Reactive.Signal[A], (A) -> B, (B) -> Msg, emit_initial? : Bool, dep_key? : String, graph? : @Reactive.Graph) -> @Ui.SubItem[Msg, @Effect.NoEnv]
+
+pub fn toggle_class(@UiHtml.DomElement, String, Bool) -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @Reactive {type ContextKey}
+
+pub using @Reactive {type Graph}
+
+pub using @Reactive {type LazyMemo}
+
+pub using @Reactive {type Memo}
+
+pub using @Reactive {type Owner}
+
+pub using @Reactive {type ReadSignal}
+
+pub using @Reactive {type Signal}
+
+// Traits
