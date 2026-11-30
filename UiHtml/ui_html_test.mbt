@@ -267,3 +267,39 @@ async test "BrowserRouterOptionsHandle::make and HtmlSubscription Handlers const
   )
   ignore(opts)
 }
+
+///|
+extern "js" fn ffi_test_mock_window(
+  pathname : String,
+  search : String,
+  hash : String,
+) -> @UiHtml.DomWindow =
+  #| (pathname, search, hash) => ({ location: { pathname, search, hash } })
+
+///|
+extern "js" fn ffi_test_mock_element() -> @UiHtml.DomElement =
+  #| () => {
+  #|   const attrs = new Map();
+  #|   return {
+  #|     getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+  #|     setAttribute(k, v) { attrs.set(k, String(v)); },
+  #|   };
+  #| }
+
+///|
+test "UiHtml: DomWindow location helpers and DomElement attribute accessors" {
+  let win = ffi_test_mock_window("/threads/alpha", "?tab=notes", "#top")
+  assert_eq(win.pathname(), "/threads/alpha")
+  assert_eq(win.search(), "?tab=notes")
+  assert_eq(win.hash(), "#top")
+
+  let empty_win = ffi_test_mock_window("", "", "")
+  assert_eq(empty_win.pathname(), "/")
+  assert_eq(empty_win.search(), "")
+  assert_eq(empty_win.hash(), "")
+
+  let el = ffi_test_mock_element()
+  assert_eq(el.get_attribute("data-hydrated"), None)
+  el.set_attribute("data-hydrated", "true")
+  assert_eq(el.get_attribute("data-hydrated"), Some("true"))
+}

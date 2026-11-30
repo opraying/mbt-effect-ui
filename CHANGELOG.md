@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.2 — 2026-11-30
+
+- **Added**:
+  - `UiHtml.DomWindow::{pathname, search, hash}` and `UiHtml.DomElement::{get_attribute, set_attribute}` (`UiHtml/dom_handles.mbt`).
+  - `UiHtml.hydrate_or_mount_by_id` (`UiHtml/host_ssr_cmd_sub.mbt`) for ergonomic SSR hydrate-or-mount browser entrypoints without boilerplate.
+- **Changed**:
+  - Upgraded `opraying/effect` dependency to `0.7.2`.
+
 ## 0.7.1 — 2026-11-30
 
 - **Fixed**:

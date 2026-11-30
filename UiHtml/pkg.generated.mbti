@@ -217,6 +217,8 @@ pub fn[Props, Msg, R] html_ul(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Model, Msg, R] hydrate_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props, String) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
+pub fn[Props, Model, Msg, R] hydrate_or_mount_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props, state_element_id? : String) -> @Effect.Layer[@Effect.NoEnv, Error, R]
+
 pub fn[E, R] images_override() -> @Effect.Effect[Images?, E, R]
 
 pub fn join_class_names(ArrayView[String]) -> String
@@ -400,7 +402,9 @@ pub fn DomDocument::global() -> Self?
 #external
 pub type DomElement
 pub fn DomElement::as_node(Self) -> DomNode
+pub fn DomElement::get_attribute(Self, String) -> String?
 pub fn DomElement::inner_html(Self) -> String
+pub fn DomElement::set_attribute(Self, String, String) -> Unit
 pub fn DomElement::text_content(Self) -> String
 
 #external
@@ -412,6 +416,9 @@ pub type DomNode
 #external
 pub type DomWindow
 pub fn DomWindow::global() -> Self?
+pub fn DomWindow::hash(Self) -> String
+pub fn DomWindow::pathname(Self) -> String
+pub fn DomWindow::search(Self) -> String
 
 #external
 pub type Element

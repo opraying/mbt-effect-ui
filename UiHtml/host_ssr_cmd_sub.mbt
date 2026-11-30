@@ -208,6 +208,32 @@ pub fn[Props, Model, Msg, R] hydrate_by_id(
 }
 
 ///|
+/// Hydrate `element_id` when a serialized SSR state script (`state_element_id`,
+/// defaulting to `"state"`) is present in `document`, otherwise mount fresh via
+/// `mount_by_id`.
+///
+/// - **Extension**: Standard SSR hydrate-or-mount browser entry helper in `opraying/ui/UiHtml`.
+pub fn[Props, Model, Msg, R] hydrate_or_mount_by_id(
+  document : DomDocument,
+  element_id : String,
+  component : @Ui.UiComp[Props, Model, Msg, R],
+  props : Props,
+  state_element_id~ : String = "state",
+) -> @Effect.Layer[@Effect.NoEnv, Error, R] {
+  match document.get_element_by_id(state_element_id) {
+    Some(state_el) =>
+      hydrate_by_id(
+        document,
+        element_id,
+        component,
+        props,
+        state_el.text_content(),
+      )
+    None => mount_by_id(document, element_id, component, props)
+  }
+}
+
+///|
 extern "js" fn ffi_parse_ok(res : @ffi.Js) -> Bool =
   #| (r) => Boolean(r && r.ok)
 

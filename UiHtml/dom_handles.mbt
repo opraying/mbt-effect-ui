@@ -122,6 +122,41 @@ extern "js" fn ffi_element_inner_html(el : @ffi.Js) -> String =
   #| (el) => String(el.innerHTML ?? "")
 
 ///|
+/// Read `window.location.pathname` (defaulting to `"/"` if absent).
+///
+/// - **Extension**: Safe browser URL pathname accessor on `DomWindow`.
+pub fn DomWindow::pathname(self : DomWindow) -> String {
+  ffi_window_location_prop(@ffi.js(self), "pathname", "/")
+}
+
+///|
+/// Read `window.location.search` (query string including leading `?`, or `""`).
+///
+/// - **Extension**: Safe browser URL query string accessor on `DomWindow`.
+pub fn DomWindow::search(self : DomWindow) -> String {
+  ffi_window_location_prop(@ffi.js(self), "search", "")
+}
+
+///|
+/// Read `window.location.hash` (fragment including leading `#`, or `""`).
+///
+/// - **Extension**: Safe browser URL hash accessor on `DomWindow`.
+pub fn DomWindow::hash(self : DomWindow) -> String {
+  ffi_window_location_prop(@ffi.js(self), "hash", "")
+}
+
+///|
+extern "js" fn ffi_window_location_prop(
+  win : @ffi.Js,
+  prop : String,
+  fallback : String,
+) -> String =
+  #| (win, prop, fallback) => {
+  #|   const v = win?.location?.[prop];
+  #|   return typeof v === "string" && v.length > 0 ? v : fallback;
+  #| }
+
+///|
 /// Read `element.textContent`.
 ///
 /// - **Extension**: DOM inspection helper for browser and happy-dom tests.
@@ -132,6 +167,46 @@ pub fn DomElement::text_content(self : DomElement) -> String {
 ///|
 extern "js" fn ffi_element_text_content(el : @ffi.Js) -> String =
   #| (el) => String(el.textContent ?? "")
+
+///|
+/// Read an HTML attribute via `element.getAttribute(name)`.
+///
+/// - **Extension**: Safe DOM attribute reader on `DomElement`.
+pub fn DomElement::get_attribute(self : DomElement, name : String) -> String? {
+  let raw = ffi_element_get_attribute(@ffi.js(self), name)
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
+}
+
+///|
+extern "js" fn ffi_element_get_attribute(
+  el : @ffi.Js,
+  name : String,
+) -> @ffi.Js =
+  #| (el, name) => el.getAttribute(name)
+
+///|
+/// Set an HTML attribute via `element.setAttribute(name, value)`.
+///
+/// - **Extension**: Safe DOM attribute writer on `DomElement`.
+pub fn DomElement::set_attribute(
+  self : DomElement,
+  name : String,
+  value : String,
+) -> Unit {
+  ffi_element_set_attribute(@ffi.js(self), name, value)
+}
+
+///|
+extern "js" fn ffi_element_set_attribute(
+  el : @ffi.Js,
+  name : String,
+  value : String,
+) -> Unit =
+  #| (el, name, value) => { el.setAttribute(name, value); }
 
 ///|
 /// Construct a Web `Blob` from UTF-8 text and an optional MIME type.
