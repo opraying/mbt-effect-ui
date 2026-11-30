@@ -3602,7 +3602,7 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
     return { mbtParams, ffiParams, directFfiParams, jsArgNames, jsCallArgs, callExprs, directCallExprs, durTparams, paramMeta, extraDocNotes, seenPn, opaqueInputCandidates }
   }
 
-  // A service declared by another opraying/ui package this one may import (lower PKG_LAYER).
+  // A service declared by another opraying/effect-ui package this one may import (lower PKG_LAYER).
   // Prefer sibling domain packages (e.g. UiOpenTuiTesting -> UiOpenTui over UiHtml for `Host`).
   // Ambiguous names (declared by several packages at the same layer) stay untracked.
   const crossRef = (name) => {
@@ -5197,12 +5197,12 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
 
   const allText = Object.values(files).join("\n")
   const neededImports = new Set()
-  if (/@ffi\./.test(allText)) neededImports.add("opraying/ui/internal/ffi")
+  if (/@ffi\./.test(allText)) neededImports.add("opraying/effect-ui/internal/ffi")
   for (const m of allText.matchAll(/@([A-Z][A-Za-z0-9]*)\./g)) {
     const name = m[1]
     if (name === pkgName) continue
     if (ALL_MBT_PACKAGES.includes(name)) neededImports.add(`opraying/effect/${name}`)
-    else if (UI_PACKAGE_NAMES.includes(name)) neededImports.add(`opraying/ui/${name}`)
+    else if (UI_PACKAGE_NAMES.includes(name)) neededImports.add(`opraying/effect-ui/${name}`)
   }
 
   return {
@@ -5338,7 +5338,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
           const mImp = /^([\s\S]*?\bimport\s*\{)([\s\S]*?)(\n\})([\s\S]*)$/m.exec(curPkg)
           if (mImp && !mImp[1].includes('for "test"') && !/^\s*for\s+"test"/.test(mImp[4])) {
             const existing = new Set([...mImp[2].matchAll(/"([^"]+)"/g)].map((m) => m[1]))
-            const missing = extraImports.filter((imp) => !existing.has(imp) && imp !== `opraying/ui/${pkgName}` && imp !== `opraying/effect/${pkgName}`)
+            const missing = extraImports.filter((imp) => !existing.has(imp) && imp !== `opraying/effect-ui/${pkgName}` && imp !== `opraying/effect/${pkgName}`)
             if (missing.length > 0) {
               const added = missing.map((imp) => `  "${imp}",`).join("\n")
               const body = mImp[2].endsWith("\n") ? `${mImp[2]}${added}` : `${mImp[2]}\n${added}`

@@ -53,7 +53,7 @@ try {
     const own = (/^\/\/ import: (.+)$/m.exec(readFileSync(join(root, "cases", file), "utf8"))?.[1] ?? "").split(/\s+/).filter(Boolean)
     writeFileSync(
       join(dir, "moon.pkg"),
-      'import {\n' + libraries.map((p) => '  "opraying/effect/' + p + '",\n').join("") + own.map((p) => '  "opraying/ui/' + p + '",\n').join("") + '}\n\nsupported_targets = "js"\n\nwarnings = "-unused_value-unused_constructor-unused_field-unused_type_declaration-missing_priv-struct_never_constructed-unused_package"\n'
+      'import {\n' + libraries.map((p) => '  "opraying/effect/' + p + '",\n').join("") + own.map((p) => '  "opraying/effect-ui/' + p + '",\n').join("") + '}\n\nsupported_targets = "js"\n\nwarnings = "-unused_value-unused_constructor-unused_field-unused_type_declaration-missing_priv-struct_never_constructed-unused_package"\n'
     )
     writeFileSync(join(dir, "main.mbt"), prelude + "\n" + readFileSync(join(root, "cases", file), "utf8"))
   }

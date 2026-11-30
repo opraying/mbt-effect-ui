@@ -2,17 +2,18 @@
 // `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui`) and `opraying/effect`.
 // MoonBit compiles to JS; there is no second UI runtime and no dependency on `opraying/js`.
 
-name = "opraying/ui"
+name = "opraying/effect-ui"
 
 version = "0.7.2"
 
-repository = "https://github.com/opraying/mbt-ui"
+repository = "https://github.com/opraying/mbt-effect-ui"
 
 readme = "README.md"
 
 license = "Apache-2.0"
 
 keywords = [
+  "effect-ui",
   "ui",
   "elm-architecture",
   "html",

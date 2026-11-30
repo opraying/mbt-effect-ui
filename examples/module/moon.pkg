@@ -2,7 +2,7 @@
 
 import {
   "opraying/effect/Effect",
-  "opraying/ui/Ui",
+  "opraying/effect-ui/Ui",
 }
 
 supported_targets = "js"

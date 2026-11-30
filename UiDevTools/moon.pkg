@@ -1,7 +1,7 @@
 import {
   "opraying/effect/Effect",
   "opraying/effect/Schema",
-  "opraying/ui/internal/ffi",
+  "opraying/effect-ui/internal/ffi",
 }
 
 import {

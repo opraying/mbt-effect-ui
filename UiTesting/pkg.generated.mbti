@@ -1,11 +1,11 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/ui/UiTesting"
+package "opraying/effect-ui/UiTesting"
 
 import {
   "moonbitlang/core/json",
+  "opraying/effect-ui/Ui",
   "opraying/effect/Effect",
   "opraying/effect/Schema",
-  "opraying/ui/Ui",
 }
 
 // Values
@@ -234,8 +234,8 @@ pub impl @Effect.ServiceTag for TestHost
 pub struct TestHostEnv {
   // private fields
 }
-pub impl @Effect.HasScope for TestHostEnv
 pub impl HasTestHost for TestHostEnv
+pub impl @Effect.HasScope for TestHostEnv
 
 #external
 pub type TestHostExpectProblemResultItem

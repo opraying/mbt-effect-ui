@@ -212,7 +212,7 @@ pub fn[Props, Model, Msg, R] hydrate_by_id(
 /// defaulting to `"state"`) is present in `document`, otherwise mount fresh via
 /// `mount_by_id`.
 ///
-/// - **Extension**: Standard SSR hydrate-or-mount browser entry helper in `opraying/ui/UiHtml`.
+/// - **Extension**: Standard SSR hydrate-or-mount browser entry helper in `opraying/effect-ui/UiHtml`.
 pub fn[Props, Model, Msg, R] hydrate_or_mount_by_id(
   document : DomDocument,
   element_id : String,

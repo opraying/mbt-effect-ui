@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/ui/examples/module"
+package "opraying/effect-ui/examples/module"
 
 // Values
 pub fn match_item_id(String) -> String

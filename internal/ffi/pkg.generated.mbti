@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/ui/internal/ffi"
+package "opraying/effect-ui/internal/ffi"
 
 import {
   "moonbitlang/core/json",

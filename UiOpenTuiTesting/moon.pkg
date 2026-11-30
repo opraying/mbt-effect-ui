@@ -1,8 +1,8 @@
 import {
   "opraying/effect/Effect",
-  "opraying/ui/Ui",
-  "opraying/ui/UiOpenTui",
-  "opraying/ui/internal/ffi",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiOpenTui",
+  "opraying/effect-ui/internal/ffi",
 }
 
 import {

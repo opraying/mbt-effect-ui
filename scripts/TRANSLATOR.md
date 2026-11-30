@@ -1,4 +1,4 @@
-# Translator contract (`opraying/ui`)
+# Translator contract (`opraying/effect-ui`)
 
 `scripts/gen-ui.mjs` emits MoonBit bindings for `@effect/ui`, `@effect/ui-kit`, `@effect/ui-devtools`, and `@effect/ui-opentui` from `scripts/tsrs-ir.mjs` semantic IR, reusing `scripts/effect-manifest.mjs` (`opraying/effect@0.4.4`) and the JS ABI rules in `scripts/abi.mjs`.
 

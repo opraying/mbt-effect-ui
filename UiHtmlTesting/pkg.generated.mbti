@@ -1,13 +1,13 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/ui/UiHtmlTesting"
+package "opraying/effect-ui/UiHtmlTesting"
 
 import {
   "moonbitlang/core/json",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiHtml",
+  "opraying/effect-ui/UiTesting",
   "opraying/effect/Effect",
   "opraying/effect/Schema",
-  "opraying/ui/Ui",
-  "opraying/ui/UiHtml",
-  "opraying/ui/UiTesting",
 }
 
 // Values

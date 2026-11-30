@@ -2,6 +2,8 @@
 
 ## 0.7.2 — 2026-11-30
 
+- **Breaking**:
+  - Renamed module from `opraying/ui` (`mbt-ui`) to `opraying/effect-ui` (`mbt-effect-ui`) to reserve `opraying/ui` for the pure-MoonBit UI package; renamed unified CLI `scripts/ui-build.sh` to `scripts/effect-ui-build.sh` and SDK tarball prefix to `effect-ui-<version>.tar.gz`.
 - **Added**:
   - `UiHtml.DomWindow::{pathname, search, hash}` and `UiHtml.DomElement::{get_attribute, set_attribute}` (`UiHtml/dom_handles.mbt`).
   - `UiHtml.hydrate_or_mount_by_id` (`UiHtml/host_ssr_cmd_sub.mbt`) for ergonomic SSR hydrate-or-mount browser entrypoints without boilerplate.

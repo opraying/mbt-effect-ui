@@ -1,12 +1,12 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/ui/examples/tasks/app"
+package "opraying/effect-ui/examples/tasks/app"
 
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "opraying/effect-ui/Ui",
   "opraying/effect/Effect",
   "opraying/effect/State",
-  "opraying/ui/Ui",
 }
 
 // Values

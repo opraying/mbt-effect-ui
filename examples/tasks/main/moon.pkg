@@ -4,9 +4,9 @@
 import {
   "opraying/effect/Async",
   "opraying/effect/Effect",
-  "opraying/ui/UiHtml",
-  "opraying/ui/UiTesting",
-  "opraying/ui/examples/tasks/app",
+  "opraying/effect-ui/UiHtml",
+  "opraying/effect-ui/UiTesting",
+  "opraying/effect-ui/examples/tasks/app",
 }
 
 pkgtype(kind: "executable")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify repository tree invariants for mbt-ui:
+# Verify repository tree invariants for mbt-effect-ui:
 #   (a) Every @Pkg. reference in hand-written non-test *.mbt has a matching moon.pkg import.
 #   (b) Zero `extern "js"` declarations in examples/.
 #   (c) Zero non-test `moonbitlang/core/async` (or legacy `moonbitlang/async`) imports in library */moon.pkg.

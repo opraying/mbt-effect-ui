@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/ui/UiDevTools"
+package "opraying/effect-ui/UiDevTools"
 
 import {
   "moonbitlang/core/debug",

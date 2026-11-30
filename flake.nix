@@ -1,5 +1,5 @@
 {
-  description = "ui (mbt-ui) — Effect UI for MoonBit";
+  description = "effect-ui (mbt-effect-ui) — Effect UI for MoonBit";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/ef34387ddd751e1ab8857adf4676492d32eb24ec";
@@ -44,7 +44,7 @@
               moonbitToolchain
             ];
             shellHook = ''
-              echo "mbt-ui: moon=$(command -v moon || echo missing)"
+              echo "mbt-effect-ui: moon=$(command -v moon || echo missing)"
             '';
           };
         }

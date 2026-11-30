@@ -3,8 +3,8 @@
 import {
   "opraying/effect/Effect",
   "opraying/effect/Schema",
-  "opraying/ui/Ui",
-  "opraying/ui/internal/ffi",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/internal/ffi",
 }
 
 import {

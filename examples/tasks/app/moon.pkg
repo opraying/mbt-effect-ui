@@ -6,17 +6,17 @@ import {
   "opraying/effect/Effect",
   "opraying/effect/State",
   "opraying/effect/Stream",
-  "opraying/ui/Ui",
-  "opraying/ui/UiHtml",
-  "opraying/ui/UiKit",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiHtml",
+  "opraying/effect-ui/UiKit",
 }
 
 import {
   "moonbitlang/core/async",
   "opraying/effect/Effect",
-  "opraying/ui/UiHtml",
+  "opraying/effect-ui/UiHtml",
   "opraying/effect/Async",
-  "opraying/ui/UiTesting",
+  "opraying/effect-ui/UiTesting",
 } for "test"
 
 supported_targets = "js"

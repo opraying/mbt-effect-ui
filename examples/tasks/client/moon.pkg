@@ -2,8 +2,8 @@
 
 import {
   "opraying/effect/Effect",
-  "opraying/ui/UiHtml",
-  "opraying/ui/examples/tasks/app",
+  "opraying/effect-ui/UiHtml",
+  "opraying/effect-ui/examples/tasks/app",
 }
 
 pkgtype(kind: "executable")

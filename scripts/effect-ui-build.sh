@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Unified generate, check, test, build, run, example, hermes, publish-check, and pack CLI for mbt-ui.
+# Unified generate, check, test, build, run, example, hermes, publish-check, and pack CLI for mbt-effect-ui.
 #
 # Usage:
-#   ./scripts/ui-build.sh setup
-#   ./scripts/ui-build.sh generate [Pkg ...] [--with-deps] [-j N|--jobs N] [--force] [--check]
-#   ./scripts/ui-build.sh check [Pkg ...]
-#   ./scripts/ui-build.sh test [moon test args...]
-#   ./scripts/ui-build.sh build <path> [args...]
-#   ./scripts/ui-build.sh run <path> [-- args...]
-#   ./scripts/ui-build.sh pack [--generate] [--check] [-j N]
-#   ./scripts/ui-build.sh publish-check
-#   ./scripts/ui-build.sh example
-#   ./scripts/ui-build.sh hermes
-#   ./scripts/ui-build.sh browser-e2e
+#   ./scripts/effect-ui-build.sh setup
+#   ./scripts/effect-ui-build.sh generate [Pkg ...] [--with-deps] [-j N|--jobs N] [--force] [--check]
+#   ./scripts/effect-ui-build.sh check [Pkg ...]
+#   ./scripts/effect-ui-build.sh test [moon test args...]
+#   ./scripts/effect-ui-build.sh build <path> [args...]
+#   ./scripts/effect-ui-build.sh run <path> [-- args...]
+#   ./scripts/effect-ui-build.sh pack [--generate] [--check] [-j N]
+#   ./scripts/effect-ui-build.sh publish-check
+#   ./scripts/effect-ui-build.sh example
+#   ./scripts/effect-ui-build.sh hermes
+#   ./scripts/effect-ui-build.sh browser-e2e
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,7 +26,7 @@ TARGET="${MOON_TARGET:-js}"
 usage() {
   cat <<'EOF'
 Usage:
-  ./scripts/ui-build.sh <command> [args...]
+  ./scripts/effect-ui-build.sh <command> [args...]
 
 Core commands:
   generate [Pkg ...] [--with-deps] [-j N|--jobs N] [--force] [--check]
@@ -59,13 +59,14 @@ EOF
 
 need_npm() {
   if [[ ! -d node_modules/@effect/ui || ! -d node_modules/effect ]]; then
-    echo "node_modules/@effect/ui or node_modules/effect is missing: run ./scripts/ui-build.sh setup" >&2
+    echo "node_modules/@effect/ui or node_modules/effect is missing: run ./scripts/effect-ui-build.sh setup" >&2
     exit 1
   fi
 }
 
 strip_pkg_prefix() {
   local p="$1"
+  p="${p#opraying/effect-ui/}"
   p="${p#opraying/ui/}"
   p="${p#effect/}"
   printf '%s\n' "${p}"

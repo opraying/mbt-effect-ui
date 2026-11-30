@@ -7,7 +7,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export PATH="${HOME}/.moon/bin:${PATH}"
 ROOT="$(pwd)"
 if [[ ! -d "${ROOT}/node_modules/@effect/ui" || ! -d "${ROOT}/node_modules/effect" ]]; then
-  echo "error: npm dependencies are missing: run ./scripts/ui-build.sh setup" >&2
+  echo "error: npm dependencies are missing: run ./scripts/effect-ui-build.sh setup" >&2
   exit 1
 fi
 
@@ -21,14 +21,14 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/ui-sdk-consumer.XXXXXX")"
 trap 'rm -rf "${WORK}"' EXIT
 
 mkdir -p _release
-TARBALL="${ROOT}/_release/ui-${VERSION}.tar.gz"
+TARBALL="${ROOT}/_release/effect-ui-${VERSION}.tar.gz"
 
 if [[ "${UI_SDK_REUSE:-0}" != 1 || ! -f "${TARBALL}" ]]; then
   echo "==> packing SDK (${VERSION})"
   ./scripts/pack-sdk.sh
 fi
 
-SDK="ui-${VERSION}"
+SDK="effect-ui-${VERSION}"
 tar -xzf "${TARBALL}" -C "${WORK}"
 
 for excluded in examples tests scripts node_modules bun.lock flake.nix flake.lock .zed .envrc .mooncakes package.json package-lock.json tsconfig.json; do
@@ -61,7 +61,7 @@ cat > "${DEMO}/moon.mod" <<EOF
 name = "demo/hello-app"
 version = "0.1.0"
 import {
-  "opraying/ui@${VERSION}",
+  "opraying/effect-ui@${VERSION}",
   "${EFFECT_SPEC}",
 }
 preferred_target = "js"
@@ -70,7 +70,7 @@ EOF
 
 cat > "${DEMO}/moon.pkg" <<'EOF'
 import {
-  "opraying/ui/Ui",
+  "opraying/effect-ui/Ui",
   "opraying/effect/Effect",
 }
 

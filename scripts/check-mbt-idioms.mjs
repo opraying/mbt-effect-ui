@@ -27,7 +27,7 @@ const ALL_REPOS = [
   "mbt-effect",
   "mbt-alchemy",
   "mbt-agent",
-  "mbt-ui",
+  "mbt-effect-ui",
 ]
 
 const SKIP_DIRS = new Set([
@@ -84,7 +84,7 @@ const RAW_HANDLE_RE = {
   "mbt-effect": /@ffi\.Js\b/,
   "mbt-alchemy": /@ffi\.Js\b/,
   "mbt-agent": /@ffi\.Js\b/,
-  "mbt-ui": /@ffi\.Js\b/,
+  "mbt-effect-ui": /@ffi\.Js\b/,
 }
 
 const RAW_DISPATCH_RE =

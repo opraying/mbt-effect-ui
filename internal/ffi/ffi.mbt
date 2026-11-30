@@ -1780,7 +1780,7 @@ fn router_cmd_def(key : String) -> Js {
 /// The `@effect/ui/Router/Back` Command definition (`Outcome = "navigated" | "blocked"`),
 /// equal to upstream `@effect/ui/Router.Back`.
 ///
-/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+/// - **Extension**: MoonBit JS FFI helper in `opraying/effect-ui/internal/ffi`.
 pub fn ffi_router_back_def() -> Js {
   router_cmd_def("@effect/ui/Router/Back")
 }
@@ -1788,7 +1788,7 @@ pub fn ffi_router_back_def() -> Js {
 ///|
 /// The `@effect/ui/Router/Forward` Command definition, equal to upstream `@effect/ui/Router.Forward`.
 ///
-/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+/// - **Extension**: MoonBit JS FFI helper in `opraying/effect-ui/internal/ffi`.
 pub fn ffi_router_forward_def() -> Js {
   router_cmd_def("@effect/ui/Router/Forward")
 }
@@ -1796,7 +1796,7 @@ pub fn ffi_router_forward_def() -> Js {
 ///|
 /// Issue `@effect/ui/Router.Back` (`Back.make({})`).
 ///
-/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+/// - **Extension**: MoonBit JS FFI helper in `opraying/effect-ui/internal/ffi`.
 pub fn ffi_router_back_make() -> Js {
   ffi_router_cmd_issue(ffi_router_back_def())
 }
@@ -1804,7 +1804,7 @@ pub fn ffi_router_back_make() -> Js {
 ///|
 /// Issue `@effect/ui/Router.Forward` (`Forward.make({})`).
 ///
-/// - **Extension**: MoonBit JS FFI helper in `opraying/ui/internal/ffi`.
+/// - **Extension**: MoonBit JS FFI helper in `opraying/effect-ui/internal/ffi`.
 pub fn ffi_router_forward_make() -> Js {
   ffi_router_cmd_issue(ffi_router_forward_def())
 }

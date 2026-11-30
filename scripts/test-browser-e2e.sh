@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end Headless Chromium Playwright test for opraying/ui SSR + client hydration,
+# End-to-end Headless Chromium Playwright test for opraying/effect-ui SSR + client hydration,
 # UiKit ARIA toggles, Msg=Unit + Ev=Unit events, ElemRef focus, and Top-Layer <dialog>.
 set -euo pipefail
 
@@ -8,14 +8,14 @@ usage() {
 Usage: ./scripts/test-browser-e2e.sh
 
 Packs the current SDK tarball, builds an SSR generator + Rolldown browser IIFE client
-using opraying/ui, and drives Real Headless Chromium via opraying/playwright.
+using opraying/effect-ui, and drives Real Headless Chromium via opraying/playwright.
 
 Options:
   -h, --help    Show this help message and exit.
 
 Environment:
   PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH  Override Chromium/Chrome binary path.
-  UI_SDK_REUSE=1                       Reuse _release/ui-<version>.tar.gz if present.
+  UI_SDK_REUSE=1                       Reuse _release/effect-ui-<version>.tar.gz if present.
   UI_REQUIRE_BROWSER=1                 Fail instead of skipping if playwright-core or Chromium is missing.
 EOF
 }
@@ -38,7 +38,7 @@ fi
 unset MOON_REGISTRY_API MOONCAKES_REGISTRY
 
 if [[ ! -d "${ROOT}/node_modules/@effect/ui" || ! -d "${ROOT}/node_modules/effect" || ! -x "${ROOT}/node_modules/.bin/rolldown" ]]; then
-  echo "error: npm dependencies missing; run ./scripts/ui-build.sh setup" >&2
+  echo "error: npm dependencies missing; run ./scripts/effect-ui-build.sh setup" >&2
   exit 1
 fi
 
@@ -111,13 +111,13 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p _release
-TARBALL="${ROOT}/_release/ui-${VERSION}.tar.gz"
+TARBALL="${ROOT}/_release/effect-ui-${VERSION}.tar.gz"
 if [[ "${UI_SDK_REUSE:-0}" != 1 || ! -f "${TARBALL}" ]]; then
   echo "==> packing SDK (${VERSION})"
   ./scripts/pack-sdk.sh >/dev/null
 fi
 
-SDK="ui-${VERSION}"
+SDK="effect-ui-${VERSION}"
 tar -xzf "${TARBALL}" -C "${WORK}"
 
 EFFECT_SPEC="$(sed -n 's/.*"\(opraying\/effect@[^"]*\)".*/\1/p' "${WORK}/${SDK}/moon.mod" | head -1)"
@@ -155,7 +155,7 @@ cat > "${APP_WS}/e2e-app/moon.mod" <<EOF
 name = "demo/e2e-app"
 version = "0.1.0"
 import {
-  "opraying/ui@${VERSION}",
+  "opraying/effect-ui@${VERSION}",
   "${EFFECT_SPEC}",
 }
 preferred_target = "js"
@@ -168,9 +168,9 @@ import {
   "opraying/effect/Atom",
   "opraying/effect/Effect",
   "opraying/effect/Schema",
-  "opraying/ui/Ui",
-  "opraying/ui/UiHtml",
-  "opraying/ui/UiKit",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiHtml",
+  "opraying/effect-ui/UiKit",
 }
 
 supported_targets = "js"
@@ -332,7 +332,7 @@ cat > "${APP_WS}/e2e-app/ssr/moon.pkg" <<'EOF'
 import {
   "opraying/effect/Async",
   "opraying/effect/Effect",
-  "opraying/ui/UiHtml",
+  "opraying/effect-ui/UiHtml",
   "demo/e2e-app/shared",
 }
 
@@ -361,7 +361,7 @@ EOF
 cat > "${APP_WS}/e2e-app/client/moon.pkg" <<'EOF'
 import {
   "opraying/effect/Effect",
-  "opraying/ui/UiHtml",
+  "opraying/effect-ui/UiHtml",
   "demo/e2e-app/shared",
 }
 
@@ -398,8 +398,8 @@ EOF
 cat > "${APP_WS}/e2e-app/router_client/moon.pkg" <<'EOF'
 import {
   "opraying/effect/Effect",
-  "opraying/ui/Ui",
-  "opraying/ui/UiHtml",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiHtml",
 }
 
 pkgtype(kind: "executable")

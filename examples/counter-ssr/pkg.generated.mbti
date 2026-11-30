@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/ui/examples/counter-ssr"
+package "opraying/effect-ui/examples/counter-ssr"
 
 // Values
 

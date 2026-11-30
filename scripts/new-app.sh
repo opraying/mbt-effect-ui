@@ -25,8 +25,8 @@ mkdir -p "${DIR}"
 
 cat > "${DIR}/moon.pkg" <<'EOF'
 import {
-  "opraying/ui/Ui",
-  "opraying/ui/UiHtml",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiHtml",
   "opraying/effect/Effect",
 }
 
@@ -44,4 +44,4 @@ fn main {
 }
 EOF
 
-echo "Created ${DIR}/ (run with: ./scripts/ui-build.sh run ${DIR})"
+echo "Created ${DIR}/ (run with: ./scripts/effect-ui-build.sh run ${DIR})"

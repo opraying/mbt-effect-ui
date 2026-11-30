@@ -54,7 +54,7 @@ done
 
 VERSION="$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' moon.mod | head -1)"
 VERSION="${VERSION:-0.1.0}"
-NAME="ui-${VERSION}"
+NAME="effect-ui-${VERSION}"
 OUT_ROOT="_release"
 TARBALL="${OUT_ROOT}/${NAME}.tar.gz"
 mkdir -p "${OUT_ROOT}"
@@ -64,7 +64,7 @@ trap 'rm -rf "${TMP}"' EXIT
 
 if [[ "${DO_GENERATE}" -eq 1 ]]; then
   echo "==> generate"
-  ./scripts/ui-build.sh generate
+  ./scripts/effect-ui-build.sh generate
 fi
 
 mkdir -p "${STAGE}"
