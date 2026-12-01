@@ -392,9 +392,10 @@ export function discoverUpstreamModules(repoRoot = process.cwd()) {
   const entries = []
   for (const pkgName of UI_NPM_PACKAGES) {
     const pkgDir = join(repoRoot, "node_modules", pkgName)
-    const distDir = join(pkgDir, "dist")
+    const distDir = pkgName === "effect" ? join(pkgDir, "dist", "ui") : join(pkgDir, "dist")
+    const prefix = pkgName === "effect" ? "ui" : ""
     if (!existsSync(distDir)) continue
-    for (const f of walkDistFiles(distDir, "", false)) {
+    for (const f of walkDistFiles(distDir, prefix, false)) {
       const sub = f.rel.replace(/\.d\.ts$/, "")
       const spec = `${pkgName}/${sub}`
       if (SKIP_UI_SPECS.has(spec)) continue

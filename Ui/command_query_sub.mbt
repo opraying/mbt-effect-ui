@@ -128,7 +128,7 @@ pub fn[Args, A, R] CmdDef::make_stream(
 }
 
 ///|
-#module("@effect/ui/Command")
+#module("effect/ui/Command")
 extern "js" fn ffi_command_make(
   name : String,
   options : @ffi.Js,
@@ -201,7 +201,7 @@ pub fn[Args, A, E, R] CmdService::make(
 }
 
 ///|
-#module("@effect/ui/Command")
+#module("effect/ui/Command")
 extern "js" fn ffi_command_service_factory() -> @ffi.Js = "Service"
 
 ///|
@@ -291,7 +291,7 @@ pub fn[Args, A, E, Msg, R] CmdService::issue_match(
 }
 
 ///|
-#module("@effect/ui/Command")
+#module("effect/ui/Command")
 extern "js" fn ffi_cmd_match(unmatched : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "match"
 
 ///|
@@ -315,7 +315,7 @@ pub fn[A, B, R] IssuedCmd::map(
 }
 
 ///|
-#module("@effect/ui/Command")
+#module("effect/ui/Command")
 extern "js" fn ffi_command_map(
   cmd : @ffi.Js,
   f : (@ffi.Js) -> @ffi.Js,
@@ -382,11 +382,33 @@ pub fn[Args, A, Msg, R] cmd_interrupt(
 }
 
 ///|
-#module("@effect/ui/Command")
+#module("effect/ui/Command")
 extern "js" fn ffi_command_interrupt(
   cmd : @ffi.Js,
   group_key : @ffi.Js,
 ) -> @ffi.Js = "interrupt"
+
+///|
+/// Mark an issued command so history restore skips it when replaying `init` (`Command.skipOnRestore`).
+///
+/// - **Extension**: Typed wrapper over `effect/ui/Command.skipOnRestore`.
+pub fn[Msg, R] IssuedCmd::skip_on_restore(
+  self : IssuedCmd[Msg, R],
+) -> IssuedCmd[Msg, R] {
+  ffi_command_skip_on_restore(@ffi.js(self)).cast()
+}
+
+///|
+/// Return `true` when this issued command is marked `skipOnRestore`.
+///
+/// - **Extension**: Reader for `Issued.skipOnRestore` (`effect/ui/Command`).
+pub fn[Msg, R] IssuedCmd::is_skip_on_restore(self : IssuedCmd[Msg, R]) -> Bool {
+  ffi_command_is_skip_on_restore(@ffi.js(self))
+}
+
+///|
+extern "js" fn ffi_command_is_skip_on_restore(cmd : @ffi.Js) -> Bool =
+  #| (cmd) => Boolean(cmd && cmd.skipOnRestore === true)
 
 ///|
 /// Wrap an issued typed command into the raw generated `Issued` handle.
@@ -396,6 +418,7 @@ pub fn[Msg, R] IssuedCmd::to_raw(self : IssuedCmd[Msg, R]) -> Issued = "%identit
 
 ///|
 /// Define a keyed `QueryKey` backed by `@effect/ui/Query.Service` with `@Effect.Duration` `stale_time` (defaults to 5 minutes).
+/// Optionally enables persistence (`persist=true`) and `reactivity_keys` mapping args to reactivity key strings.
 ///
 /// - **Extension**: Typed Query definition builder over `@effect/ui/Query.Service`.
 pub fn[Args, A, E] QueryKey::make(
@@ -404,7 +427,21 @@ pub fn[Args, A, E] QueryKey::make(
   args_schema? : AnySchema[Args],
   value_schema? : AnySchema[A],
   error_schema? : AnySchema[E],
+  persist? : Bool,
+  reactivity_keys? : (Args) -> Array[String],
 ) -> QueryKey[Args, A, E] {
+  let rk = match reactivity_keys {
+    Some(f) =>
+      @ffi.js(fn(raw_args : @ffi.Js) -> FixedArray[String] {
+        let ks = f(@ffi.ffi_unbox_msg(raw_args).cast())
+        FixedArray::makei(ks.length(), fn(i) { ks[i] })
+      })
+    None => @ffi.ffi_undefined()
+  }
+  let persist_js = match persist {
+    Some(b) => @ffi.js(b)
+    None => @ffi.ffi_undefined()
+  }
   ffi_build_query_service(
     ffi_query_service_factory(),
     name,
@@ -412,15 +449,21 @@ pub fn[Args, A, E] QueryKey::make(
     resolve_query_value_schema(value_schema),
     resolve_any_schema(error_schema),
     @ffi.js(stale_time),
+    persist_js,
+    rk,
   ).cast()
 }
 
 ///|
-#module("@effect/ui/Query")
+#module("effect/ui/Query")
 extern "js" fn ffi_query_service_factory() -> @ffi.Js = "Service"
 
 ///|
-#module("@effect/ui/Query")
+#module("effect/ui/Query")
+extern "js" fn ffi_query_stream_service_factory() -> @ffi.Js = "StreamService"
+
+///|
+#module("effect/ui/Query")
 extern "js" fn ffi_query_cache_layer() -> @ffi.Js = "layer"
 
 ///|
@@ -431,13 +474,15 @@ extern "js" fn ffi_build_query_service(
   success_schema : @ffi.Js,
   error_schema : @ffi.Js,
   stale_time : @ffi.Js,
+  persist : @ffi.Js,
+  reactivity_keys : @ffi.Js,
 ) -> @ffi.Js =
-  #| (ServiceFn, name, args, success, error, staleTime) => ServiceFn(name, {
-  #|   args,
-  #|   success,
-  #|   error,
-  #|   staleTime,
-  #| })
+  #| (ServiceFn, name, args, success, error, staleTime, persist, reactivityKeys) => {
+  #|   const opts = { args, success, error, staleTime };
+  #|   if (persist !== undefined) opts.persist = persist;
+  #|   if (reactivityKeys !== undefined) opts.reactivityKeys = reactivityKeys;
+  #|   return ServiceFn(name, opts);
+  #| }
 
 ///|
 fn[Args, A, E] wrap_fetcher(
@@ -639,6 +684,8 @@ pub fn[Args, A, E] BoundQuery::make(
   args_schema? : AnySchema[Args],
   value_schema? : AnySchema[A],
   error_schema? : AnySchema[E],
+  persist? : Bool,
+  reactivity_keys? : (Args) -> Array[String],
 ) -> BoundQuery[Args, A, E] {
   let key : QueryKey[Args, A, E] = QueryKey::make(
     name,
@@ -646,6 +693,8 @@ pub fn[Args, A, E] BoundQuery::make(
     args_schema?,
     value_schema?,
     error_schema?,
+    persist?,
+    reactivity_keys?,
   )
   { key, fetcher, raw_fetcher: @ffi.js(wrap_fetcher(fetcher)), }
 }
@@ -1070,7 +1119,7 @@ pub fn[Msg, R] SubItem::from_stream(
 }
 
 ///|
-#module("@effect/ui/Subscription")
+#module("effect/ui/Subscription")
 extern "js" fn ffi_sub_make(
   name : String,
   deps_or_stream : @ffi.Js,
@@ -1090,7 +1139,7 @@ extern "js" fn ffi_sub_with_stream(
   #| (s, st, f) => {
   #|   // `Subscription.direct` (host listeners such as OpenTUI's) never runs `stream`:
   #|   // it dispatches through the `direct` connector, so map its `emit` as well.
-  #|   const DIRECT = Symbol.for("@effect/ui/Subscription/direct");
+  #|   const DIRECT = Symbol.for("effect/ui/Subscription/direct");
   #|   const connect = s[DIRECT];
   #|   if (typeof connect !== "function") return { ...s, stream: st };
   #|   return {
@@ -1108,7 +1157,7 @@ extern "js" fn ffi_sub_filter_with_stream(
   dispatch : (@ffi.Js, (@ffi.Js) -> Unit, () -> Unit) -> Unit,
 ) -> @ffi.Js =
   #| (s, st, dispatch) => {
-  #|   const DIRECT = Symbol.for("@effect/ui/Subscription/direct");
+  #|   const DIRECT = Symbol.for("effect/ui/Subscription/direct");
   #|   const connect = s[DIRECT];
   #|   if (typeof connect !== "function") return { ...s, stream: st };
   #|   return {

@@ -435,4 +435,213 @@ async test "TypedRoutes::static_layer and current_or resolve initial SSR route c
   )
   let resolved = @Async.wait(typed.current_or(Home).provide_layer(s_layer))
   assert_eq(resolved, User("108"))
+  assert_eq(typed.href(User("108")), "/users/108")
+  assert_eq(typed.href(Home), "/")
+}
+
+///|
+test "ViewBuilder::props_str and attrs batch-set properties and attributes" {
+  let h : @Ui.ViewCtx[Unit] = @Ui.ViewCtx::make(())
+  let node : @Ui.ViewNode[Unit, @Effect.NoEnv] = h
+    .el("input")
+    .attrs([("data-role", "search"), ("aria-label", "Query")])
+    .props_str([("value", "moonbit"), ("placeholder", "Type...")])
+    .text_child("ok")
+  assert_eq(node.text_of(), "ok")
+}
+
+///|
+test "router_blocked_on_sub and router_settled_sub construct typed subscriptions" {
+  let _blocked : @Ui.SubItem[String, @Ui.RouterProvided] = @Ui.router_blocked_on_sub(
+    "unsaved",
+    fn(att) { att.kind + ":" + att.url },
+  )
+  let _settled : @Ui.SubItem[String, @Ui.RouterProvided] = @Ui.router_settled_sub(fn(
+      nav,
+    ) {
+      nav.from + "->" + nav.url
+    },
+  )
+}
+
+///|
+test "CompLogic and IssuedCmd::skip_on_restore work cleanly on effect@ef7b55e8" {
+  let cmd : @Ui.IssuedCmd[Int32, @Effect.NoEnv] = @Ui.cmd_succeed(7).skip_on_restore()
+  assert_true(cmd.is_skip_on_restore())
+  let logic : @Ui.CompLogic[Int32, Int32, Int32, @Effect.NoEnv] = @Ui.CompLogic::make(
+    "SharedEffectCounter",
+    init=fn(ctx) { ctx.set(ctx.props()) },
+    update=fn(ctx, delta) { ctx.set(ctx.model() + delta) },
+  )
+  let _headless = logic.to_comp()
+  let _web = logic.with_view(fn(h, m) { h.text("count:\{m}") })
+  let s0 = @Ui.RouterStack::make("home").push("settings")
+  assert_eq(s0.depth(), 2)
+  assert_eq(s0.current().route, "settings")
+  assert_eq(s0.pop().current().route, "home")
+}
+
+///|
+test "UiAtom SharedAtom, WritableSharedAtom, AtomFamilyKey and CompRead" {
+  let base_atom = @Atom.state(42)
+  let shared = @Ui.SharedAtom::make(base_atom, name="ReadCount")
+  let writable = @Ui.WritableSharedAtom::make(base_atom, name="WriteCount")
+  let _r1 : @Ui.IssuedCmd[Unit, @Effect.Provided[@Atom.Registry]] = shared.refresh()
+  let _w1 : @Ui.IssuedCmd[Unit, @Effect.Provided[@Atom.Registry]] = writable.set(
+    99,
+  )
+  let _r2 : @Ui.IssuedCmd[Unit, @Effect.Provided[@Atom.Registry]] = writable.refresh()
+  let fam_ro = @Ui.AtomFamilyKey::make(
+    fn(id : String) { @Atom.state(id.length()) },
+    name="LenFam",
+  )
+  let fam_rw = @Ui.WritableAtomFamilyKey::make(
+    fn(id : String) { @Atom.state(id) },
+    name="NameFam",
+  )
+  let _fr : @Ui.IssuedCmd[Unit, @Effect.Provided[@Atom.Registry]] = fam_ro.refresh(
+    "abc",
+  )
+  let _fw : @Ui.IssuedCmd[Unit, @Effect.Provided[@Atom.Registry]] = fam_rw.set(
+    "k", "v",
+  )
+  let _fwr : @Ui.IssuedCmd[Unit, @Effect.Provided[@Atom.Registry]] = fam_rw.refresh(
+    "k",
+  )
+  let _comp : @Ui.UiComp[String, Int32, Unit, @Effect.Provided[@Atom.Registry]] = @Ui.UiComp::make(
+    "AtomReader",
+    reads=[
+      @Ui.CompRead::atom("ro", shared),
+      @Ui.CompRead::writable("rw", writable),
+      @Ui.CompRead::family("fl", fam_ro, fn(_m, p) { p }),
+      @Ui.CompRead::writable_family("fn", fam_rw, fn(_m, p) { p }),
+    ],
+    init=fn(ctx) { ctx.set(0) },
+    update=fn(ctx, _msg) {
+      let cur : Int32 = ctx.read_shared("rw")
+      ctx.set(cur).run_one(writable.set(cur + 1))
+    },
+    view=fn(h, _m) {
+      let n : Int32 = h.read_shared("rw")
+      h.text("atom:\{n}")
+    },
+  )
+}
+
+///|
+test "Feature::make, is_service, to_layer_comp and render" {
+  let feat : @Ui.Feature[String, Unit] = @Ui.Feature::make("GreetingFeature")
+  assert_true(@Ui.Feature::is_service(feat))
+  assert_false(@Ui.Feature::is_service(123))
+  let impl_comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @Ui.UiComp::make(
+    "GreetingImpl",
+    init=fn(ctx) { ctx.set(ctx.props().length()) },
+    update=fn(ctx, _m) { ctx.set(ctx.model()) },
+    view=fn(h, m) { h.text("len:\{m}") },
+  )
+  let _layer = feat.to_layer_comp(impl_comp)
+  let h : @Ui.ViewCtx[Unit] = @Ui.ViewCtx::make(())
+  let _v : @Ui.ViewNode[Unit, @Effect.NoEnv] = feat.render(
+    h,
+    "hello",
+    fallback=fn(_res) { h.text("loading") },
+    key="g1",
+  )
+}
+
+///|
+async test "StreamQueryKey, BoundStreamQuery, reactivity_keys and QueryPersistence::layer_kvs" {
+  let _persist_layer : @Effect.Layer[
+    @Effect.NoEnv,
+    Error,
+    @Effect.Provided[@Persistence.KeyValueStore],
+  ] = @Ui.QueryPersistence::layer_kvs(
+    prefix="test-ui",
+    max_age=@Effect.Duration::minutes(10),
+    version="v1",
+  )
+  let bq : @Ui.BoundQuery[String, String, Error] = @Ui.BoundQuery::make(
+    "uiTest/PersistedReactivity",
+    fn(k) { @Effect.succeed("val:" + k) },
+    persist=true,
+    reactivity_keys=fn(k) { ["item:" + k] },
+  )
+  let got_bq = @Async.wait(bq.get("a").provide_layer(bq.into_cache_layer()))
+  assert_eq(got_bq, "val:a")
+  let sq : @Ui.BoundStreamQuery[String, String, Error] = @Ui.BoundStreamQuery::make(
+    "uiTest/LiveStream",
+    fn(id) { @Stream.Stream::make(["stream:" + id]) },
+    idle_ttl=@Effect.Duration::seconds(30),
+    reactivity_keys=fn(id) { ["live:" + id] },
+  )
+  let got_sq = @Async.wait(sq.get("42").provide_layer(sq.into_cache_layer()))
+  assert_eq(got_sq, "stream:42")
+}
+
+///|
+test "Virtualizer ScrollTarget, ScrollTo, VirtualProps, VirtualPlan and VirtualEvents" {
+  let req1 = @Ui.ScrollTo::make(
+    @Ui.ScrollTarget::Index(5),
+    align=@Ui.ScrollAlign::Center,
+    id="r1",
+    behavior=@Ui.ScrollBehavior::Smooth,
+  )
+  let req2 = @Ui.ScrollTo::make(
+    @Ui.ScrollTarget::Index(5),
+    align=@Ui.ScrollAlign::Center,
+    id="r1",
+    behavior=@Ui.ScrollBehavior::Smooth,
+  )
+  let req3 = @Ui.ScrollTo::make(
+    @Ui.ScrollTarget::Key("row-9"),
+    align=@Ui.ScrollAlign::Nearest,
+    behavior=@Ui.ScrollBehavior::Instant,
+  )
+  assert_true(req1.same(req2))
+  assert_false(req1.same(req3))
+  let vprops = @Ui.VirtualProps::make(
+    item_size=40.0,
+    count=100,
+    overscan=2,
+    initial_count=5,
+    sticky=[0, 20],
+    layout=@Ui.VirtualLayout::Flow,
+    scroll_to=req1,
+    follow_end=false,
+    track_scroll=true,
+  )
+  let model = vprops.init()
+  let plan = vprops.plan(model)
+  assert_eq(plan.count(), 100)
+  assert_eq(plan.total(), 4000.0)
+  assert_eq(plan.offset_of(10), 400.0)
+  assert_true(plan.items().length() > 0)
+  assert_eq(@Ui.VirtualEvents::decode(123), None)
+}
+
+///|
+test "ViewCtx::keep_alive, KeepAliveScope and Renderer::slow_phases" {
+  let child : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @Ui.UiComp::make(
+    "TabChild",
+    keep_alive=true,
+    init=fn(ctx) { ctx.set(ctx.props().length()) },
+    update=fn(ctx, _m) { ctx.set(ctx.model()) },
+    view=fn(h, m) { h.text("tab:\{m}") },
+  )
+  let h : @Ui.ViewCtx[Unit] = @Ui.ViewCtx::make(())
+  let _n1 : @Ui.ViewNode[Unit, @Effect.NoEnv] = h.keep_alive(fn(s) {
+    s.el("section").children([s.child(child, "draft", key="tab-a")])
+  })
+  let _n2 : @Ui.ViewNode[Unit, @Effect.NoEnv] = h.keep_alive_while(
+    fn(key, _m : Int32) { key == "tab-a" },
+    fn(s) { s.child(child, "draft", key="tab-a") },
+  )
+  let seen : Array[@Ui.SlowPhase] = []
+  let _slow_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = @Ui.Renderer::slow_phases(
+    update=@Effect.Duration::millis(4),
+    view=@Effect.Duration::millis(16),
+    flush=@Effect.Duration::millis(16),
+    on_slow=fn(p) { seen.push(p) },
+  )
+  assert_eq(seen.length(), 0)
 }

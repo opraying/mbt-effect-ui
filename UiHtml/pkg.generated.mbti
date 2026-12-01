@@ -2,6 +2,7 @@
 package "opraying/effect-ui/UiHtml"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "opraying/effect-ui/Ui",
   "opraying/effect/Effect",
@@ -9,7 +10,15 @@ import {
 }
 
 // Values
+pub fn[Props, Msg, R] a(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[E, R] animation_frames_override() -> @Effect.Effect[AnimationFrames?, E, R]
+
+pub fn[Props, Msg, R] article(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] aside(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[N, Msg, R] blur(@Ui.ElemRef[N], (Bool) -> Msg) -> @Ui.IssuedCmd[Msg, R]
 
 pub fn[T, E, RIn] browser_host_define_element(String, Members, props~ : T, query? : @json.Json, document? : DomDocument) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
@@ -21,9 +30,9 @@ pub fn[E, RIn] browser_host_layer(document? : DomDocument) -> @Effect.Layer[Brow
 
 pub fn browser_host_make_host(DomDocument, warn? : (String) -> Unit) -> BrowserHostMakeHostOut
 
-pub fn[E, RIn] browser_host_mount(Members, BrowserHostProps, Element, query? : @json.Json, head? : Bool, key? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn] browser_host_mount(Members, PropsInput, Element, query? : @json.Json, head? : Bool, key? : String) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[E, R : @Effect.HasScope] browser_host_mount_effect(Members, BrowserHostProps, Element, query? : @json.Json, head? : Bool, key? : String) -> @Effect.Effect[Root, E, R]
+pub fn[E, R : @Effect.HasScope] browser_host_mount_effect(Members, PropsInput, Element, query? : @json.Json, head? : Bool, key? : String) -> @Effect.Effect[Root, E, R]
 
 pub fn browser_host_nodes_of(Controllable, Double) -> Array[Node]
 
@@ -34,6 +43,8 @@ pub fn[E, RIn] browser_router_hash(@Ui.UiRoutes, scroll? : Bool, announce? : Boo
 pub fn[E, RIn] browser_router_layer(BrowserRouterOptionsHandle) -> @Effect.Layer[BrowserRouterProvided, E, RIn]
 
 pub fn[E, RIn] browser_router_layer_hash(BrowserRouterOptionsHandle) -> @Effect.Layer[BrowserRouterProvided, E, RIn]
+
+pub fn[Props, Msg, R] button(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn canvas_circle(x~ : Double, y~ : Double, radius~ : Double, fill? : String, stroke? : String, line_width? : Double) -> Circle
 
@@ -51,25 +62,41 @@ pub fn canvas_text(x~ : Double, y~ : Double, content~ : String, font? : String, 
 
 pub fn canvas_view_(CanvasH, ViewOptions) -> CanvasElement
 
+pub fn class_names(ArrayView[String?]) -> String
+
+pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
+
 pub fn[E, R] controllables_override() -> @Effect.Effect[Controllables?, E, R]
+
+pub fn define_element(String) -> CustomElement
+
+pub fn[Props, Msg, R] dialog(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] div(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Model, Msg, Ev, R] emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
+
+pub fn[Props, Msg, R] fieldset(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[E, R] files_override() -> @Effect.Effect[Files?, E, R]
 
+pub fn[N, Msg, R] focus(@Ui.ElemRef[N], (Bool) -> Msg, prevent_scroll? : Bool) -> @Ui.IssuedCmd[Msg, R]
+
+pub fn[Props, Msg, R] footer(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] form(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[E, R] global_events_override() -> @Effect.Effect[GlobalEvents?, E, R]
 
+pub fn[Props, Msg, R] h1(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] h2(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] h3(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] header(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn[E, R : HasHost] host() -> @Effect.Effect[Host, E, R]
-
-pub fn[Props, Msg, R] html_a(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_article(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_aside(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[N, Msg, R] html_blur(@Ui.ElemRef[N], (Bool) -> Msg) -> @Ui.IssuedCmd[Msg, R]
-
-pub fn[Props, Msg, R] html_button(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn html_class_names(ArrayView[String?]) -> String
 
 pub fn[N, T] html_command_blur(@Ui.ElemRef[N], (Found) -> T) -> Issued
 
@@ -81,25 +108,11 @@ pub fn[N, T] html_command_request_submit(@Ui.ElemRef[N], (Submitted) -> T) -> Is
 
 pub fn[N, T] html_command_scroll_into_view(@Ui.ElemRef[N], (Found) -> T, behavior? : String, block? : String, inline_? : String) -> Issued
 
-pub fn[N, T] html_command_select(@Ui.ElemRef[N], (Found) -> T, SelectOptions?) -> Issued
-
 pub fn[N, T] html_command_show_picker(@Ui.ElemRef[N], (Opened) -> T) -> Issued
 
 pub fn[N, T] html_command_wait_for_animations(@Ui.ElemRef[N], (Found) -> T) -> Issued
 
 pub fn[T] html_command_wait_for_paint(() -> T) -> Issued
-
-pub fn[Props, Model, Msg, R] html_component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
-
-pub fn[P, E] html_custom_element(tag~ : String, properties? : P, events? : E) -> CustomElementBinding
-
-pub fn[Props, Msg, R] html_dialog(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_div(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Model, Msg, Ev, R] html_emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
-
-pub fn[E, R] html_files_download(WebFile) -> @Effect.Effect[Unit, E, R]
 
 pub fn[T] html_files_pick((Picked) -> T, accept? : ArrayView[String], multiple? : Bool, capture? : String) -> Issued
 
@@ -108,18 +121,6 @@ pub fn[R] html_files_read_as_bytes(WebBlob) -> @Effect.Effect[Bytes, FileReadErr
 pub fn[R] html_files_read_as_data_url(WebBlob) -> @Effect.Effect[String, FileReadError, R]
 
 pub fn[R] html_files_read_as_text(WebBlob, encoding? : String) -> @Effect.Effect[String, FileReadError, R]
-
-pub fn[N, Msg, R] html_focus(@Ui.ElemRef[N], (Bool) -> Msg, prevent_scroll? : Bool) -> @Ui.IssuedCmd[Msg, R]
-
-pub fn[Props, Msg, R] html_footer(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_form(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_h1(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_h2(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_h3(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn html_head_attributes(HtmlHeadEntry) -> Array[(String, String)]
 
@@ -149,49 +150,23 @@ pub fn html_head_meta(HtmlHeadOptions) -> Meta
 
 pub fn html_head_reduce((HtmlHead) -> HtmlHead) -> Reduce
 
-pub fn[Props, Msg, R] html_header(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
 pub fn[R] html_hydrate_decode_props(HtmlHydrateComponent, UiHtmlState) -> @Effect.Effect[@Schema.Unknown, @Schema.SchemaError, R]
 
-pub fn[E, RIn] html_hydrate_hydrate(Members, HtmlHydrateProps, Element, UiHtmlState, query? : @json.Json, head? : Bool) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+pub fn[E, RIn] html_hydrate_hydrate(Members, PropsInput, Element, UiHtmlState, query? : @json.Json, head? : Bool) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[E, R : @Effect.HasScope] html_hydrate_hydrate_effect(Members, HtmlHydrateProps, Element, UiHtmlState, query? : @json.Json, head? : Bool) -> @Effect.Effect[Root, E, R]
-
-pub fn[Props, Msg, R] html_input(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[E, R : @Effect.HasScope] html_hydrate_hydrate_effect(Members, PropsInput, Element, UiHtmlState, query? : @json.Json, head? : Bool) -> @Effect.Effect[Root, E, R]
 
 pub fn[T] html_keyboard_shortcuts(T) -> HtmlKeyboardShortcutsOut?
-
-pub fn[Props, Msg, R] html_label(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_li(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_main(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[N, Msg, R] html_measure(@Ui.ElemRef[N], (Rect?) -> Msg) -> @Ui.IssuedCmd[Msg, R]
-
-pub fn[Props, Msg, R] html_nav(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_output(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Props, Msg, R] html_p(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
-pub fn[Msg, R] html_pick((Picked) -> Msg, accept? : ArrayView[String], multiple? : Bool, capture? : String) -> @Ui.IssuedCmd[Msg, R]
 
 pub fn[K] html_ref_(String, K) -> @Ui.ElemRef[HtmlRefOut]
 
 pub fn[E, RIn] html_scheduler_layer(budget? : @Effect.Duration) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[Props, Msg, R] html_section(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
 pub fn html_server_document(String, Rendered) -> String
 
 pub fn[U, E, RIn] html_server_http_layer_http(Members, routes~ : U, base? : String, document~ : (Rendered) -> String, budget? : @Effect.Duration, static_? : Bool) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[E, R] html_server_render_to_html(Members, HtmlServerProps, budget? : @Effect.Duration, key? : String, static_? : Bool, include_props? : Bool) -> @Effect.Effect[Rendered, E, R]
-
-pub fn html_server_serialize_state(UiHtmlState) -> String
-
-pub fn[Props, Msg, R] html_span(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+pub fn[E, R] html_server_render_to_html(Members, PropsInput, budget? : @Effect.Duration, key? : String, static_? : Bool, include_props? : Bool) -> @Effect.Effect[Rendered, E, R]
 
 pub fn html_subscription_hold_modal(Element) -> HtmlSubscriptionHoldModalOut
 
@@ -213,15 +188,25 @@ pub fn[K] html_subscription_on_window(K, Handler, capture? : Bool) -> @Ui.SubIte
 
 pub fn[T] html_subscription_shortcuts(T, capture? : Bool) -> @Ui.SubItem[HtmlSubscriptionShortcutsOut, @Effect.NoEnv]
 
-pub fn[Props, Msg, R] html_ul(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
-
 pub fn[Props, Model, Msg, R] hydrate_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props, String) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
 pub fn[Props, Model, Msg, R] hydrate_or_mount_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props, state_element_id? : String) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
 pub fn[E, R] images_override() -> @Effect.Effect[Images?, E, R]
 
+pub fn[Props, Msg, R] img(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] input(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
 pub fn join_class_names(ArrayView[String]) -> String
+
+pub fn[Props, Msg, R] label(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] legend(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] li(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] main_el(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[V] markdown_decode_document(V, errors? : String, on_excess_property? : String, disable_checks? : Bool, concurrency? : @Effect.Concurrency, report_input? : Bool) -> DomDocument
 
@@ -239,11 +224,15 @@ pub fn markdown_view_(MarkdownH, DomDocument, config? : ViewConfig) -> Element
 
 pub fn markdown_view_blocks(MarkdownH, DomDocument, config? : ViewConfig) -> Array[Content]
 
+pub fn[N, Msg, R] measure(@Ui.ElemRef[N], (Rect?) -> Msg) -> @Ui.IssuedCmd[Msg, R]
+
 pub fn[E, R] media_queries_override() -> @Effect.Effect[MediaQueries?, E, R]
 
 pub fn[Props, Model, Msg, R] mount_by_id(DomDocument, String, @Ui.UiComp[Props, Model, Msg, R], Props) -> @Effect.Layer[@Effect.NoEnv, Error, R]
 
 pub fn[Props, Model, Msg, R : @Effect.HasScope, E] mount_in_element(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props, DomElement) -> @Effect.Effect[Unit, E, R]
+
+pub fn[Props, Msg, R] nav(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Msg, R] on_connectivity_change((Bool) -> Msg) -> @Ui.SubItem[Msg, R]
 
@@ -257,13 +246,31 @@ pub fn[Msg, R] on_visibility_change((Bool) -> Msg) -> @Ui.SubItem[Msg, R]
 
 pub fn[Msg, R] on_window_event(String, (@Ui.DomEventPayload) -> Msg?, capture? : Bool) -> @Ui.SubItem[Msg, R]
 
+pub fn[Props, Msg, R] output(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] p(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn payload_files(@Ui.DomEventPayload) -> Array[WebFile]
+
+pub fn[Msg, R] pick((Picked) -> Msg, accept? : ArrayView[String], multiple? : Bool, capture? : String) -> @Ui.IssuedCmd[Msg, R]
+
 pub fn[Props, Model, Msg, R, E] render_to_html(@Ui.UiComp[Props, Model, Msg, R], Props, key? : String, is_static? : Bool) -> @Effect.Effect[SsrResult[Model], E, R]
+
+pub fn[Props, Msg, R] section(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[N, Msg, R] select_range(@Ui.ElemRef[N], (Bool) -> Msg, start? : Int32, end? : Int32, direction? : String) -> @Ui.IssuedCmd[Msg, R]
+
+pub fn serialize_state(UiHtmlState) -> String
+
+pub fn[Props, Msg, R] span(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[E, R] static_() -> @Effect.Effect[Static, E, R]
 
 pub fn[Route, E, RIn] typed_browser_router(@Ui.TypedRoutes[Route], base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
 
 pub fn[Route, E, RIn] typed_browser_router_hash(@Ui.TypedRoutes[Route], scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
+
+pub fn[Props, Msg, R] ul(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 // Errors
 pub(all) suberror FileReadError {
@@ -302,9 +309,6 @@ pub type BrowserHostInstancesAtOutItem
 #external
 pub type BrowserHostMakeHostOut
 
-#external
-pub type BrowserHostProps
-
 pub struct BrowserHostProvided {
   host : @Effect.Provided[Host]
   renderer : @Effect.Provided[@Ui.Renderer]
@@ -324,6 +328,7 @@ pub struct BrowserRouterProvided {
   back : @Effect.Provided[@Ui.Back]
   forward : @Effect.Provided[@Ui.Forward]
   load : @Effect.Provided[@Ui.Load]
+  retry : @Effect.Provided[@Ui.Retry]
 }
 pub impl @Ui.HasBack for BrowserRouterProvided
 pub impl @Ui.HasForward for BrowserRouterProvided
@@ -331,6 +336,7 @@ pub impl @Ui.HasLoad for BrowserRouterProvided
 pub impl @Ui.HasPatchSearch for BrowserRouterProvided
 pub impl @Ui.HasPush for BrowserRouterProvided
 pub impl @Ui.HasReplace for BrowserRouterProvided
+pub impl @Ui.HasRetry for BrowserRouterProvided
 pub impl @Ui.HasRouter for BrowserRouterProvided
 
 #external
@@ -384,7 +390,9 @@ pub impl @Effect.UpstreamReference for Controllables
 pub type ControlledInstance
 
 #external
-pub type CustomElementBinding
+pub type CustomElement
+pub fn[Props, Msg, R] CustomElement::render(Self, @Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+pub fn CustomElement::tag(Self) -> String
 
 #external
 pub type Definitions
@@ -473,6 +481,10 @@ pub type HtmlData
 pub fn HtmlData::tag(Self) -> String
 pub fn HtmlData::value(Self) -> String
 
+pub(all) struct HtmlFiles {
+}
+pub fn[E, R] HtmlFiles::download(WebFile) -> @Effect.Effect[Unit, E, R]
+
 #external
 pub type HtmlHead
 pub fn HtmlHead::json_ld(Self) -> Array[JsonLd]
@@ -491,16 +503,10 @@ pub fn HtmlHeadOptions::from_json(@json.Json) -> Self
 pub type HtmlHydrateComponent
 
 #external
-pub type HtmlHydrateProps
-
-#external
 pub type HtmlKeyboardShortcutsOut
 
 #external
 pub type HtmlRefOut
-
-#external
-pub type HtmlServerProps
 
 #external
 pub type HtmlSubscriptionHoldModalOut
@@ -600,6 +606,9 @@ pub fn Picked::files(Self) -> Array[WebFile]
 pub fn Picked::opened(Self) -> Bool
 
 #external
+pub type PropsInput
+
+#external
 pub type Rect
 pub fn Rect::height(Self) -> Double
 pub fn Rect::width(Self) -> Double
@@ -627,11 +636,19 @@ pub fn Scheduler::make(budget? : @Effect.Duration) -> Self
 #external
 pub type SelectOptions
 pub fn SelectOptions::from_json(@json.Json) -> Self
-pub fn SelectOptions::make(start~ : Double, end? : Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SsrFailure {
+  path : String
+  phase : String
+  message : String
+}
 
 #external
 pub type SsrResult[Model]
+pub fn[Model] SsrResult::failures(Self[Model]) -> Array[SsrFailure]
 pub fn[Model] SsrResult::format_document(Self[Model], String) -> String
+pub fn[Model] SsrResult::has_failures(Self[Model]) -> Bool
 pub fn[Model] SsrResult::head(Self[Model]) -> String
 pub fn[Model] SsrResult::html(Self[Model]) -> String
 pub fn[Model] SsrResult::model(Self[Model]) -> Model?

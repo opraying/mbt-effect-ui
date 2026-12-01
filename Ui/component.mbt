@@ -324,14 +324,14 @@ extern "js" fn ffi_step_run(
   #| (ctx, cmds) => ctx.run(...cmds)
 
 ///|
-#module("@effect/ui/Component")
+#module("effect/ui/Component")
 extern "js" fn ffi_component_provide(
   comp : @ffi.Js,
   layer : @ffi.Js,
 ) -> @ffi.Js = "provide"
 
 ///|
-#module("@effect/ui/Component")
+#module("effect/ui/Component")
 extern "js" fn ffi_component_define(opts : @ffi.Js) -> @ffi.Js = "define"
 
 ///|
@@ -346,6 +346,8 @@ pub fn[Props, Model, Msg, R] UiComp::make(
   view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]],
   queries? : ArrayView[CompQuery[Props, Model]],
+  reads? : ArrayView[CompRead[Props, Model]],
+  keep_alive? : Bool,
   props_schema? : AnySchema[Props],
   model_schema? : AnySchema[Model],
   msg_schema? : AnySchema[Msg],
@@ -354,15 +356,27 @@ pub fn[Props, Model, Msg, R] UiComp::make(
     Some(list) => @ffi.js(CompQuery::to_record_raw(list))
     None => @ffi.ffi_undefined()
   }
+  let rds = match reads {
+    Some(list) => CompRead::to_record_raw(list)
+    None => @ffi.ffi_undefined()
+  }
+  let ka = match keep_alive {
+    Some(b) => @ffi.js(b)
+    None => @ffi.ffi_undefined()
+  }
   let comp_def = ffi_component_define(
-    @ffi.ffi_component_def_opts(
-      name,
-      @ffi.ffi_props_schema_or_data(props_schema),
-      @ffi.ffi_model_schema_or_unshipped(model_schema),
-      @ffi.ffi_schema_or_any(msg_schema),
-      @ffi.ffi_undefined(),
-      @ffi.ffi_undefined(),
-      qs,
+    @ffi.ffi_component_def_attach_ext(
+      @ffi.ffi_component_def_opts(
+        name,
+        @ffi.ffi_props_schema_or_data(props_schema),
+        @ffi.ffi_model_schema_or_unshipped(model_schema),
+        @ffi.ffi_schema_or_any(msg_schema),
+        @ffi.ffi_undefined(),
+        @ffi.ffi_undefined(),
+        qs,
+      ),
+      rds,
+      ka,
     ),
   )
   @ffi.ffi_component_make(
@@ -387,6 +401,8 @@ pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(
   view~ : (ViewCtx[Props], Model) -> ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]],
   queries? : ArrayView[CompQuery[Props, Model]],
+  reads? : ArrayView[CompRead[Props, Model]],
+  keep_alive? : Bool,
   props_schema? : AnySchema[Props],
   model_schema? : AnySchema[Model],
   msg_schema? : AnySchema[Msg],
@@ -396,15 +412,27 @@ pub fn[Props, Model, Msg, Ev, R] UiEmitComp::make(
     Some(list) => @ffi.js(CompQuery::to_record_raw(list))
     None => @ffi.ffi_undefined()
   }
+  let rds = match reads {
+    Some(list) => CompRead::to_record_raw(list)
+    None => @ffi.ffi_undefined()
+  }
+  let ka = match keep_alive {
+    Some(b) => @ffi.js(b)
+    None => @ffi.ffi_undefined()
+  }
   let comp_def = ffi_component_define(
-    @ffi.ffi_component_def_opts(
-      name,
-      @ffi.ffi_props_schema_or_data(props_schema),
-      @ffi.ffi_model_schema_or_unshipped(model_schema),
-      @ffi.ffi_schema_or_any(msg_schema),
-      @ffi.ffi_schema_or_any(events_schema),
-      @ffi.ffi_undefined(),
-      qs,
+    @ffi.ffi_component_def_attach_ext(
+      @ffi.ffi_component_def_opts(
+        name,
+        @ffi.ffi_props_schema_or_data(props_schema),
+        @ffi.ffi_model_schema_or_unshipped(model_schema),
+        @ffi.ffi_schema_or_any(msg_schema),
+        @ffi.ffi_schema_or_any(events_schema),
+        @ffi.ffi_undefined(),
+        qs,
+      ),
+      rds,
+      ka,
     ),
   )
   @ffi.ffi_component_make(
@@ -581,3 +609,78 @@ pub fn[Props, Model, Msg, R] UiComp::to_raw(
 pub fn[Props, Model, Msg, R] UiComp::from_raw(
   raw : Members,
 ) -> UiComp[Props, Model, Msg, R] = "%identity"
+
+///|
+/// Host-neutral component logic without a view (`effect/ui/Component.Definition.logic` `#713`).
+/// Test directly with `to_comp()` in `Story`, or attach any host view (`UiHtml` or `UiOpenTui`) via `with_view`.
+pub struct CompLogic[Props, Model, Msg, R] {
+  priv name : String
+  priv init : (InitCtx[Props, Model, Msg, R]) -> UpdateStep[Model, Msg, R]
+  priv update : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[
+    Model,
+    Msg,
+    R,
+  ]
+  priv subscriptions : ((Model, Props) -> Array[SubItem[Msg, R]])?
+  priv queries : Array[CompQuery[Props, Model]]?
+  priv props_schema : AnySchema[Props]?
+  priv model_schema : AnySchema[Model]?
+  priv msg_schema : AnySchema[Msg]?
+}
+
+///|
+/// Define host-neutral component logic (`CompLogic`) reusable across Web and OpenTUI hosts.
+///
+/// - **Extension**: Host-neutral component logic builder mirroring `effect/ui/Component.Definition.logic`.
+pub fn[Props, Model, Msg, R] CompLogic::make(
+  name : String,
+  init~ : (InitCtx[Props, Model, Msg, R]) -> UpdateStep[Model, Msg, R],
+  update~ : (UpdateCtx[Props, Model, Msg, R], Msg) -> UpdateStep[Model, Msg, R],
+  subscriptions? : (Model, Props) -> Array[SubItem[Msg, R]],
+  queries? : ArrayView[CompQuery[Props, Model]],
+  props_schema? : AnySchema[Props],
+  model_schema? : AnySchema[Model],
+  msg_schema? : AnySchema[Msg],
+) -> CompLogic[Props, Model, Msg, R] {
+  {
+    name,
+    init,
+    update,
+    subscriptions,
+    queries: queries.map(fn(xs) { xs.to_owned() }),
+    props_schema,
+    model_schema,
+    msg_schema,
+  }
+}
+
+///|
+/// Attach a host-specific `view` function to this `CompLogic`, producing a mountable `UiComp`.
+///
+/// - **Extension**: View-attachment helper on `CompLogic`.
+pub fn[Props, Model, Msg, R] CompLogic::with_view(
+  self : CompLogic[Props, Model, Msg, R],
+  view : (ViewCtx[Props], Model) -> ViewNode[Msg, R],
+) -> UiComp[Props, Model, Msg, R] {
+  UiComp::make(
+    self.name,
+    init=self.init,
+    update=self.update,
+    view~,
+    subscriptions?=self.subscriptions,
+    queries?=self.queries.map(fn(xs) { xs[:] }),
+    props_schema?=self.props_schema,
+    model_schema?=self.model_schema,
+    msg_schema?=self.msg_schema,
+  )
+}
+
+///|
+/// Convert this `CompLogic` into a headless `UiComp` with an empty view (ideal for `Story` testing).
+///
+/// - **Extension**: Headless `Story`-testable component materializer on `CompLogic`.
+pub fn[Props, Model, Msg, R] CompLogic::to_comp(
+  self : CompLogic[Props, Model, Msg, R],
+) -> UiComp[Props, Model, Msg, R] {
+  self.with_view(fn(_h, _m) { ViewNode::empty() })
+}

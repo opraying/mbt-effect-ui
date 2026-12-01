@@ -500,7 +500,7 @@ fn direct_int_sub(
 }
 
 ///|
-#module("@effect/ui/Subscription")
+#module("effect/ui/Subscription")
 extern "js" fn ffi_subscription_direct_raw(
   name : String,
   deps : @ffi.Js,
@@ -944,7 +944,7 @@ async test "TypedRoutes::subscription suppresses unmatched misses cleanly and su
 }
 
 ///|
-#module("@effect/ui/testing/TestHost")
+#module("effect/ui/testing/TestHost")
 extern "js" fn ffi_mount_routed_raw(comp : @ffi.Js, props : @ffi.Js) -> @ffi.Js = "mount"
 
 ///|
@@ -956,4 +956,63 @@ fn[Props, Model, Msg, E, R : @Effect.HasScope + @UiTesting.HasTestHost] ffi_moun
   let _hc : (R) -> @Effect.Provided[@UiTesting.TestHost] = @UiTesting.HasTestHost::test_host_cap
   ignore((_sc, _hc))
   ffi_mount_routed_raw(@ffi.js(comp), @ffi.js(props)).cast()
+}
+
+///|
+enum ExploreMsg {
+  StepUp
+  StepZero
+}
+
+///|
+async test "UiTesting: StoryCursor::explore, check, SceneCursor, UiCase, and PlayCursor::from_case/custom" {
+  let comp : @Ui.UiComp[Unit, Int32, ExploreMsg, @Effect.NoEnv] = @Ui.UiComp::make(
+    "BoundedCounter",
+    init=fn(ctx) { ctx.set(0) },
+    update=fn(ctx, msg) {
+      match msg {
+        StepUp => ctx.set(if ctx.model() < 3 { ctx.model() + 1 } else { 3 })
+        StepZero => ctx.set(0)
+      }
+    },
+    view=fn(h, n) { h.el("button").on("click", StepUp).text_child("N:\{n}") },
+  )
+  let explored = @UiTesting.StoryCursor::explore(
+    comp,
+    (),
+    [StepUp, StepZero],
+    depth=5,
+    transition=fn(tr) { tr.after >= 0 && tr.after <= 3 },
+    invariant=fn(m) { m >= 0 && m <= 3 },
+  )
+  assert_true(explored.states >= 4)
+  assert_true(explored.closed)
+
+  let st = @UiTesting.StoryCursor::start(comp, ())
+    .send(StepUp)
+    .check(fn(m) { m == 1 })
+    .given(2)
+    .check(fn(m) { m == 2 })
+  assert_eq(st.model(), 2)
+
+  let sc = @UiTesting.SceneCursor::start(comp, ())
+  let _ = sc
+    .expect_text(@UiTesting.Locator::tag("button"), "N:0")
+    .click(@UiTesting.Locator::tag("button"))
+    .expect_text(@UiTesting.Locator::tag("button"), "N:1")
+
+  let ui_case = @UiTesting.UiCase::make(name="two", comp, (), messages=[
+    StepUp,
+    StepUp,
+  ])
+  assert_eq(ui_case.name(), "BoundedCounter/two")
+  let prog : @Effect.Effect[Unit, Error, @UiTesting.TestHostEnv] = @Effect.gen(g => {
+    let p1 = @UiTesting.PlayCursor::from_case(ui_case).bind(g)
+    ignore(p1)
+    let p2 = @UiTesting.PlayCursor::custom(comp, (), bubbles=fn(_ev) { true }).bind(
+      g,
+    )
+    ignore(p2)
+  })
+  @Async.wait(@UiTesting.run_in_test_host(prog))
 }

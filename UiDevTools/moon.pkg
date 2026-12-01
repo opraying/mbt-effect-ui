@@ -2,6 +2,7 @@ import {
   "opraying/effect/Effect",
   "opraying/effect/Schema",
   "opraying/effect-ui/internal/ffi",
+  "opraying/effect/Socket",
 }
 
 import {

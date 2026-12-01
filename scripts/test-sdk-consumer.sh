@@ -10,7 +10,7 @@ if [[ -z "${MOON_HOME:-}" && -d "${ROOT}/../../mbt-platforms/local-registry/moon
   export MOON_HOME="$(cd "${ROOT}/../../mbt-platforms/local-registry/moon-home" && pwd)"
 fi
 unset MOON_REGISTRY_API MOONCAKES_REGISTRY
-if [[ ! -d "${ROOT}/node_modules/@effect/ui" || ! -d "${ROOT}/node_modules/effect" ]]; then
+if [[ ! -d "${ROOT}/node_modules/effect/dist/ui" ]]; then
   echo "error: npm dependencies are missing: run ./scripts/effect-ui-build.sh setup" >&2
   exit 1
 fi

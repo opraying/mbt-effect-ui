@@ -3,6 +3,7 @@ import {
   "opraying/effect-ui/Ui",
   "opraying/effect-ui/UiOpenTui",
   "opraying/effect-ui/internal/ffi",
+  "opraying/effect-ui/UiTesting",
 }
 
 import {

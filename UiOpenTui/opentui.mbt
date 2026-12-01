@@ -4,7 +4,7 @@
 /// Build an OpenTUI Elm-Architecture component (`OpenTui.component(...).make(...)`).
 ///
 /// - **Extension**: Typed OpenTUI component constructor wrapper over `@effect/ui-opentui/OpenTui.component`.
-pub fn[Props, Model, Msg, R] opentui_make_component(
+pub fn[Props, Model, Msg, R] component(
   name : String,
   init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R],
   update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[
@@ -48,7 +48,7 @@ extern "js" fn ffi_ot_component(opts : @ffi.Js) -> @ffi.Js = "component"
 /// Start an OpenTUI `<box>` layout builder inside `ViewCtx`.
 ///
 /// - **Extension**: Typed `<box>` builder over `@effect/ui-opentui/OpenTui.Elements.box`.
-pub fn[Props, Msg, R] ot_box(h : @Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R] {
+pub fn[Props, Msg, R] box(h : @Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R] {
   h.el("box")
 }
 
@@ -56,9 +56,7 @@ pub fn[Props, Msg, R] ot_box(h : @Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R] 
 /// Start an OpenTUI `<text>` builder inside `ViewCtx`.
 ///
 /// - **Extension**: Typed `<text>` builder over `@effect/ui-opentui/OpenTui.Elements.text`.
-pub fn[Props, Msg, R] ot_text(
-  h : @Ui.ViewCtx[Props],
-) -> @Ui.ViewBuilder[Msg, R] {
+pub fn[Props, Msg, R] text(h : @Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R] {
   h.el("text")
 }
 
@@ -66,7 +64,7 @@ pub fn[Props, Msg, R] ot_text(
 /// Start an OpenTUI `<scrollbox>` builder inside `ViewCtx`.
 ///
 /// - **Extension**: Typed `<scrollbox>` builder over `@effect/ui-opentui/OpenTui.Elements.scrollbox`.
-pub fn[Props, Msg, R] ot_scrollbox(
+pub fn[Props, Msg, R] scrollbox(
   h : @Ui.ViewCtx[Props],
 ) -> @Ui.ViewBuilder[Msg, R] {
   h.el("scrollbox")
@@ -76,9 +74,7 @@ pub fn[Props, Msg, R] ot_scrollbox(
 /// Start an OpenTUI `<input>` builder inside `ViewCtx`.
 ///
 /// - **Extension**: Typed `<input>` builder over `@effect/ui-opentui/OpenTui.Elements.input`.
-pub fn[Props, Msg, R] ot_input(
-  h : @Ui.ViewCtx[Props],
-) -> @Ui.ViewBuilder[Msg, R] {
+pub fn[Props, Msg, R] input(h : @Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R] {
   h.el("input")
 }
 
@@ -121,4 +117,121 @@ pub fn[Msg] Handler::from_fn(f : (@Ui.DomEventPayload) -> Msg?) -> Handler {
       None => @ffi.ffi_undefined()
     }
   }).cast()
+}
+
+///|
+#module("@effect/ui-opentui/OpenTuiCommand")
+extern "js" fn ffi_ot_write_clipboard(
+  text : String,
+  f : (@ffi.Js) -> @ffi.Js,
+  opts : @ffi.Js,
+) -> @ffi.Js = "writeClipboardText"
+
+///|
+#module("@effect/ui-opentui/OpenTuiCommand")
+extern "js" fn ffi_ot_read_clipboard(
+  f : (@ffi.Js) -> @ffi.Js,
+  opts : @ffi.Js,
+) -> @ffi.Js = "readClipboardText"
+
+///|
+#module("@effect/ui-opentui/OpenTuiCommand")
+extern "js" fn ffi_ot_clear_clipboard(
+  f : (@ffi.Js) -> @ffi.Js,
+  opts : @ffi.Js,
+) -> @ffi.Js = "clearClipboard"
+
+///|
+#module("@effect/ui-opentui/OpenTuiCommand")
+extern "js" fn ffi_ot_cmd_quit() -> @ffi.Js = "quit"
+
+///|
+extern "js" fn ffi_ot_clip_opts(target : @ffi.Js) -> @ffi.Js =
+  #| (target) => target === undefined ? undefined : { target }
+
+///|
+extern "js" fn ffi_ot_clip_str(r : @ffi.Js, k : String) -> String =
+  #| (r, k) => String(r && r[k] != null ? r[k] : "")
+
+///|
+extern "js" fn ffi_ot_clip_text_opt(r : @ffi.Js) -> @ffi.Js =
+  #| (r) => (r && typeof r.text === "string" ? r.text : undefined)
+
+///|
+/// Copy `text` to the host/terminal clipboard and emit `on_done(status)` (`OpenTuiCommand.writeClipboardText`).
+///
+/// - **Upstream**: `@effect/ui-opentui/OpenTuiCommand.writeClipboardText`
+pub fn[Msg, R] write_clipboard_text(
+  text : String,
+  on_done : (String) -> Msg,
+  target? : String,
+) -> @Ui.IssuedCmd[Msg, R] {
+  let opts = ffi_ot_clip_opts(
+    match target {
+      Some(t) => @ffi.js(t)
+      None => @ffi.ffi_undefined()
+    },
+  )
+  ffi_ot_write_clipboard(
+    text,
+    fn(res) { @ffi.box_value(on_done(ffi_ot_clip_str(res, "status"))) },
+    opts,
+  ).cast()
+}
+
+///|
+/// Read text from the clipboard and emit `on_done(status, text?)` (`OpenTuiCommand.readClipboardText`).
+///
+/// - **Upstream**: `@effect/ui-opentui/OpenTuiCommand.readClipboardText`
+pub fn[Msg, R] read_clipboard_text(
+  on_done : (String, String?) -> Msg,
+  target? : String,
+) -> @Ui.IssuedCmd[Msg, R] {
+  let opts = ffi_ot_clip_opts(
+    match target {
+      Some(t) => @ffi.js(t)
+      None => @ffi.ffi_undefined()
+    },
+  )
+  ffi_ot_read_clipboard(
+    fn(res) {
+      let status = ffi_ot_clip_str(res, "status")
+      let raw_t = ffi_ot_clip_text_opt(res)
+      let txt : String? = if @ffi.ffi_is_nullish(raw_t) {
+        None
+      } else {
+        Some(raw_t.cast())
+      }
+      @ffi.box_value(on_done(status, txt))
+    },
+    opts,
+  ).cast()
+}
+
+///|
+/// Clear the clipboard and emit `on_done(status)` (`OpenTuiCommand.clearClipboard`).
+///
+/// - **Upstream**: `@effect/ui-opentui/OpenTuiCommand.clearClipboard`
+pub fn[Msg, R] clear_clipboard(
+  on_done : (String) -> Msg,
+  target? : String,
+) -> @Ui.IssuedCmd[Msg, R] {
+  let opts = ffi_ot_clip_opts(
+    match target {
+      Some(t) => @ffi.js(t)
+      None => @ffi.ffi_undefined()
+    },
+  )
+  ffi_ot_clear_clipboard(
+    fn(res) { @ffi.box_value(on_done(ffi_ot_clip_str(res, "status"))) },
+    opts,
+  ).cast()
+}
+
+///|
+/// Issue an `OpenTuiCommand.quit()` Command to destroy the active terminal renderer.
+///
+/// - **Upstream**: `@effect/ui-opentui/OpenTuiCommand.quit`
+pub fn[Msg, R] quit_cmd() -> @Ui.IssuedCmd[Msg, R] {
+  ffi_ot_cmd_quit().cast()
 }

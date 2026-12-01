@@ -1,0 +1,161 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/effect-ui/UiNative"
+
+import {
+  "moonbitlang/core/json",
+  "opraying/effect-ui/Ui",
+  "opraying/effect/Effect",
+  "opraying/effect/Http",
+  "opraying/effect/Schema",
+}
+
+// Values
+pub fn clear_input(Host, NativeNode) -> Unit
+
+pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
+
+pub fn[E, R] device_override() -> @Effect.Effect[Device?, E, R]
+
+pub fn[Props, Model, Msg, Ev, R] emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
+
+pub fn[E, R : HasHost] host() -> @Effect.Effect[Host, E, R]
+
+pub fn[Props, Msg, R] input(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[E, R : @Ui.HasRefs] lookup_node(@Ui.ElemRef[NativeNode]) -> @Effect.Effect[NativeNode?, E, R]
+
+pub fn[E, RIn : HasSurface] native_app_mount(Members, PropsInput, query? : @json.Json, on_commit? : () -> Unit) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[E, R : @Effect.HasScope + HasSurface] native_app_mount_effect(Members, PropsInput, query? : @json.Json, on_commit? : () -> Unit) -> @Effect.Effect[Root, E, R]
+
+pub fn[A, E, R] native_app_register(@Effect.Layer[A, @Effect.NoError, Surface]) -> @Effect.Effect[Unit, E, R]
+
+pub fn[B] native_define_view(() -> B, ViewKind) -> B
+
+pub fn native_host_make(NativeHostOptionsHandle) -> NativeHostMakeOut
+
+pub fn[E, RIn] native_http_client_layer() -> @Effect.Layer[@Effect.Provided[@Http.HttpClient], E, RIn]
+
+pub fn native_ref_(String) -> @Ui.ElemRef[NativeNode]
+
+pub fn[E, RIn] native_router_layer(NativeRouterOptionsHandle) -> @Effect.Layer[NativeRouterProvided, E, RIn]
+
+pub fn native_router_path_of(NonNullable, String) -> String?
+
+pub fn[E, R] response_type() -> @Effect.Effect[ResponseType, E, R]
+
+pub fn[Props, Msg, R] scroll(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn set_input_selection(Host, NativeNode, start~ : Int32, end? : Int32) -> Unit
+
+pub fn[E, R : HasSurface] surface() -> @Effect.Effect[Surface, E, R]
+
+pub fn[Props, Msg, R] text(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] view(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type Device
+pub fn Device::from_raw_ref_value(@Effect.RawRefValue) -> Self?
+pub fn Device::reference_id() -> String
+pub fn Device::to_raw_ref_value(Self) -> @Effect.RawRefValue
+pub impl @Effect.UpstreamReference for Device
+
+#external
+pub type Host
+pub fn Host::accessibility_event(Self, NativeNode, String) -> Unit
+pub fn Host::blur(Self, NativeNode) -> Unit
+pub fn Host::command(Self, NativeNode, String, args? : ArrayView[@Schema.Unknown]) -> Unit
+pub fn Host::focus(Self, NativeNode) -> Unit
+pub fn Host::measure(Self, NativeNode) -> Rect?
+pub fn Host::scroll_to(Self, NativeNode, Double, Double, animated? : Bool) -> Unit
+pub fn Host::scroll_to_end(Self, NativeNode, animated? : Bool) -> Unit
+pub fn Host::service_id() -> String
+pub impl @Effect.ServiceTag for Host
+
+#external
+pub type Members
+
+#external
+pub type NativeHostMakeOut
+pub fn NativeHostMakeOut::host(Self) -> Host
+pub fn NativeHostMakeOut::root(Self) -> NativeNode
+
+#external
+pub type NativeHostOptionsHandle
+
+#external
+pub type NativeNode
+
+#external
+pub type NativeRouterOptionsHandle
+
+pub struct NativeRouterProvided {
+  router : @Effect.Provided[@Ui.Router]
+  push : @Effect.Provided[@Ui.Push]
+  replace : @Effect.Provided[@Ui.Replace]
+  patch_search : @Effect.Provided[@Ui.PatchSearch]
+  back : @Effect.Provided[@Ui.Back]
+  forward : @Effect.Provided[@Ui.Forward]
+  load : @Effect.Provided[@Ui.Load]
+  retry : @Effect.Provided[@Ui.Retry]
+}
+pub impl @Ui.HasBack for NativeRouterProvided
+pub impl @Ui.HasForward for NativeRouterProvided
+pub impl @Ui.HasLoad for NativeRouterProvided
+pub impl @Ui.HasPatchSearch for NativeRouterProvided
+pub impl @Ui.HasPush for NativeRouterProvided
+pub impl @Ui.HasReplace for NativeRouterProvided
+pub impl @Ui.HasRetry for NativeRouterProvided
+pub impl @Ui.HasRouter for NativeRouterProvided
+
+#external
+pub type NonNullable
+
+#external
+pub type PropsInput
+
+#external
+pub type Rect
+
+pub(all) struct ResponseType(String)
+pub fn ResponseType::default_value() -> Self
+pub fn ResponseType::from_raw_ref_value(@Effect.RawRefValue) -> Self?
+pub fn[A, E, R] ResponseType::provide(@Effect.Effect[A, E, R], Self) -> @Effect.Effect[A, E, R]
+pub fn ResponseType::reference_id() -> String
+pub fn ResponseType::to_raw_ref_value(Self) -> @Effect.RawRefValue
+pub impl @Effect.UpstreamReference for ResponseType
+
+#external
+pub type Root
+
+#external
+pub type Surface
+pub fn Surface::on_props(Self, SurfaceListener) -> SurfaceOnPropsOut
+pub fn Surface::service_id() -> String
+pub impl @Effect.ServiceTag for Surface
+
+#external
+pub type SurfaceListener
+
+#external
+pub type SurfaceOnPropsOut
+
+#external
+pub type ViewKind
+
+// Type aliases
+
+// Traits
+pub(open) trait HasHost {
+  fn host_cap(Self) -> @Effect.Provided[Host]
+}
+pub impl HasHost for @Effect.Provided[Host]
+
+pub(open) trait HasSurface {
+  fn surface_cap(Self) -> @Effect.Provided[Surface]
+}
+pub impl HasSurface for @Effect.Provided[Surface]

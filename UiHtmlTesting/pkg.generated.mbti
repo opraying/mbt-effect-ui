@@ -11,8 +11,6 @@ import {
 }
 
 // Values
-pub fn[E, R : @Effect.HasScope] browser_case_mount(BrowserCaseC, Element) -> @Effect.Effect[Root, E, R]
-
 pub fn[V] html_locator_checked(V) -> Bool?
 
 pub fn html_locator_click(Element) -> Unit
@@ -33,8 +31,6 @@ pub fn[V] html_locator_popover_state(V) -> String
 
 pub fn html_locator_query_all_by_role(Node, String, name? : String, checked? : Bool, expanded? : Bool, level? : Int32, hidden? : Bool) -> Array[@UiHtml.DomElement]
 
-pub fn html_locator_role(String, name? : String, checked? : Bool, expanded? : Bool, level? : Int32, hidden? : Bool) -> Locator
-
 pub fn html_locator_role_of(Node, Node) -> String?
 
 pub fn html_locator_submit(Element) -> Unit
@@ -45,13 +41,9 @@ pub fn[V] html_locator_value(V) -> String?
 
 pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] html_play_from_case(Case) -> @Effect.Effect[HtmlPlay, Error, R]
 
-pub fn[C, E, R : @Effect.HasScope] html_scene_make(C, Props) -> @Effect.Effect[Steps, E, R]
-
-pub fn[C] html_scene_start(C, Props) -> Steps
-
 pub fn[E, R : @Effect.HasScope] open_happy_dom(url? : String) -> @Effect.Effect[HappyDomWindow, E, R]
 
-pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, SsrProps, budget? : @Effect.Duration, static_? : Bool, query? : @json.Json, log_size? : Int32, frames? : (Element) -> String) -> @Effect.Effect[Ssr, SsrError, R]
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] ssr(Members, PropsInput, budget? : @Effect.Duration, static_? : Bool, query? : @json.Json, log_size? : Int32, frames? : (Element) -> String) -> @Effect.Effect[Ssr, SsrError, R]
 
 pub fn[Props, Model, Msg, R : @Effect.HasScope + @UiTesting.HasTestHost] ssr_verify_typed(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[Ssr, SsrError, R]
 
@@ -77,6 +69,10 @@ pub fn[E, R : HasTestGlobalEvents] test_global_events_fire_custom_event(String, 
 
 pub fn[E, RIn] test_global_events_layer() -> @Effect.Layer[@Effect.Provided[TestGlobalEvents], E, RIn]
 
+pub fn[E, R : HasTestHtmlHost] test_html_host() -> @Effect.Effect[TestHtmlHost, E, R]
+
+pub fn[E, RIn] test_html_host_layer(overrides? : TestHtmlHostOverrides) -> @Effect.Layer[TestHtmlHostProvided, E, RIn]
+
 pub fn[E, R : HasTestImages] test_images() -> @Effect.Effect[TestImages, E, R]
 
 pub fn[E, R : HasTestImages] test_images_fail(src? : String, src_set? : String, sizes? : String, cross_origin? : String, referrer_policy? : String) -> @Effect.Effect[Unit, E, R]
@@ -99,8 +95,9 @@ pub fn SsrError::from_raw(@Effect.RawError) -> Self
 pub impl Show for SsrError
 
 // Types and methods
-#external
-pub type BrowserCaseC
+pub(all) struct BrowserCase {
+}
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope] BrowserCase::mount(@UiTesting.UiCase[Props, Model, Msg], @UiHtml.DomElement) -> @Effect.Effect[@Ui.Root, E, R]
 
 #external
 pub type Case
@@ -113,12 +110,34 @@ pub type HappyDomWindow
 pub fn HappyDomWindow::document(Self) -> @UiHtml.DomDocument
 pub fn HappyDomWindow::mount_root(Self, String, initial_html? : String) -> @UiHtml.DomElement
 
-#external
-pub type HtmlPlay
-pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] HtmlPlay::make(Members, HtmlPlayProps) -> @Effect.Effect[Self, Error, R]
+pub(all) struct HtmlLocator {
+}
+pub fn HtmlLocator::role(String, name? : String, checked? : Bool, expanded? : Bool, level? : Int32, hidden? : Bool) -> @UiTesting.Locator
 
 #external
-pub type HtmlPlayProps
+pub type HtmlPlay
+pub fn[R : @Effect.HasScope + @UiTesting.HasTestHost] HtmlPlay::make(Members, PropsInput) -> @Effect.Effect[Self, Error, R]
+
+#external
+pub type HtmlSceneCursor[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::blur(Self[Props, Model, Msg], @UiTesting.Locator) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::click(Self[Props, Model, Msg], @UiTesting.Locator) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::click_text(Self[Props, Model, Msg], String) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::expect_checked(Self[Props, Model, Msg], @UiTesting.Locator, checked? : Bool) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::expect_count(Self[Props, Model, Msg], @UiTesting.Locator, Int32) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::expect_disabled(Self[Props, Model, Msg], @UiTesting.Locator, disabled? : Bool) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::expect_exists(Self[Props, Model, Msg], @UiTesting.Locator) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::expect_ignored(Self[Props, Model, Msg]) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::expect_text(Self[Props, Model, Msg], @UiTesting.Locator, String) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::expect_value(Self[Props, Model, Msg], @UiTesting.Locator, String) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::focus(Self[Props, Model, Msg], @UiTesting.Locator) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::keydown(Self[Props, Model, Msg], @UiTesting.Locator, String) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg, RComp, E, R : @Effect.HasScope] HtmlSceneCursor::make(@Ui.UiComp[Props, Model, Msg, RComp], Props) -> @Effect.Effect[Self[Props, Model, Msg], E, R]
+pub fn[Props, Model, Msg, Args, R] HtmlSceneCursor::resolve_cmd(Self[Props, Model, Msg], @Ui.CmdDef[Args, Msg, R], Msg) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg, Args, A, E, R] HtmlSceneCursor::resolve_service(Self[Props, Model, Msg], @Ui.CmdService[Args, A, E, R], A) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg, R] HtmlSceneCursor::start(@Ui.UiComp[Props, Model, Msg, R], Props) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::submit(Self[Props, Model, Msg], @UiTesting.Locator) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] HtmlSceneCursor::type_text(Self[Props, Model, Msg], @UiTesting.Locator, String) -> Self[Props, Model, Msg]
 
 #external
 pub type Locator
@@ -136,10 +155,7 @@ pub fn PickOptions::capture(Self) -> String?
 pub fn PickOptions::multiple(Self) -> Bool?
 
 #external
-pub type Props
-
-#external
-pub type Root
+pub type PropsInput
 
 #external
 pub type Ssr
@@ -147,13 +163,6 @@ pub fn Ssr::adopted(Self) -> Array[String]
 pub fn Ssr::container(Self) -> Element
 pub fn Ssr::document(Self) -> @UiHtml.DomDocument
 pub fn Ssr::html(Self) -> String
-pub fn Ssr::root(Self) -> Root
-
-#external
-pub type SsrProps
-
-#external
-pub type Steps
 
 #external
 pub type TestAnimationFrames
@@ -164,6 +173,9 @@ pub impl @Effect.ServiceTag for TestAnimationFrames
 
 #external
 pub type TestAnimationFramesMakeOut
+
+#external
+pub type TestElement
 
 #external
 pub type TestFiles
@@ -190,6 +202,26 @@ pub type TestGlobalEventsMakeOut
 
 #external
 pub type TestGlobalEventsPayload
+
+#external
+pub type TestHtmlHost
+pub fn TestHtmlHost::active_element(Self) -> TestElement?
+pub fn TestHtmlHost::make(overrides? : TestHtmlHostOverrides) -> TestHtmlHostMakeOut
+pub fn TestHtmlHost::service_id() -> String
+pub impl @Effect.ServiceTag for TestHtmlHost
+
+#external
+pub type TestHtmlHostMakeOut
+
+#external
+pub type TestHtmlHostOverrides
+
+pub struct TestHtmlHostProvided {
+  host : @Effect.Provided[@UiHtml.Host]
+  test_html_host : @Effect.Provided[TestHtmlHost]
+}
+pub impl @UiHtml.HasHost for TestHtmlHostProvided
+pub impl HasTestHtmlHost for TestHtmlHostProvided
 
 #external
 pub type TestImages
@@ -228,6 +260,11 @@ pub(open) trait HasTestGlobalEvents {
   fn test_global_events_cap(Self) -> @Effect.Provided[TestGlobalEvents]
 }
 pub impl HasTestGlobalEvents for @Effect.Provided[TestGlobalEvents]
+
+pub(open) trait HasTestHtmlHost {
+  fn test_html_host_cap(Self) -> @Effect.Provided[TestHtmlHost]
+}
+pub impl HasTestHtmlHost for @Effect.Provided[TestHtmlHost]
 
 pub(open) trait HasTestImages {
   fn test_images_cap(Self) -> @Effect.Provided[TestImages]

@@ -1,0 +1,96 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/effect-ui/UiNativeTesting"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "opraying/effect-ui/UiNative",
+  "opraying/effect/Effect",
+}
+
+// Values
+pub fn[E, RIn] android_layer() -> @Effect.Layer[TestDeviceProvided, E, RIn]
+
+pub fn[E, RIn] ios_layer() -> @Effect.Layer[TestDeviceProvided, E, RIn]
+
+pub fn[E, RIn] layer(String) -> @Effect.Layer[TestDeviceProvided, E, RIn]
+
+pub fn[E, RIn] layer_for(NativePlatform) -> @Effect.Layer[TestDeviceProvided, E, RIn]
+
+pub fn[E, R : HasTestDevice] test_device() -> @Effect.Effect[TestDevice, E, R]
+
+// Errors
+
+// Types and methods
+#external
+pub type Entry
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NativePlatform {
+  Android
+  Ios
+}
+pub impl Show for NativePlatform
+
+#external
+pub type Rect
+
+#external
+pub type Size
+pub fn Size::from_json(@json.Json) -> Self
+
+#external
+pub type TestDevice
+pub fn TestDevice::answer_alert(Self, TestDeviceButton) -> Unit
+pub fn TestDevice::answer_prompt(Self, TestDeviceButton, String, login? : String) -> Unit
+pub fn TestDevice::answer_share(Self, activity_type? : String) -> Unit
+pub fn TestDevice::dismiss_alert(Self) -> Unit
+pub fn TestDevice::dismiss_share(Self) -> Unit
+pub fn TestDevice::hide_keyboard(Self) -> Unit
+pub fn TestDevice::log(Self) -> Array[Entry]
+pub fn TestDevice::log_len(Self) -> Int32
+pub fn TestDevice::make(String) -> TestDeviceMakeOut
+pub fn TestDevice::memory_warning(Self) -> Unit
+pub fn TestDevice::press_back(Self) -> Unit
+pub fn TestDevice::receive_url(Self, String) -> Unit
+pub fn TestDevice::resize(Self, width~ : Double, height~ : Double, scale? : Double, Size?) -> Unit
+pub fn TestDevice::resize_window(Self, width~ : Double, height~ : Double, scale? : Double) -> Unit
+pub fn TestDevice::service_id() -> String
+pub fn TestDevice::set_accessibility(Self, String, Bool) -> Unit
+pub fn TestDevice::set_app_state(Self, String) -> Unit
+pub fn TestDevice::set_color_scheme(Self, String) -> Unit
+pub fn TestDevice::set_fetch(Self, TestDeviceFetch) -> Unit
+pub fn TestDevice::set_font_scale(Self, Double) -> Unit
+pub fn TestDevice::set_initial_url(Self, url? : String) -> Unit
+pub fn TestDevice::set_measure(Self, (TestNode) -> Rect) -> Unit
+pub fn TestDevice::set_openable(Self, (String) -> Bool) -> Unit
+pub fn TestDevice::set_permission(Self, String, String) -> Unit
+pub fn TestDevice::show_keyboard(Self, Double) -> Unit
+pub impl @Effect.ServiceTag for TestDevice
+
+#external
+pub type TestDeviceButton
+
+#external
+pub type TestDeviceFetch
+
+#external
+pub type TestDeviceMakeOut
+
+pub struct TestDeviceProvided {
+  host : @Effect.Provided[@UiNative.Host]
+  test_device : @Effect.Provided[TestDevice]
+}
+pub impl @UiNative.HasHost for TestDeviceProvided
+pub impl HasTestDevice for TestDeviceProvided
+
+#external
+pub type TestNode
+
+// Type aliases
+
+// Traits
+pub(open) trait HasTestDevice {
+  fn test_device_cap(Self) -> @Effect.Provided[TestDevice]
+}
+pub impl HasTestDevice for @Effect.Provided[TestDevice]

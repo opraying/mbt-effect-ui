@@ -1,10 +1,11 @@
-// Typed MoonBit frontend & terminal UI framework over Effect UI (`@effect/ui`,
-// `@effect/ui-kit`, `@effect/ui-devtools`, `@effect/ui-opentui`) and `opraying/effect`.
+// Typed MoonBit frontend, terminal & React Native UI framework over Effect UI
+// (`effect/ui`, `effect/ui/kit`, `@effect/ui-devtools`, `@effect/ui-opentui`,
+// `@effect/ui-native`) and `opraying/effect`.
 // MoonBit compiles to JS; there is no second UI runtime and no dependency on `opraying/js`.
 
 name = "opraying/effect-ui"
 
-version = "0.7.3"
+version = "0.8.0"
 
 repository = "https://github.com/opraying/mbt-effect-ui"
 
@@ -19,6 +20,7 @@ keywords = [
   "html",
   "ssr",
   "opentui",
+  "react-native",
   "effect",
   "typescript",
   "js",
@@ -30,9 +32,9 @@ preferred_target = "js"
 
 supported_targets = "js"
 
-description = "Effect UI for MoonBit: typed Elm-Architecture components, HTML/SSR/hydration, headless UI kit, DevTools, and OpenTUI over opraying/effect"
+description = "Effect UI for MoonBit: typed Elm-Architecture components, HTML/SSR/hydration, headless UI kit, DevTools, OpenTUI, and React Native over opraying/effect"
 
 import {
-  "opraying/effect@0.7.2",
+  "opraying/effect@0.8.0",
   "opraying/reactive@0.1.0",
 }

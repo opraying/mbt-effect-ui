@@ -108,7 +108,7 @@ pub fn inspector_make_excluding(
 /// The DevTools panel Layer with `exclude` rules (`DevTools.layer({ ..., exclude })`).
 ///
 /// - **Extension**: Typed `exclude` rules over the generated `dev_tools_layer` options.
-pub fn[E, RIn] dev_tools_layer_excluding(
+pub fn[E, RIn] layer_excluding(
   exclude : ArrayView[Exclusion],
   position? : String,
   size? : Int32,
@@ -130,4 +130,82 @@ pub fn[E, RIn] dev_tools_layer_excluding(
   @Effect.unsafe_layer_from_js(
     ffi_dev_tools_layer(ffi_with_exclude(base, exclusions_to_js(exclude))),
   )
+}
+
+///|
+#module("@effect/ui-devtools/DevToolsHeadless")
+extern "js" fn ffi_headless_layer(opts : @ffi.Js) -> @ffi.Js = "layer"
+
+///|
+#module("@effect/ui-devtools/DevToolsHeadless")
+extern "js" fn ffi_headless_layer_ws(opts : @ffi.Js) -> @ffi.Js = "layerWebSocket"
+
+///|
+extern "js" fn ffi_headless_opts(
+  server : @ffi.Js,
+  host : @ffi.Js,
+  size : @ffi.Js,
+  max_entry_bytes : @ffi.Js,
+) -> @ffi.Js =
+  #| (server, host, size, maxEntryBytes) => {
+  #|   const o = {};
+  #|   if (server !== undefined) o.server = server;
+  #|   if (host !== undefined) o.host = host;
+  #|   if (size !== undefined) o.size = size;
+  #|   if (maxEntryBytes !== undefined) o.maxEntryBytes = maxEntryBytes;
+  #|   return o;
+  #| }
+
+///|
+/// Headless DevTools `MessageLog` Layer using the global `WebSocket` (`DevToolsHeadless.layer`).
+/// Supports `max_entry_bytes` truncation cap, `server` URL, `host` label, and ring-buffer `size`.
+///
+/// - **Upstream**: `@effect/ui-devtools/DevToolsHeadless.layer`
+pub fn[E, RIn] headless_layer(
+  server? : String,
+  host? : String,
+  size? : Int32,
+  max_entry_bytes? : Int32,
+) -> @Effect.Layer[@Effect.NoEnv, E, RIn] {
+  let opts = ffi_headless_opts(
+    opt_str(server),
+    opt_str(host),
+    match size {
+      Some(n) => @ffi.js(n)
+      None => @ffi.ffi_undefined()
+    },
+    match max_entry_bytes {
+      Some(n) => @ffi.js(n)
+      None => @ffi.ffi_undefined()
+    },
+  )
+  @Effect.unsafe_layer_from_js(ffi_headless_layer(opts))
+}
+
+///|
+/// Headless DevTools `MessageLog` Layer using a custom `@Socket.WebSocketConstructor` (`DevToolsHeadless.layerWebSocket`).
+/// Supports `max_entry_bytes` truncation cap for hosts without a global `WebSocket` (e.g. JSC/QuickJS).
+///
+/// - **Upstream**: `@effect/ui-devtools/DevToolsHeadless.layerWebSocket`
+pub fn[E, RIn : @Socket.HasWebSocketConstructor] headless_layer_websocket(
+  server? : String,
+  host? : String,
+  size? : Int32,
+  max_entry_bytes? : Int32,
+) -> @Effect.Layer[@Effect.NoEnv, E, RIn] {
+  let _cap_ws : (RIn) -> @Effect.Provided[@Socket.WebSocketConstructor] = @Socket.HasWebSocketConstructor::web_socket_constructor_cap
+  ignore(_cap_ws)
+  let opts = ffi_headless_opts(
+    opt_str(server),
+    opt_str(host),
+    match size {
+      Some(n) => @ffi.js(n)
+      None => @ffi.ffi_undefined()
+    },
+    match max_entry_bytes {
+      Some(n) => @ffi.js(n)
+      None => @ffi.ffi_undefined()
+    },
+  )
+  @Effect.unsafe_layer_from_js(ffi_headless_layer_ws(opts))
 }

@@ -8,7 +8,7 @@ extern "js" fn ffi_router_def_drift(
   export_name : String,
 ) -> String =
   #| (ours, exportName) => {
-  #|   const upstream = require("@effect/ui/Router")[exportName]
+  #|   const upstream = require("effect/ui/Router")[exportName]
   #|   if (upstream === undefined) return "upstream export missing: " + exportName
   #|   const literals = (schema) => JSON.stringify(schema && schema.literals)
   #|   const tag = (schema) => schema && schema.ast && schema.ast._tag

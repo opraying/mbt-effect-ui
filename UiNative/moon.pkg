@@ -1,0 +1,21 @@
+// Binding package UiNative generated from tsrs semantic IR.
+
+import {
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/internal/ffi",
+  "opraying/effect/Effect",
+  "opraying/effect/Http",
+  "opraying/effect/Schema",
+}
+
+import {
+  "moonbitlang/core/async",
+  "opraying/effect/Async",
+  "opraying/effect-ui/UiTesting",
+} for "test"
+
+supported_targets = "js"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

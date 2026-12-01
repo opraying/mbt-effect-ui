@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "==> 0. npm side (@effect/ui*, effect, typescript, rolldown)"
-[[ -d node_modules/@effect/ui && -d node_modules/effect && -x node_modules/.bin/rolldown ]] || ./scripts/effect-ui-build.sh setup
+[[ -d node_modules/effect/dist/ui && -x node_modules/.bin/rolldown ]] || ./scripts/effect-ui-build.sh setup
 
 echo "==> 1. generate (write-if-changed; recreates untracked bindings on a cold checkout)"
 ./scripts/effect-ui-build.sh generate

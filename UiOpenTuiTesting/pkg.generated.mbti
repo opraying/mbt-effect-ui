@@ -5,21 +5,24 @@ import {
   "moonbitlang/core/json",
   "opraying/effect-ui/Ui",
   "opraying/effect-ui/UiOpenTui",
+  "opraying/effect-ui/UiTesting",
   "opraying/effect/Effect",
 }
 
 // Values
+pub fn[E, RIn] layer(width? : Int32, height? : Int32) -> @Effect.Layer[OpenTuiTestProvided, E, RIn]
+
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope] mount(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props, width? : Int32, height? : Int32) -> @Effect.Effect[MountedApp, E, R]
+
 pub fn[E, RIn] open_tui_test_layer(options? : TestOptions) -> @Effect.Layer[OpenTuiTestProvided, E, RIn]
 
-pub fn[E, R : @Effect.HasScope] open_tui_test_mount(Members, OpenTuiTestProps, options? : TestOptions) -> @Effect.Effect[MountedApp, E, R]
-
-pub fn[E, RIn] opentui_test_layer(width? : Int32, height? : Int32) -> @Effect.Layer[OpenTuiTestProvided, E, RIn]
-
-pub fn[Props, Model, Msg, E, R : @Effect.HasScope] opentui_test_mount_typed(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props, width? : Int32, height? : Int32) -> @Effect.Effect[MountedApp, E, R]
+pub fn[E, R : @Effect.HasScope] open_tui_test_mount(Members, PropsInput, options? : TestOptions) -> @Effect.Effect[MountedApp, E, R]
 
 pub fn[E, R : HasTestOpenTuiEvents] test_open_tui_events() -> @Effect.Effect[TestOpenTuiEvents, E, R]
 
 pub fn[E, RIn] test_open_tui_events_layer() -> @Effect.Layer[TestOpenTuiEventsProvided, E, RIn]
+
+pub fn test_open_tui_events_make_clipboard(contents? : UiOpenTuiTestingMap) -> ClipboardService
 
 pub fn test_open_tui_events_make_host_recorder(Rect?) -> TestOpenTuiEventsMakeHostRecorderOut
 
@@ -35,13 +38,29 @@ pub fn[E, R : HasTestOpenTuiHost] test_open_tui_host() -> @Effect.Effect[TestOpe
 
 // Types and methods
 #external
+pub type ClipboardService
+
+#external
 pub type Members
 
 #external
 pub type MountedApp
 
 #external
-pub type OpenTuiTestProps
+pub type OpenTuiPlayCursor
+pub fn[E, R] OpenTuiPlayCursor::click(Self, @UiTesting.Locator) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::expect_focused(Self, @UiTesting.Locator, focused? : Bool) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::expect_selected_index(Self, @UiTesting.Locator, Int32) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::expect_text(Self, @UiTesting.Locator, String) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::expect_value(Self, @UiTesting.Locator, String) -> @Effect.Effect[Unit, E, R]
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + @UiTesting.HasTestHost] OpenTuiPlayCursor::from_case(@UiTesting.UiCase[Props, Model, Msg]) -> @Effect.Effect[Self, E, R]
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + @UiTesting.HasTestHost] OpenTuiPlayCursor::make(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[Self, E, R]
+pub fn[E, R] OpenTuiPlayCursor::paste(Self, String) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::press_key(Self, String) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::resize(Self, Int32, Int32) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::scroll(Self, @UiTesting.Locator, String, delta? : Int32) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::select(Self, @UiTesting.Locator, Int32) -> @Effect.Effect[Unit, E, R]
+pub fn[E, R] OpenTuiPlayCursor::type_text(Self, String) -> @Effect.Effect[Unit, E, R]
 
 pub struct OpenTuiTestProvided {
   host : @Effect.Provided[@UiOpenTui.Host]
@@ -49,6 +68,9 @@ pub struct OpenTuiTestProvided {
 }
 pub impl @Ui.HasRenderer for OpenTuiTestProvided
 pub impl @UiOpenTui.HasHost for OpenTuiTestProvided
+
+#external
+pub type PropsInput
 
 #external
 pub type Rect
@@ -94,6 +116,9 @@ pub impl @Effect.ServiceTag for TestOpenTuiHost
 #external
 pub type TestOptions
 pub fn TestOptions::from_json(@json.Json) -> Self
+
+#external
+pub type UiOpenTuiTestingMap
 
 // Type aliases
 

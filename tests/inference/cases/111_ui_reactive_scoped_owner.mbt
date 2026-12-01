@@ -14,7 +14,7 @@ fn reactive_sub_mount_and_scoped_owner(
     @UiReactive.sub_from_signal("sig", sig, fn(v) { v }),
   ]
   let node : @Ui.ViewNode[String, @Effect.NoEnv] = @UiReactive.bind_text(
-    @UiHtml.html_span(h),
+    @UiHtml.span(h),
     "dom-txt",
     sig.read_only(),
   ).text_child("")

@@ -12,7 +12,7 @@ pub using @Reactive {
 }
 
 ///|
-#module("@effect/ui/Subscription")
+#module("effect/ui/Subscription")
 extern "js" fn ffi_subscription_direct_raw(
   name : String,
   deps : @ffi.Js,
@@ -317,7 +317,7 @@ pub fn[Msg] effect_sub(
 }
 
 ///|
-#module("@effect/ui/Mount")
+#module("effect/ui/Mount")
 extern "js" fn ffi_mount_make_raw(
   name : String,
   options : @ffi.Js,

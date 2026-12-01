@@ -21,7 +21,7 @@ impl @UiTesting.HasTestHost for CounterHostEnv with fn test_host_cap(self) {
 
 ///|
 async fn main {
-  let comp : @Ui.UiComp[Int32, Int32, CounterMsg, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Int32, Int32, CounterMsg, @Effect.NoEnv] = @UiHtml.component(
     "CounterSsr",
     init=fn(ctx) { ctx.set(ctx.props()) },
     update=fn(ctx, msg) {
@@ -30,11 +30,11 @@ async fn main {
       }
     },
     view=fn(h, count) {
-      @UiHtml.html_div(h)
+      @UiHtml.div(h)
       .id("counter")
       .children([
-        @UiHtml.html_span(h).text_child("count=\{count} "),
-        @UiHtml.html_button(h).on_click(Inc).text_child("+"),
+        @UiHtml.span(h).text_child("count=\{count} "),
+        @UiHtml.button(h).on_click(Inc).text_child("+"),
       ])
     },
   )

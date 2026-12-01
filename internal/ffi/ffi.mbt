@@ -1673,6 +1673,19 @@ pub extern "js" fn ffi_component_def_opts(
   #| }
 
 ///|
+/// Attach optional `reads` record and `keepAlive` boolean flag to a `Component.define` options object.
+pub extern "js" fn ffi_component_def_attach_ext(
+  opts : Js,
+  reads : Js,
+  keep_alive : Js,
+) -> Js =
+  #| (o, reads, keepAlive) => {
+  #|   if (reads !== undefined) o.reads = reads;
+  #|   if (keepAlive !== undefined) o.keepAlive = keepAlive;
+  #|   return o;
+  #| }
+
+///|
 /// Call `definition.make({ init, update, view, subscriptions? })` on any component definition.
 pub extern "js" fn ffi_component_make(definition : Js, opts : Js) -> Js =
   #| (d, o) => d.make(o)
@@ -1696,7 +1709,7 @@ extern "js" fn ffi_wrap_component_subs(f : (Js, Js) -> FixedArray[Js]) -> Js =
 
 ///|
 /// Shared Elm-Architecture `make` options for every typed component constructor
-/// (`UiComp`, `UiEmitComp`, `html_component`, `html_emit_component`, `opentui_make_component`).
+/// (`UiComp`, `UiEmitComp`, `component`, `emit_component`, `component`).
 /// Incoming messages are unboxed from the `Unit` sentinel before reaching `update`.
 pub fn[Init, Step, Upd, Msg, H, Model, Node, Props, Sub] ffi_component_make_opts(
   init : (Init) -> Step,
@@ -1736,7 +1749,7 @@ pub fn[Init, Step, Upd, Msg, H, Model, Node, Props, Sub] ffi_component_make_opts
 // `UiTesting/router_cmd_parity_test.mbt` compares them with the upstream classes.
 
 ///|
-#module("@effect/ui/Command")
+#module("effect/ui/Command")
 extern "js" fn ffi_router_cmd_service_factory() -> Js = "Service"
 
 ///|
@@ -1782,7 +1795,7 @@ fn router_cmd_def(key : String) -> Js {
 ///
 /// - **Extension**: MoonBit JS FFI helper in `opraying/effect-ui/internal/ffi`.
 pub fn ffi_router_back_def() -> Js {
-  router_cmd_def("@effect/ui/Router/Back")
+  router_cmd_def("effect/ui/Router/Back")
 }
 
 ///|
@@ -1790,7 +1803,7 @@ pub fn ffi_router_back_def() -> Js {
 ///
 /// - **Extension**: MoonBit JS FFI helper in `opraying/effect-ui/internal/ffi`.
 pub fn ffi_router_forward_def() -> Js {
-  router_cmd_def("@effect/ui/Router/Forward")
+  router_cmd_def("effect/ui/Router/Forward")
 }
 
 ///|

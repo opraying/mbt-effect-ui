@@ -1,0 +1,362 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/effect-ui/UiNativeKit"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "opraying/effect-ui/Ui",
+  "opraying/effect-ui/UiNative",
+  "opraying/effect/Effect",
+  "opraying/effect/Schema",
+  "opraying/effect/Stream",
+}
+
+// Values
+pub fn[E, R] accessibility_info_announce(String, queue? : Bool, priority? : String) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R] accessibility_info_changes(String) -> @Stream.Stream[Bool, E, R]
+
+pub fn[E, R : @UiNative.HasHost + @Ui.HasRefs] accessibility_info_focus(@Ui.ElemRef[NativeNode]) -> @Effect.Effect[Bool, E, R]
+
+pub fn[E, R] accessibility_info_is_enabled(String) -> @Effect.Effect[Bool, E, R]
+
+pub fn accessibility_info_on_announcement_finished(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn accessibility_info_on_change(String, Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn[E, R] accessibility_info_recommended_timeout(Double) -> @Effect.Effect[Double, E, R]
+
+pub fn[Props, Msg, R] activity_indicator(@Ui.ViewCtx[Props], animating? : Bool, color? : String, size? : String, hides_when_stopped? : Bool) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[R] alert(title~ : String, message? : String, cancelable? : Bool, user_interface_style? : String) -> @Effect.Effect[Pressed?, DeviceError, R]
+
+pub fn[R] alert_prompt(type_? : String, default_value? : String, keyboard_type? : String, title~ : String, message? : String, user_interface_style? : String) -> @Effect.Effect[Prompted, DeviceError, R]
+
+pub fn anim_const(Double) -> AnimValue
+
+pub fn anim_immediate() -> AnimTransition
+
+pub fn anim_scroll(String, axis? : String) -> AnimValue
+
+pub fn anim_spring(stiffness? : Double, damping? : Double, mass? : Double) -> AnimTransition
+
+pub fn anim_timing(duration_ms? : Double, delay_ms? : Double) -> AnimTransition
+
+pub fn[B] animation_named(B, String) -> B
+
+pub fn animation_set(String, opacity? : Double, transition? : Transition) -> Unit
+
+pub fn[B] animation_source(B, String) -> B
+
+pub fn[B] animation_sticky_headers(B, ArrayView[Double], hidden_on_scroll? : Bool, inverted? : Bool) -> B
+
+pub fn[B] animation_style(B, Style, transition? : Transition, opacity? : Double) -> B
+
+pub fn[E, RIn] app_state_layer_visibility() -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn app_state_on_change(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn app_state_on_focus_change(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn app_state_on_memory_warning(AppStateMessage) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn appearance_on_change(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn[E, R] appearance_set_color_scheme(String) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R] css_background_image(CssImage) -> @Effect.Effect[Array[Gradient], E, R]
+
+pub fn[E, R] css_background_position(String) -> @Effect.Effect[Array[Position], E, R]
+
+pub fn[E, R] css_background_repeat(String) -> @Effect.Effect[Array[CssBackgroundRepeatOutItem], E, R]
+
+pub fn[E, R] css_background_size(String) -> @Effect.Effect[Array[CssBackgroundSizeOutItem], E, R]
+
+pub fn[E, R] css_box_shadow(CssShadow) -> @Effect.Effect[Array[BoxShadow], E, R]
+
+pub fn[E, R] css_color(Color) -> @Effect.Effect[ProcessedColor?, E, R]
+
+pub fn[E, R] css_filter(CssFilter) -> @Effect.Effect[Array[Filter], E, R]
+
+pub fn[E, R] css_transform(String) -> @Effect.Effect[Array[TransformOperation], E, R]
+
+pub fn[E, R] css_transform_origin(String) -> @Effect.Effect[CssTransformOriginOut, E, R]
+
+pub fn[E, R] device_vibrate(duration_ms? : Double) -> @Effect.Effect[Unit, E, R]
+
+pub fn dimensions_on_change(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn dimensions_round_to_pixel(Double, Double) -> Double
+
+pub fn dimensions_to_pixels(Double, Double) -> Double
+
+pub fn[E, R] dismiss_keyboard() -> @Effect.Effect[Unit, E, R]
+
+pub fn[Props, Msg, R] drawer(@Ui.ViewCtx[Props], open~ : Bool, drawer_width? : Double, drawer_position? : String, drawer_content~ : @Ui.ViewNode[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[E, R] get_app_state() -> @Effect.Effect[String, E, R]
+
+pub fn[E, R] get_color_scheme() -> @Effect.Effect[String, E, R]
+
+pub fn[E, R] get_window_size() -> @Effect.Effect[(Double, Double), E, R]
+
+pub fn[E, R] i18n_manager_allow_rtl(Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R] i18n_manager_force_rtl(Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R] i18n_manager_swap_left_and_right_in_rtl(Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[Props, Msg, R] image(@Ui.ViewCtx[Props], uri~ : String, resize_mode? : String) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[E, R] image_background(ImageBackgroundH, ImageBackgroundOptions) -> @Effect.Effect[ViewElement, E, R]
+
+pub fn input_accessory(InputAccessoryH, native_id? : String) -> InputAccessoryElement
+
+pub fn keyboard_avoiding_view(HelperBase, KeyboardAvoidingViewOptionsHandle) -> Child
+
+pub fn keyboard_on_change(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn layout_animation_define(String, duration~ : Double, create? : @json.Json, update? : @json.Json, delete_? : @json.Json) -> String
+
+pub fn[B] link(LinkH, element? : B, props? : @json.Json, href~ : String) -> WithRequirements
+
+pub fn[R] linking_can_open_url(String) -> @Effect.Effect[Bool, DeviceError, R]
+
+pub fn linking_on_url(Handler) -> @Ui.SubItem[@Schema.Unknown, @Effect.NoEnv]
+
+pub fn[R] linking_send_intent(String, extras? : ArrayView[Extra]) -> @Effect.Effect[Unit, DeviceError, R]
+
+pub fn[Props, Msg, R] modal(@Ui.ViewCtx[Props], visible~ : Bool, transparent? : Bool, animation_type? : String, on_request_close? : Msg) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Msg, R] on_back_press(Msg) -> @Ui.SubItem[Msg, R]
+
+pub fn[E, R] open_url(String) -> @Effect.Effect[Unit, E, R]
+
+pub fn[Props, Msg, R] pan(@Ui.ViewCtx[Props], enabled? : Bool, on_start? : (PanState) -> Msg?, on_move? : (PanState) -> Msg?, on_end? : (PanState) -> Msg?, element? : @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[R] permissions_android_check(String) -> @Effect.Effect[Bool, DeviceError, R]
+
+pub fn[R] permissions_android_request(String, Rationale?) -> @Effect.Effect[String, DeviceError, R]
+
+pub fn[P, R] permissions_android_request_multiple(ArrayView[P]) -> @Effect.Effect[PermissionsAndroidRequestMultipleResult, DeviceError, R]
+
+pub fn platform_color_dynamic(Dynamic) -> NativeColor
+
+pub fn platform_color_make(ios? : ArrayView[String], android? : ArrayView[String], fallback? : String) -> NativeColor
+
+pub fn[Props, Msg, R] pressable(@Ui.ViewCtx[Props], on_press? : Msg, on_long_press? : Msg, disabled? : Bool, element? : @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] refresh_control(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[Props, Msg, R] safe_area(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[R] share(ShareOptions) -> @Effect.Effect[Shared, DeviceError, R]
+
+pub fn[Props, Entry, Msg, R] stack(@Ui.ViewCtx[Props], entries~ : ArrayView[(String, Entry)], screen~ : (@Ui.ViewCtx[Unit], Entry) -> @Ui.ViewNode[Unit, R]) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn stack_swipe_swipe_back(edge? : Double) -> SwipeBack
+
+pub fn stack_transition_slide(options? : StackTransitionOptionsHandle) -> StackTransition
+
+pub fn status_bar_configure(style? : String, hidden? : Bool, animated? : Bool, animation? : String) -> @Ui.SubItem[Unit, @Effect.NoEnv]
+
+pub fn[E, R] status_bar_set_hidden(Bool, animation? : String) -> @Effect.Effect[Unit, E, R]
+
+pub fn[E, R] status_bar_set_style(String, animated? : Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[Props, Msg, R] switch_(@Ui.ViewCtx[Props], checked~ : Bool, disabled? : Bool, on_toggle? : (Bool) -> Msg?, thumb_color? : String, ios_background_color? : String) -> @Ui.ViewBuilder[Msg, R]
+
+pub fn[E, R] vibration_pattern(ArrayView[Double], repeat? : Bool) -> @Effect.Effect[Unit, E, R]
+
+pub fn[Props, Msg, R] virtual_list(@Ui.ViewCtx[Props], props~ : @Ui.VirtualProps, on_scroll? : (@Ui.ScrolledEvent) -> Msg, view~ : (NativeVirtualListParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+
+pub fn[C] virtual_view(HelperBase, hidden? : @json.Json, children~ : () -> C) -> Element
+
+// Errors
+pub(all) suberror DeviceError {
+  DeviceError(module_~ : String, method_~ : String, message~ : String, raw~ : @Effect.RawError)
+}
+pub fn DeviceError::from_raw(@Effect.RawError) -> Self
+pub impl Show for DeviceError
+
+// Types and methods
+#external
+pub type AnimTransition
+
+#external
+pub type AnimValue
+pub fn AnimValue::add(Self, Self) -> Self
+pub fn AnimValue::diff_clamp(Self, min~ : Double, max~ : Double) -> Self
+pub fn AnimValue::interpolate(Self, input_range~ : ArrayView[Double], output_range~ : ArrayView[Double], extrapolate? : String) -> Self
+pub fn AnimValue::multiply(Self, Self) -> Self
+
+#external
+pub type AppStateMessage
+pub fn[Msg] AppStateMessage::from_msg(Msg) -> Self
+
+#external
+pub type BoxShadow
+pub fn BoxShadow::blur_radius(Self) -> Double?
+pub fn BoxShadow::color(Self) -> ProcessedColor?
+pub fn BoxShadow::inset(Self) -> Bool?
+pub fn BoxShadow::offset_x(Self) -> Double
+pub fn BoxShadow::offset_y(Self) -> Double
+pub fn BoxShadow::spread_distance(Self) -> Double?
+
+#external
+pub type Child
+
+#external
+pub type Color
+pub fn Color::from_string(String) -> Self
+
+#external
+pub type CssBackgroundRepeatOutItem
+pub fn CssBackgroundRepeatOutItem::x(Self) -> String
+pub fn CssBackgroundRepeatOutItem::y(Self) -> String
+
+#external
+pub type CssBackgroundSizeOutItem
+
+#external
+pub type CssFilter
+pub fn CssFilter::from_string(String) -> Self
+
+#external
+pub type CssImage
+pub fn CssImage::from_string(String) -> Self
+
+#external
+pub type CssShadow
+pub fn CssShadow::from_string(String) -> Self
+
+#external
+pub type CssTransformOriginOut
+
+#external
+pub type Dynamic
+pub fn Dynamic::make(light~ : String, dark~ : String, android? : String, high_contrast_light? : String, high_contrast_dark? : String) -> Self
+
+#external
+pub type Element
+
+#external
+pub type Extra
+pub fn Extra::make(key~ : String, value~ : String) -> Self
+
+#external
+pub type Filter
+
+#external
+pub type Gradient
+
+#external
+pub type Handler
+pub fn[Payload, Msg] Handler::from_fn((Payload) -> Msg?) -> Self
+pub fn[Msg] Handler::from_msg(Msg) -> Self
+
+#external
+pub type HelperBase
+
+#external
+pub type ImageBackgroundH
+
+#external
+pub type ImageBackgroundOptions
+pub fn ImageBackgroundOptions::from_json(@json.Json) -> Self
+
+#external
+pub type InputAccessoryElement
+
+#external
+pub type InputAccessoryH
+
+#external
+pub type KeyboardAvoidingViewOptionsHandle
+
+#external
+pub type LinkH
+pub fn LinkH::make(view_~ : ViewElement) -> Self
+
+#external
+pub type NativeColor
+
+#external
+pub type NativeNode
+
+#external
+pub type NativeVirtualListParts
+pub fn[Msg, R] NativeVirtualListParts::item(Self, @Ui.ViewBuilder[Msg, R], Int32) -> @Ui.ViewBuilder[Msg, R]
+pub fn NativeVirtualListParts::items(Self) -> Array[Int32]
+pub fn[Msg, R] NativeVirtualListParts::list(Self, @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PanState {
+  x : Double
+  y : Double
+  dx : Double
+  dy : Double
+  vx : Double
+  vy : Double
+}
+
+#external
+pub type PermissionsAndroidRequestMultipleResult
+
+#external
+pub type Position
+
+#external
+pub type Pressed
+
+#external
+pub type ProcessedColor
+
+#external
+pub type Prompted
+pub fn Prompted::id(Self) -> Pressed
+pub fn Prompted::login(Self) -> String?
+pub fn Prompted::text(Self) -> String
+
+#external
+pub type Rationale
+pub fn Rationale::from_json(@json.Json) -> Self
+pub fn Rationale::make(title~ : String, message~ : String, button_positive? : String, button_negative? : String, button_neutral? : String) -> Self
+
+#external
+pub type ShareOptions
+pub fn ShareOptions::from_json(@json.Json) -> Self
+
+#external
+pub type Shared
+
+#external
+pub type StackTransition
+
+#external
+pub type StackTransitionOptionsHandle
+pub fn StackTransitionOptionsHandle::make(transition? : Transition, swipe_back? : SwipeBack) -> Self
+
+#external
+pub type Style
+pub fn Style::from_json(@json.Json) -> Self
+
+#external
+pub type SwipeBack
+
+#external
+pub type TransformOperation
+
+#external
+pub type Transition
+pub fn Transition::from_anim(AnimTransition) -> Self
+
+#external
+pub type ViewElement
+
+#external
+pub type WithRequirements
+
+// Type aliases
+
+// Traits

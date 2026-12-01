@@ -334,6 +334,21 @@ extern "js" fn ffi_root_fire(
   #| (r, loc, ev) => r.get(loc).fire(ev, {})
 
 ///|
+#module("effect/ui/testing/Story")
+extern "js" fn ffi_ov_story_start(comp : @ffi.Js, props : @ffi.Js) -> @ffi.Js = "start"
+
+///|
+/// Start an unscoped synchronous `StoryCursor` on `component` and `props` (`Story.start`).
+///
+/// - **Upstream**: `effect/ui/testing/Story.start`
+pub fn[Props, Model, Msg, RIn] StoryCursor::start(
+  component : @Ui.UiComp[Props, Model, Msg, RIn],
+  props : Props,
+) -> StoryCursor[Model, Msg] {
+  ffi_ov_story_start(@ffi.js(component), @ffi.js(props)).cast()
+}
+
+///|
 /// Start a scoped `Story` cursor on `component` and `props` (`story_make`).
 ///
 /// - **Extension**: Scoped `StoryCursor` constructor wrapper delegating to `story_make`.
@@ -498,3 +513,612 @@ extern "js" fn ffi_story_fail(
   err : @ffi.Js,
 ) -> @ffi.Js =
   #| (s, svc, err) => s.fail(svc, err)
+
+///|
+/// Match elements by `data-testid="..."` (symmetric with `opraying/ui/UiTesting.Locator::test_id`).
+///
+/// - **Extension**: Static method alias over `locator_test_id`.
+pub fn Locator::test_id(id : String) -> Locator {
+  locator_test_id(id)
+}
+
+///|
+/// Match elements by visible text content (`exact?` controls exact vs substring matching).
+///
+/// - **Extension**: Static method alias over `locator_text`.
+pub fn Locator::text(text : String, exact? : Bool) -> Locator {
+  locator_text(text, exact?)
+}
+
+///|
+/// Match elements by attribute name and optional exact value.
+///
+/// - **Extension**: Static method alias over `locator_attr`.
+pub fn Locator::attr(name : String, value? : String) -> Locator {
+  locator_attr(name, value?)
+}
+
+///|
+/// Match elements containing CSS class token `name`.
+///
+/// - **Extension**: Static method alias over `locator_class_name`.
+pub fn Locator::class_name(name : String) -> Locator {
+  locator_class_name(name)
+}
+
+///|
+/// Match elements by HTML/host tag name.
+///
+/// - **Extension**: Static method alias over `locator_tag`.
+pub fn Locator::tag(tag : String) -> Locator {
+  locator_tag(tag)
+}
+
+///|
+/// Scope `self` to descendants of `container` (`loc.inside(container)`).
+///
+/// - **Extension**: Pipeable descendant combinator over `locator_inside`.
+pub fn Locator::inside(self : Locator, container : Locator) -> Locator {
+  locator_inside(container, self)
+}
+
+///|
+/// Pipeable conjunction combinator (`loc.and_(other)` wrapping `effect/ui/testing/Locator.and`).
+///
+/// - **Extension**: Pipeable conjunction combinator over `effect/ui/testing/Locator.and`.
+pub fn Locator::and_(self : Locator, other : Locator) -> Locator {
+  ffi_locator_and(@ffi.js(self), @ffi.js(other)).cast()
+}
+
+///|
+#module("effect/ui/testing/Locator")
+extern "js" fn ffi_locator_and(a : @ffi.Js, b : @ffi.Js) -> @ffi.Js = "and"
+
+///|
+/// Pipeable negation combinator (`loc.not_()` wrapping `locator_not_`).
+///
+/// - **Extension**: Pipeable negation combinator over `locator_not_`.
+pub fn Locator::not_(self : Locator) -> Locator {
+  locator_not_(self)
+}
+
+// ============================================================================
+// Story::explore, Story::check, Steps helpers, Scene, Case, Play::custom
+// ============================================================================
+
+///|
+/// Result summary returned by `story_explore` (`effect/ui/testing/Story.Explored`).
+#derive(Eq, Debug)
+pub(all) struct StoryExplored {
+  states : Int32
+  closed : Bool
+}
+
+///|
+/// One `update` transition observed by `story_explore(transition=...)`.
+pub(all) struct StoryTransition[Model, Msg] {
+  before : Model
+  message : Msg
+  after : Model
+}
+
+///|
+#module("effect/ui/testing/Story")
+extern "js" fn ffi_ov_story_explore(
+  comp : @ffi.Js,
+  props : @ffi.Js,
+  opts : @ffi.Js,
+) -> @ffi.Js = "explore"
+
+///|
+extern "js" fn ffi_explore_opts(
+  messages : FixedArray[@ffi.Js],
+  depth : Int32,
+  states : @ffi.Js,
+  transition : @ffi.Js,
+  invariant : @ffi.Js,
+) -> @ffi.Js =
+  #| (messages, depth, states, transition, invariant) => {
+  #|   const o = { messages, depth };
+  #|   if (states !== undefined) o.states = states;
+  #|   if (transition !== undefined) o.transition = transition;
+  #|   if (invariant !== undefined) o.invariant = invariant;
+  #|   return o;
+  #| }
+
+///|
+extern "js" fn ffi_explored_states_raw(r : @ffi.Js) -> @ffi.Js =
+  #| (r) => (r && r.states ? r.states : 0)
+
+///|
+fn ffi_explored_states(r : @ffi.Js) -> Int32 {
+  @ffi.ffi_to_int32(ffi_explored_states_raw(r))
+}
+
+///|
+extern "js" fn ffi_explored_closed(r : @ffi.Js) -> Bool =
+  #| (r) => Boolean(r && r.closed)
+
+///|
+extern "js" fn ffi_tr_field(tr : @ffi.Js, k : String) -> @ffi.Js =
+  #| (tr, k) => tr[k]
+
+///|
+extern "js" fn ffi_cur_model(cur : @ffi.Js) -> @ffi.Js =
+  #| (cur) => cur.model
+
+///|
+/// Breadth-first state-space exploration over `comp` up to `depth` moves (`Story.explore`).
+/// Checks `transition` on every `update` call and `invariant` after `init` and every move.
+///
+/// - **Upstream**: `effect/ui/testing/Story.explore`
+pub fn[Props, Model, Msg, R] StoryCursor::explore(
+  comp : @Ui.UiComp[Props, Model, Msg, R],
+  props : Props,
+  messages : ArrayView[Msg],
+  depth~ : Int32,
+  states? : Int32,
+  transition? : (StoryTransition[Model, Msg]) -> Bool,
+  invariant? : (Model) -> Bool,
+) -> StoryExplored {
+  let msgs = FixedArray::makei(messages.length(), fn(i) {
+    @ffi.ffi_box_msg(@ffi.js(messages[i]))
+  })
+  let tr_fn = match transition {
+    Some(f) =>
+      @ffi.js(fn(raw : @ffi.Js) -> Bool {
+        f({
+          before: ffi_tr_field(raw, "before").cast(),
+          message: @ffi.ffi_unbox_msg(ffi_tr_field(raw, "message")).cast(),
+          after: ffi_tr_field(raw, "after").cast(),
+        })
+      })
+    None => @ffi.ffi_undefined()
+  }
+  let inv_fn = match invariant {
+    Some(f) =>
+      @ffi.js(fn(cur : @ffi.Js) -> Bool { f(ffi_cur_model(cur).cast()) })
+    None => @ffi.ffi_undefined()
+  }
+  let opts = ffi_explore_opts(
+    msgs,
+    depth,
+    match states {
+      Some(s) => @ffi.js(s)
+      None => @ffi.ffi_undefined()
+    },
+    tr_fn,
+    inv_fn,
+  )
+  let res = ffi_ov_story_explore(@ffi.js(comp), @ffi.js(props), opts)
+  { states: ffi_explored_states(res), closed: ffi_explored_closed(res), }
+}
+
+///|
+extern "js" fn ffi_steps_check(s : @ffi.Js, f : (@ffi.Js) -> Unit) -> @ffi.Js =
+  #| (s, f) => s.check(f)
+
+///|
+extern "js" fn ffi_steps_props(s : @ffi.Js, p : @ffi.Js) -> @ffi.Js =
+  #| (s, p) => s.props(p)
+
+///|
+extern "js" fn ffi_steps_given(s : @ffi.Js, m : @ffi.Js) -> @ffi.Js =
+  #| (s, m) => s.given(m)
+
+///|
+extern "js" fn ffi_steps_expect_has(s : @ffi.Js, cmd : @ffi.Js) -> @ffi.Js =
+  #| (s, cmd) => s.expectHas(cmd)
+
+///|
+extern "js" fn ffi_throw_check(msg : String) -> Unit =
+  #| (msg) => { throw new Error(msg); }
+
+///|
+/// Assert a predicate over the current `Model` in a `Story` (`Steps.check`).
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.check`
+pub fn[Model, Msg] StoryCursor::check(
+  self : StoryCursor[Model, Msg],
+  predicate : (Model) -> Bool,
+  label~ : String = "StoryCursor::check failed",
+) -> StoryCursor[Model, Msg] {
+  ffi_steps_check(@ffi.js(self), fn(cur) {
+    if !predicate(ffi_cur_model(cur).cast()) {
+      ffi_throw_check(label)
+    }
+  }).cast()
+}
+
+///|
+/// Update the component's props mid-story (`Steps.props`).
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.props`
+pub fn[Props, Model, Msg] StoryCursor::props(
+  self : StoryCursor[Model, Msg],
+  next_props : Props,
+) -> StoryCursor[Model, Msg] {
+  ffi_steps_props(@ffi.js(self), @ffi.js(next_props)).cast()
+}
+
+///|
+/// Replace the current `Model` directly (`Steps.given`).
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.given`
+pub fn[Model, Msg] StoryCursor::given(
+  self : StoryCursor[Model, Msg],
+  model : Model,
+) -> StoryCursor[Model, Msg] {
+  ffi_steps_given(@ffi.js(self), @ffi.js(model)).cast()
+}
+
+///|
+/// Assert that a Command matching `def` is currently pending (`Steps.expectHas`).
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.expectHas`
+pub fn[Model, Msg, Args, A, R] StoryCursor::expect_has_cmd(
+  self : StoryCursor[Model, Msg],
+  def : @Ui.CmdDef[Args, A, R],
+) -> StoryCursor[Model, Msg] {
+  ffi_steps_expect_has(@ffi.js(self), @ffi.js(def)).cast()
+}
+
+///|
+/// Pure synchronous view-driven test cursor (`effect/ui/testing/Scene.Steps`).
+#external
+pub type SceneCursor[Props, Model, Msg]
+
+///|
+#module("effect/ui/testing/Scene")
+extern "js" fn ffi_ov_scene_start(comp : @ffi.Js, props : @ffi.Js) -> @ffi.Js = "start"
+
+///|
+#module("effect/ui/testing/Scene")
+extern "js" fn ffi_ov_scene_make(comp : @ffi.Js, props : @ffi.Js) -> @ffi.Js = "make"
+
+///|
+extern "js" fn ffi_scene_click(s : @ffi.Js, target : @ffi.Js) -> @ffi.Js =
+  #| (s, t) => s.click(t)
+
+///|
+extern "js" fn ffi_scene_fire(
+  s : @ffi.Js,
+  loc : @ffi.Js,
+  event : String,
+  payload : @ffi.Js,
+) -> @ffi.Js =
+  #| (s, loc, ev, p) => p === undefined ? s.fire(loc, ev) : s.fire(loc, ev, p)
+
+///|
+extern "js" fn ffi_scene_expect_text(
+  s : @ffi.Js,
+  loc : @ffi.Js,
+  expected : String,
+) -> @ffi.Js =
+  #| (s, loc, expected) => s.expect(loc).toHaveText(expected)
+
+///|
+extern "js" fn ffi_scene_expect_exists(s : @ffi.Js, loc : @ffi.Js) -> @ffi.Js =
+  #| (s, loc) => s.expect(loc).toExist()
+
+///|
+extern "js" fn ffi_scene_expect_count(
+  s : @ffi.Js,
+  loc : @ffi.Js,
+  n : Int32,
+) -> @ffi.Js =
+  #| (s, loc, n) => s.expect(loc).toHaveCount(n)
+
+///|
+extern "js" fn ffi_scene_expect_ignored(s : @ffi.Js) -> @ffi.Js =
+  #| (s) => s.expectIgnored()
+
+///|
+/// Start a pure synchronous `SceneCursor` without an end-of-scope check (`Scene.start`).
+///
+/// - **Upstream**: `effect/ui/testing/Scene.start`
+pub fn[Props, Model, Msg, R] SceneCursor::start(
+  comp : @Ui.UiComp[Props, Model, Msg, R],
+  props : Props,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_ov_scene_start(@ffi.js(comp), @ffi.js(props)).cast()
+}
+
+///|
+/// Create a scoped `SceneCursor` whose end check runs when `Scope` closes (`Scene.make`).
+///
+/// - **Upstream**: `effect/ui/testing/Scene.make`
+pub fn[Props, Model, Msg, RComp, E, R : @Effect.HasScope] SceneCursor::make(
+  comp : @Ui.UiComp[Props, Model, Msg, RComp],
+  props : Props,
+) -> @Effect.Effect[SceneCursor[Props, Model, Msg], E, R] {
+  let _cap : (R) -> @Effect.Provided[@Effect.Scope] = @Effect.HasScope::scope_cap
+  ignore(_cap)
+  @Effect.unsafe_from_js(ffi_ov_scene_make(@ffi.js(comp), @ffi.js(props)))
+}
+
+///|
+/// Click the element matched by `loc` in this `SceneCursor`.
+///
+/// - **Upstream**: `effect/ui/testing/Scene.Steps.click`
+pub fn[Props, Model, Msg] SceneCursor::click(
+  self : SceneCursor[Props, Model, Msg],
+  loc : Locator,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_scene_click(@ffi.js(self), @ffi.js(loc)).cast()
+}
+
+///|
+/// Click the element whose text matches `label` in this `SceneCursor`.
+///
+/// - **Upstream**: `effect/ui/testing/Scene.Steps.click`
+pub fn[Props, Model, Msg] SceneCursor::click_text(
+  self : SceneCursor[Props, Model, Msg],
+  label : String,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_scene_click(@ffi.js(self), @ffi.js(label)).cast()
+}
+
+///|
+/// Fire a named event with optional `Json` payload on `loc` in this `SceneCursor`.
+///
+/// - **Upstream**: `effect/ui/testing/Scene.Steps.fire`
+pub fn[Props, Model, Msg] SceneCursor::fire(
+  self : SceneCursor[Props, Model, Msg],
+  loc : Locator,
+  event : String,
+  payload? : Json,
+) -> SceneCursor[Props, Model, Msg] {
+  let p = match payload {
+    Some(j) => @ffi.ffi_json_to_js(j)
+    None => @ffi.ffi_undefined()
+  }
+  ffi_scene_fire(@ffi.js(self), @ffi.js(loc), event, p).cast()
+}
+
+///|
+/// Assert that the element matched by `loc` has exact text `expected`.
+///
+/// - **Upstream**: `effect/ui/testing/Scene.Expect.toHaveText`
+pub fn[Props, Model, Msg] SceneCursor::expect_text(
+  self : SceneCursor[Props, Model, Msg],
+  loc : Locator,
+  expected : String,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_scene_expect_text(@ffi.js(self), @ffi.js(loc), expected).cast()
+}
+
+///|
+/// Assert that at least one element matches `loc`.
+///
+/// - **Upstream**: `effect/ui/testing/Scene.Expect.toExist`
+pub fn[Props, Model, Msg] SceneCursor::expect_exists(
+  self : SceneCursor[Props, Model, Msg],
+  loc : Locator,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_scene_expect_exists(@ffi.js(self), @ffi.js(loc)).cast()
+}
+
+///|
+/// Assert that exactly `count` elements match `loc`.
+///
+/// - **Upstream**: `effect/ui/testing/Scene.Expect.toHaveCount`
+pub fn[Props, Model, Msg] SceneCursor::expect_count(
+  self : SceneCursor[Props, Model, Msg],
+  loc : Locator,
+  count : Int32,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_scene_expect_count(@ffi.js(self), @ffi.js(loc), count).cast()
+}
+
+///|
+/// Acknowledge that the previous interaction produced no message (`Scene.Steps.expectIgnored`).
+///
+/// - **Upstream**: `effect/ui/testing/Scene.Steps.expectIgnored`
+pub fn[Props, Model, Msg] SceneCursor::expect_ignored(
+  self : SceneCursor[Props, Model, Msg],
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_scene_expect_ignored(@ffi.js(self)).cast()
+}
+
+///|
+/// Assert that no Commands are pending in this `SceneCursor`.
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.expectNone`
+pub fn[Props, Model, Msg] SceneCursor::expect_none(
+  self : SceneCursor[Props, Model, Msg],
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_story_expect_none(@ffi.js(self)).cast()
+}
+
+///|
+/// Resolve a pending `CmdDef` in this `SceneCursor` with `msg`.
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.resolve`
+pub fn[Props, Model, Msg, Args, R] SceneCursor::resolve_cmd(
+  self : SceneCursor[Props, Model, Msg],
+  def : @Ui.CmdDef[Args, Msg, R],
+  msg : Msg,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_story_resolve(@ffi.js(self), @ffi.js(def), @ffi.ffi_box_msg(@ffi.js(msg))).cast()
+}
+
+///|
+/// Resolve a pending `CmdService` in this `SceneCursor` with `result`.
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.resolve`
+pub fn[Props, Model, Msg, Args, A, E, R] SceneCursor::resolve_service(
+  self : SceneCursor[Props, Model, Msg],
+  svc : @Ui.CmdService[Args, A, E, R],
+  result : A,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_story_resolve(
+    @ffi.js(self),
+    @ffi.js(svc),
+    @ffi.ffi_box_msg(@ffi.js(result)),
+  ).cast()
+}
+
+///|
+/// Update props on this `SceneCursor`.
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.props`
+pub fn[Props, Model, Msg] SceneCursor::props(
+  self : SceneCursor[Props, Model, Msg],
+  next_props : Props,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_steps_props(@ffi.js(self), @ffi.js(next_props)).cast()
+}
+
+///|
+/// Replace the Model directly on this `SceneCursor`.
+///
+/// - **Upstream**: `effect/ui/testing/Steps.Steps.given`
+pub fn[Props, Model, Msg] SceneCursor::given(
+  self : SceneCursor[Props, Model, Msg],
+  model : Model,
+) -> SceneCursor[Props, Model, Msg] {
+  ffi_steps_given(@ffi.js(self), @ffi.js(model)).cast()
+}
+
+///|
+/// A declarative component test/workbench case (`effect/ui/testing/Case.Case`).
+#external
+pub type UiCase[Props, Model, Msg]
+
+///|
+#module("effect/ui/testing/Case")
+extern "js" fn ffi_ov_case_make(comp : @ffi.Js, defs : @ffi.Js) -> @ffi.Js = "make"
+
+///|
+extern "js" fn ffi_case_single_def(
+  key : String,
+  props : @ffi.Js,
+  model : @ffi.Js,
+  messages : @ffi.Js,
+  layer : @ffi.Js,
+) -> @ffi.Js =
+  #| (key, props, model, messages, layer) => {
+  #|   const entry = { props };
+  #|   if (model !== undefined) entry.model = model;
+  #|   if (messages !== undefined) entry.messages = messages;
+  #|   if (layer !== undefined) entry.layer = layer;
+  #|   return { [key]: entry };
+  #| }
+
+///|
+extern "js" fn ffi_case_pick(cases : @ffi.Js, key : String) -> @ffi.Js =
+  #| (cases, key) => cases[key]
+
+///|
+extern "js" fn ffi_case_name(c : @ffi.Js) -> String =
+  #| (c) => String(c && c.name ? c.name : "")
+
+///|
+#module("effect/ui/testing/Play")
+extern "js" fn ffi_ov_play_from_case(c : @ffi.Js) -> @ffi.Js = "fromCase"
+
+///|
+#module("effect/ui/testing/Play")
+extern "js" fn ffi_ov_play_custom(opts : @ffi.Js) -> @ffi.Js = "custom"
+
+///|
+extern "js" fn ffi_play_custom_opts(
+  comp : @ffi.Js,
+  props : @ffi.Js,
+  bubbles : @ffi.Js,
+) -> @ffi.Js =
+  #| (component, props, bubbles) => {
+  #|   const o = {
+  #|     caller: ffiPlayCustomCaller,
+  #|     start: { component, props },
+  #|     steps: () => ({}),
+  #|   };
+  #|   if (bubbles !== undefined) o.bubbles = bubbles;
+  #|   return o;
+  #|   function ffiPlayCustomCaller() {}
+  #| }
+
+///|
+/// Construct a single named `UiCase` (`Case.make(comp, { [name]: ... })[name]`).
+///
+/// - **Upstream**: `effect/ui/testing/Case.make`
+pub fn[Props, Model, Msg, R] UiCase::make(
+  name~ : String,
+  comp : @Ui.UiComp[Props, Model, Msg, R],
+  props : Props,
+  model? : Model,
+  messages? : ArrayView[Msg],
+  layer? : @Effect.Layer[R, Error, @Effect.NoEnv],
+) -> UiCase[Props, Model, Msg] {
+  let m_js = match model {
+    Some(m) => @ffi.js(m)
+    None => @ffi.ffi_undefined()
+  }
+  let msgs_js = match messages {
+    Some(ms) =>
+      @ffi.js(
+        FixedArray::makei(ms.length(), fn(i) {
+          @ffi.ffi_box_msg(@ffi.js(ms[i]))
+        }),
+      )
+    None => @ffi.ffi_undefined()
+  }
+  let layer_js = match layer {
+    Some(l) => @ffi.js(l)
+    None => @ffi.ffi_undefined()
+  }
+  let map = ffi_ov_case_make(
+    @ffi.js(comp),
+    ffi_case_single_def(name, @ffi.js(props), m_js, msgs_js, layer_js),
+  )
+  ffi_case_pick(map, name).cast()
+}
+
+///|
+/// Return the case's full `<ComponentName>/<key>` name.
+///
+/// - **Upstream**: `effect/ui/testing/Case.Case.name`
+pub fn[Props, Model, Msg] UiCase::name(
+  self : UiCase[Props, Model, Msg],
+) -> String {
+  ffi_case_name(@ffi.js(self))
+}
+
+///|
+/// Mount a `UiCase` on `TestHost`, replay its messages, settle, and return a `PlayCursor` (`Play.fromCase`).
+///
+/// - **Upstream**: `effect/ui/testing/Play.fromCase`
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] PlayCursor::from_case(
+  case_ : UiCase[Props, Model, Msg],
+) -> @Effect.Effect[PlayCursor, E, R] {
+  let _cap_scope : (R) -> @Effect.Provided[@Effect.Scope] = @Effect.HasScope::scope_cap
+  ignore(_cap_scope)
+  let _cap_host : (R) -> @Effect.Provided[TestHost] = HasTestHost::test_host_cap
+  ignore(_cap_host)
+  @Effect.unsafe_from_js(ffi_ov_play_from_case(@ffi.js(case_)))
+}
+
+///|
+/// Mount a component on `TestHost` with a custom `bubbles` policy via `Play.custom`.
+///
+/// - **Upstream**: `effect/ui/testing/Play.custom`
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] PlayCursor::custom(
+  comp : @Ui.UiComp[Props, Model, Msg, @Effect.NoEnv],
+  props : Props,
+  bubbles? : (String) -> Bool,
+) -> @Effect.Effect[PlayCursor, E, R] {
+  let _cap_scope : (R) -> @Effect.Provided[@Effect.Scope] = @Effect.HasScope::scope_cap
+  ignore(_cap_scope)
+  let _cap_host : (R) -> @Effect.Provided[TestHost] = HasTestHost::test_host_cap
+  ignore(_cap_host)
+  let b_js = match bubbles {
+    Some(f) => @ffi.js(f)
+    None => @ffi.ffi_undefined()
+  }
+  @Effect.unsafe_from_js(
+    ffi_ov_play_custom(
+      ffi_play_custom_opts(@ffi.js(comp), @ffi.js(props), b_js),
+    ),
+  )
+}

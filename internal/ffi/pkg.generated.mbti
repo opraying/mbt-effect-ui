@@ -62,6 +62,8 @@ pub fn ffi_cause_reason_payload(Js) -> Js
 
 pub fn ffi_cause_reasons(Js) -> FixedArray[Js]
 
+pub fn ffi_component_def_attach_ext(Js, Js, Js) -> Js
+
 pub fn ffi_component_def_opts(String, Js, Js, Js, Js, Js, Js) -> Js
 
 pub fn ffi_component_make(Js, Js) -> Js

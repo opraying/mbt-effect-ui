@@ -58,8 +58,8 @@ EOF
 }
 
 need_npm() {
-  if [[ ! -d node_modules/@effect/ui || ! -d node_modules/effect ]]; then
-    echo "node_modules/@effect/ui or node_modules/effect is missing: run ./scripts/effect-ui-build.sh setup" >&2
+  if [[ ! -d node_modules/effect/dist/ui || ! -d node_modules/effect ]]; then
+    echo "node_modules/effect/dist/ui is missing: run ./scripts/effect-ui-build.sh setup" >&2
     exit 1
   fi
 }
@@ -206,7 +206,7 @@ case "${cmd}" in
     ;;
   test)
     need_npm
-    moon test --target "${TARGET}" "$@"
+    NODE_OPTIONS="--import=${REPO_ROOT}/scripts/opentui-stub.mjs ${NODE_OPTIONS:-}" moon test --target "${TARGET}" "$@"
     ;;
   build)
     if [[ $# -eq 0 ]]; then

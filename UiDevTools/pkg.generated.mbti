@@ -5,28 +5,36 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "opraying/effect/Effect",
+  "opraying/effect/Socket",
 }
 
 // Values
-pub fn[E, RIn] dev_tools_headless_layer(server? : String, host? : String, size? : Int32) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
-
 pub fn[E, RIn] dev_tools_layer(position? : String, size? : Int32, server? : String, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
 
-pub fn[E, RIn] dev_tools_layer_excluding(ArrayView[Exclusion], position? : String, size? : Int32, server? : String, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
-
-pub fn[RIn] dev_tools_server_layer(port? : Int32, size? : Int32, dispatch? : Bool, keep? : Int32, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, @Effect.UpstreamError, RIn]
+pub fn[RIn] dev_tools_server_layer(port? : Int32, size? : Int32, dispatch? : Bool, keep? : Int32, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, ServeError, RIn]
 
 pub fn[E, R] dev_tools_server_url(port? : Int32) -> @Effect.Effect[String, E, R]
 
 pub fn diff_models(@json.Json, @json.Json) -> Array[Change]
 
+pub fn[E, RIn] headless_layer(server? : String, host? : String, size? : Int32, max_entry_bytes? : Int32) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
+pub fn[E, RIn : @Socket.HasWebSocketConstructor] headless_layer_websocket(server? : String, host? : String, size? : Int32, max_entry_bytes? : Int32) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
 pub fn inspector_diff(UiDevToolsJson?, UiDevToolsJson?) -> Array[Change]
 
 pub fn inspector_make_excluding(ArrayView[Exclusion], size? : Int32) -> Inspector
 
+pub fn[E, RIn] layer_excluding(ArrayView[Exclusion], position? : String, size? : Int32, server? : String, fields? : ArrayView[String]) -> @Effect.Layer[@Effect.NoEnv, E, RIn]
+
 pub fn[E, R] server_url(port? : Int32) -> @Effect.Effect[String, E, R]
 
 // Errors
+pub(all) suberror ServeError {
+  ServeError(message~ : String, raw~ : @Effect.RawError)
+}
+pub fn ServeError::from_raw(@Effect.RawError) -> Self
+pub impl Show for ServeError
 
 // Types and methods
 #external

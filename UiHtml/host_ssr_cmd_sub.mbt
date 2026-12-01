@@ -14,6 +14,55 @@ pub fn[Model] SsrResult::html(self : SsrResult[Model]) -> String {
 }
 
 ///|
+/// A failed component instance recorded during server-side rendering (`Renderer.ServerFailure`).
+#derive(Eq, Debug)
+pub(all) struct SsrFailure {
+  path : String
+  phase : String
+  message : String
+}
+
+///|
+/// Return the failed component instances recorded during SSR (`Rendered.failures`).
+///
+/// - **Extension**: Typed `SsrResult` failure list accessor over `@effect/ui/html/HtmlServer.Rendered.failures`.
+pub fn[Model] SsrResult::failures(self : SsrResult[Model]) -> Array[SsrFailure] {
+  let raw = ffi_ssr_prop(@ffi.js(self), "failures")
+  let len = @ffi.ffi_to_int32(ffi_arr_len_raw(raw))
+  let out : Array[SsrFailure] = []
+  for i = 0; i < len; i = i + 1 {
+    let item = ffi_arr_at(raw, i)
+    out.push({
+      path: ffi_ssr_str(item, "path"),
+      phase: ffi_ssr_str(item, "in"),
+      message: ffi_ssr_failure_msg(item),
+    })
+  }
+  out
+}
+
+///|
+/// Return `true` when SSR recorded one or more component failures.
+///
+/// - **Extension**: Convenience predicate over `SsrResult::failures`.
+pub fn[Model] SsrResult::has_failures(self : SsrResult[Model]) -> Bool {
+  @ffi.ffi_to_int32(ffi_arr_len_raw(ffi_ssr_prop(@ffi.js(self), "failures"))) >
+  0
+}
+
+///|
+extern "js" fn ffi_arr_len_raw(a : @ffi.Js) -> @ffi.Js =
+  #| (a) => (Array.isArray(a) ? a.length : 0)
+
+///|
+extern "js" fn ffi_arr_at(a : @ffi.Js, i : Int32) -> @ffi.Js =
+  #| (a, i) => a[i]
+
+///|
+extern "js" fn ffi_ssr_failure_msg(item : @ffi.Js) -> String =
+  #| (item) => String(item && item.cause != null ? item.cause : "")
+
+///|
 /// Return the rendered `<head>` markup produced by SSR.
 ///
 /// - **Extension**: Typed `SsrResult` accessor over `@effect/ui/html/HtmlServer.Rendered`.
@@ -45,7 +94,7 @@ pub fn[Model] SsrResult::serialize_state(self : SsrResult[Model]) -> String {
 ///|
 /// Return the raw dehydrated `UiHtmlState` handle produced by SSR.
 ///
-/// - **Extension**: Typed `SsrResult` state accessor for `html_hydrate_hydrate` and `html_server_serialize_state`.
+/// - **Extension**: Typed `SsrResult` state accessor for `html_hydrate_hydrate` and `serialize_state`.
 pub fn[Model] SsrResult::state(self : SsrResult[Model]) -> UiHtmlState {
   ffi_ssr_prop(@ffi.js(self), "state").cast()
 }
@@ -54,12 +103,12 @@ pub fn[Model] SsrResult::state(self : SsrResult[Model]) -> UiHtmlState {
 /// Serialize a raw `UiHtmlState` safely for embedding inside `<script type="application/json">`.
 ///
 /// - **Extension**: Top-level state serializer wrapping `@effect/ui/html/HtmlServer.serializeState`.
-pub fn html_server_serialize_state(state : UiHtmlState) -> String {
+pub fn serialize_state(state : UiHtmlState) -> String {
   ffi_serialize_state_raw(@ffi.js(state))
 }
 
 ///|
-#module("@effect/ui/html/HtmlServer")
+#module("effect/ui/html/HtmlServer")
 extern "js" fn ffi_serialize_state_raw(state : @ffi.Js) -> String = "serializeState"
 
 ///|

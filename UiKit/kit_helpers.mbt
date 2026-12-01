@@ -6,10 +6,11 @@
 /// and typed `on_press` message delivery without unsafe type erasures.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Button` typed wrapper.
-pub fn[Props, Msg, R] kit_button(
+pub fn[Props, Msg, R] button(
   h : @Ui.ViewCtx[Props],
   on_press? : Msg,
   disabled~ : Bool = false,
+  pending~ : Bool = false,
   focusable_when_disabled~ : Bool = false,
   button_type~ : String = "button",
   element? : @Ui.ViewBuilder[Msg, R],
@@ -19,19 +20,24 @@ pub fn[Props, Msg, R] kit_button(
       Some(el) => @ffi.js(el)
       None => @ffi.ffi_undefined()
     },
-    disabled,
-    focusable_when_disabled,
+    disabled || pending,
+    focusable_when_disabled || pending,
     button_type,
-    match on_press {
-      Some(msg) => @ffi.ffi_box_msg(@ffi.js(msg))
-      None => @ffi.ffi_undefined()
+    match (on_press, disabled || pending) {
+      (Some(msg), false) => @ffi.ffi_box_msg(@ffi.js(msg))
+      _ => @ffi.ffi_undefined()
     },
   )
-  ffi_kit_button(@ffi.js(h), opts).cast()
+  let b : @Ui.ViewBuilder[Msg, R] = ffi_kit_button(@ffi.js(h), opts).cast()
+  if pending {
+    b.attr("aria-busy", "true").attr("data-pending", "")
+  } else {
+    b
+  }
 }
 
 ///|
-#module("@effect/ui-kit/Button")
+#module("effect/ui/kit/Button")
 extern "js" fn ffi_kit_button(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Button"
 
 ///|
@@ -55,7 +61,7 @@ extern "js" fn ffi_button_opts(
 /// without unsafe `%identity` bridges.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Input` typed wrapper.
-pub fn[Props, Msg, R] kit_input(
+pub fn[Props, Msg, R] input(
   h : @Ui.ViewCtx[Props],
   value~ : String,
   on_update? : (String) -> Msg,
@@ -80,7 +86,7 @@ pub fn[Props, Msg, R] kit_input(
 }
 
 ///|
-#module("@effect/ui-kit/Input")
+#module("effect/ui/kit/Input")
 extern "js" fn ffi_kit_input(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Input"
 
 ///|
@@ -100,67 +106,67 @@ extern "js" fn ffi_input_opts(
   #| }
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_checkbox`.
+/// Parts handle passed to the `view` closure of `checkbox`.
 #external
 pub type CheckboxParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_switch`.
+/// Parts handle passed to the `view` closure of `switch`.
 #external
 pub type SwitchParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_tabs`.
+/// Parts handle passed to the `view` closure of `tabs`.
 #external
 pub type TabsParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_dialog`.
+/// Parts handle passed to the `view` closure of `dialog`.
 #external
 pub type DialogParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_collapsible`.
+/// Parts handle passed to the `view` closure of `collapsible`.
 #external
 pub type CollapsibleParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_accordion`.
+/// Parts handle passed to the `view` closure of `accordion`.
 #external
 pub type AccordionParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_accordion_item`.
+/// Parts handle passed to the `view` closure of `accordion_item`.
 #external
 pub type AccordionItemParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_radio_group`.
+/// Parts handle passed to the `view` closure of `radio_group`.
 #external
 pub type RadioGroupParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_tooltip`.
+/// Parts handle passed to the `view` closure of `tooltip`.
 #external
 pub type TooltipParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_popover`.
+/// Parts handle passed to the `view` closure of `popover`.
 #external
 pub type PopoverParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_select`.
+/// Parts handle passed to the `view` closure of `select`.
 #external
 pub type SelectParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_progress`.
+/// Parts handle passed to the `view` closure of `progress`.
 #external
 pub type ProgressParts
 
 ///|
-/// Parts handle passed to the `view` closure of `kit_slider`.
+/// Parts handle passed to the `view` closure of `slider`.
 #external
 pub type SliderParts
 
@@ -315,10 +321,10 @@ pub fn[Msg, R] CheckboxParts::indicator(
 }
 
 ///|
-/// Render a headless `@effect/ui-kit/Checkbox` inside an HTML `ViewCtx` (`html_component`).
+/// Render a headless `@effect/ui-kit/Checkbox` inside an HTML `ViewCtx` (`component`).
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Checkbox` component wrapper.
-pub fn[Props, Msg, R] kit_checkbox(
+pub fn[Props, Msg, R] checkbox(
   h : @Ui.ViewCtx[Props],
   checked~ : Bool,
   on_toggle~ : (Bool) -> Msg,
@@ -351,7 +357,7 @@ pub fn[Props, Msg, R] kit_checkbox(
 }
 
 ///|
-#module("@effect/ui-kit/Checkbox")
+#module("effect/ui/kit/Checkbox")
 extern "js" fn ffi_kit_checkbox(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Checkbox"
 
 ///|
@@ -429,10 +435,10 @@ pub fn[Msg, R] SwitchParts::thumb(
 }
 
 ///|
-/// Render a headless `@effect/ui-kit/Switch` inside an HTML `ViewCtx` (`html_component`).
+/// Render a headless `@effect/ui-kit/Switch` inside an HTML `ViewCtx` (`component`).
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Switch` view helper.
-pub fn[Props, Msg, R] kit_switch(
+pub fn[Props, Msg, R] switch(
   h : @Ui.ViewCtx[Props],
   checked~ : Bool,
   on_toggle~ : (Bool) -> Msg,
@@ -458,7 +464,7 @@ pub fn[Props, Msg, R] kit_switch(
 }
 
 ///|
-#module("@effect/ui-kit/Switch")
+#module("effect/ui/kit/Switch")
 extern "js" fn ffi_kit_switch(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Switch"
 
 ///|
@@ -545,7 +551,7 @@ pub fn[Msg, R] TabsParts::panel(
 /// Render headless `@effect/ui-kit/Tabs` inside an HTML `ViewCtx` (`tabs` entries are `(value, disabled)`).
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Tabs` component wrapper.
-pub fn[Props, Msg, R] kit_tabs(
+pub fn[Props, Msg, R] tabs(
   h : @Ui.ViewCtx[Props],
   value~ : String?,
   tabs~ : ArrayView[(String, Bool)],
@@ -575,7 +581,7 @@ pub fn[Props, Msg, R] kit_tabs(
 }
 
 ///|
-#module("@effect/ui-kit/Tabs")
+#module("effect/ui/kit/Tabs")
 extern "js" fn ffi_kit_tabs(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Tabs"
 
 ///|
@@ -646,14 +652,14 @@ pub fn[Msg, R] DialogParts::trigger(
 }
 
 ///|
-/// Enhance a `<dialog>` portal builder; returns `None` while the dialog is unmounted.
+/// Enhance a `<div>` portal builder; returns `None` while the dialog is unmounted.
 ///
-/// - **Extension**: Part decorator for `@effect/ui-kit/Dialog` portal `<dialog>`.
+/// - **Extension**: Part decorator for `@effect/ui-kit/Dialog` portal `<div>`.
 pub fn[Msg, R] DialogParts::portal(
   self : DialogParts,
-  dialog_el : @Ui.ViewBuilder[Msg, R],
+  div_el : @Ui.ViewBuilder[Msg, R],
 ) -> @Ui.ViewBuilder[Msg, R]? {
-  let raw = ffi_call_part(@ffi.js(self), "portal", @ffi.js(dialog_el))
+  let raw = ffi_call_part(@ffi.js(self), "portal", @ffi.js(div_el))
   if @ffi.ffi_is_nullish(raw) {
     None
   } else {
@@ -722,10 +728,10 @@ pub fn[Msg, R] DialogParts::close(
 }
 
 ///|
-/// Render a headless `@effect/ui-kit/Dialog` inside an HTML `ViewCtx` (`html_component`).
+/// Render a headless `@effect/ui-kit/Dialog` inside an HTML `ViewCtx` (`component`).
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Dialog` component wrapper.
-pub fn[Props, Msg, R] kit_dialog(
+pub fn[Props, Msg, R] dialog(
   h : @Ui.ViewCtx[Props],
   open~ : Bool,
   on_open_change~ : (Bool) -> Msg,
@@ -751,7 +757,7 @@ pub fn[Props, Msg, R] kit_dialog(
 }
 
 ///|
-#module("@effect/ui-kit/Dialog")
+#module("effect/ui/kit/Dialog")
 extern "js" fn ffi_kit_dialog(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Dialog"
 
 ///|
@@ -903,7 +909,7 @@ pub fn[Msg, R] CollapsibleParts::panel(
 /// Render a headless `@effect/ui-kit/Collapsible` inside an HTML `ViewCtx`.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Collapsible` component wrapper.
-pub fn[Props, Msg, R] kit_collapsible(
+pub fn[Props, Msg, R] collapsible(
   h : @Ui.ViewCtx[Props],
   open~ : Bool,
   on_open_change~ : (Bool) -> Msg,
@@ -929,7 +935,7 @@ pub fn[Props, Msg, R] kit_collapsible(
 }
 
 ///|
-#module("@effect/ui-kit/Collapsible")
+#module("effect/ui/kit/Collapsible")
 extern "js" fn ffi_kit_collapsible(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Collapsible"
 
 ///|
@@ -998,7 +1004,7 @@ pub fn[Msg, R] AccordionParts::root(
 /// Render a headless `@effect/ui-kit/Accordion` inside an HTML `ViewCtx`.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Accordion` component wrapper.
-pub fn[Props, Msg, R] kit_accordion(
+pub fn[Props, Msg, R] accordion(
   h : @Ui.ViewCtx[Props],
   value~ : ArrayView[String],
   on_value_change~ : (Array[String]) -> Msg,
@@ -1031,7 +1037,7 @@ pub fn[Props, Msg, R] kit_accordion(
 }
 
 ///|
-#module("@effect/ui-kit/Accordion")
+#module("effect/ui/kit/Accordion")
 extern "js" fn ffi_kit_accordion(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Accordion"
 
 ///|
@@ -1173,10 +1179,10 @@ pub fn[Msg, R] AccordionItemParts::panel(
 }
 
 ///|
-/// Render a headless `@effect/ui-kit/AccordionItem` inside `kit_accordion`'s view closure.
+/// Render a headless `@effect/ui-kit/AccordionItem` inside `accordion`'s view closure.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/AccordionItem` component wrapper.
-pub fn[Props, Msg, R] kit_accordion_item(
+pub fn[Props, Msg, R] accordion_item(
   h : @Ui.ViewCtx[Props],
   value~ : String,
   disabled~ : Bool = false,
@@ -1202,7 +1208,7 @@ pub fn[Props, Msg, R] kit_accordion_item(
 }
 
 ///|
-#module("@effect/ui-kit/Accordion")
+#module("effect/ui/kit/Accordion")
 extern "js" fn ffi_kit_accordion_item(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "AccordionItem"
 
 ///|
@@ -1323,7 +1329,7 @@ extern "js" fn ffi_radio_indicator_part(
 /// Render a headless `@effect/ui-kit/RadioGroup` inside an HTML `ViewCtx` (`items` entries are `(value, disabled)`).
 ///
 /// - **Extension**: Headless `@effect/ui-kit/RadioGroup` component wrapper.
-pub fn[Props, Msg, R] kit_radio_group(
+pub fn[Props, Msg, R] radio_group(
   h : @Ui.ViewCtx[Props],
   value~ : String?,
   items~ : ArrayView[(String, Bool)],
@@ -1362,7 +1368,7 @@ pub fn[Props, Msg, R] kit_radio_group(
 }
 
 ///|
-#module("@effect/ui-kit/RadioGroup")
+#module("effect/ui/kit/RadioGroup")
 extern "js" fn ffi_kit_radio_group(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "RadioGroup"
 
 ///|
@@ -1466,7 +1472,7 @@ pub fn[Msg, R] TooltipParts::arrow(
 /// Render a headless `@effect/ui-kit/Tooltip` inside an HTML `ViewCtx`.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Tooltip` component wrapper.
-pub fn[Props, Msg, R] kit_tooltip(
+pub fn[Props, Msg, R] tooltip(
   h : @Ui.ViewCtx[Props],
   open~ : Bool,
   on_open_change~ : (Bool) -> Msg,
@@ -1500,7 +1506,7 @@ pub fn[Props, Msg, R] kit_tooltip(
 }
 
 ///|
-#module("@effect/ui-kit/Tooltip")
+#module("effect/ui/kit/Tooltip")
 extern "js" fn ffi_kit_tooltip(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Tooltip"
 
 ///|
@@ -1582,14 +1588,14 @@ extern "js" fn ffi_popover_part_trigger(
   #| (p, element, openOnHover) => p.trigger({ element, openOnHover })
 
 ///|
-/// Enhance a `<dialog>` portal builder; returns `None` while the popover is unmounted.
+/// Enhance a `<div>` portal builder; returns `None` while the popover is unmounted.
 ///
-/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` portal `<dialog>`.
+/// - **Extension**: Part decorator for `@effect/ui-kit/Popover` portal `<div>`.
 pub fn[Msg, R] PopoverParts::portal(
   self : PopoverParts,
-  dialog_el : @Ui.ViewBuilder[Msg, R],
+  div_el : @Ui.ViewBuilder[Msg, R],
 ) -> @Ui.ViewBuilder[Msg, R]? {
-  let raw = ffi_call_part(@ffi.js(self), "portal", @ffi.js(dialog_el))
+  let raw = ffi_call_part(@ffi.js(self), "portal", @ffi.js(div_el))
   if @ffi.ffi_is_nullish(raw) {
     None
   } else {
@@ -1683,7 +1689,7 @@ pub fn[Msg, R] PopoverParts::close(
 /// Render a headless `@effect/ui-kit/Popover` inside an HTML `ViewCtx`.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Popover` component wrapper.
-pub fn[Props, Msg, R] kit_popover(
+pub fn[Props, Msg, R] popover(
   h : @Ui.ViewCtx[Props],
   open~ : Bool,
   on_open_change~ : (Bool) -> Msg,
@@ -1715,7 +1721,7 @@ pub fn[Props, Msg, R] kit_popover(
 }
 
 ///|
-#module("@effect/ui-kit/Popover")
+#module("effect/ui/kit/Popover")
 extern "js" fn ffi_kit_popover(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Popover"
 
 ///|
@@ -1943,7 +1949,7 @@ extern "js" fn ffi_select_indicator(
 /// Render a headless `@effect/ui-kit/Select` inside an HTML `ViewCtx` (`items` entries are `(value, label, disabled)`).
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Select` component wrapper.
-pub fn[Props, Msg, R] kit_select(
+pub fn[Props, Msg, R] select(
   h : @Ui.ViewCtx[Props],
   open~ : Bool,
   value~ : String?,
@@ -2002,7 +2008,7 @@ pub fn[Props, Msg, R] kit_select(
 }
 
 ///|
-#module("@effect/ui-kit/Select")
+#module("effect/ui/kit/Select")
 extern "js" fn ffi_kit_select(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Select"
 
 ///|
@@ -2137,7 +2143,7 @@ pub fn[Msg, R] ProgressParts::indicator(
 /// Pass `value=None` for indeterminate progress.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Progress` component wrapper.
-pub fn[Props, Msg, R] kit_progress(
+pub fn[Props, Msg, R] progress(
   h : @Ui.ViewCtx[Props],
   value~ : Double?,
   min~ : Double = 0.0,
@@ -2167,7 +2173,7 @@ pub fn[Props, Msg, R] kit_progress(
 }
 
 ///|
-#module("@effect/ui-kit/Progress")
+#module("effect/ui/kit/Progress")
 extern "js" fn ffi_kit_progress(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Progress"
 
 ///|
@@ -2308,7 +2314,7 @@ extern "js" fn ffi_slider_thumb(
 /// Render a single-thumb headless `@effect/ui-kit/Slider` inside an HTML `ViewCtx`.
 ///
 /// - **Extension**: Headless `@effect/ui-kit/Slider` component wrapper.
-pub fn[Props, Msg, R] kit_slider(
+pub fn[Props, Msg, R] slider(
   h : @Ui.ViewCtx[Props],
   value~ : Double,
   on_change~ : (Double) -> Msg,
@@ -2345,7 +2351,7 @@ pub fn[Props, Msg, R] kit_slider(
 }
 
 ///|
-#module("@effect/ui-kit/Slider")
+#module("effect/ui/kit/Slider")
 extern "js" fn ffi_kit_slider(h : @ffi.Js, opts : @ffi.Js) -> @ffi.Js = "Slider"
 
 ///|
@@ -2374,3 +2380,219 @@ extern "js" fn ffi_slider_opts(
   #|   if (key !== undefined) opts.key = key;
   #|   return opts;
   #| }
+
+///|
+/// Wall-clock time of day (`@effect/ui-kit/TimeField.TimeOfDay`).
+#derive(Eq, Debug)
+pub(all) struct TimeOfDay {
+  hour : Int32
+  minute : Int32
+  second : Int32
+}
+
+///|
+/// Construct a clamped `TimeOfDay` (`hour` in `0..23`, `minute`/`second` in `0..59`).
+///
+/// - **Extension**: Value constructor matching `@effect/ui-kit/TimeField.TimeOfDay`.
+pub fn TimeOfDay::make(
+  hour : Int32,
+  minute : Int32,
+  second~ : Int32 = 0,
+) -> TimeOfDay {
+  let h = if hour < 0 { 0 } else if hour > 23 { 23 } else { hour }
+  let m = if minute < 0 { 0 } else if minute > 59 { 59 } else { minute }
+  let s = if second < 0 { 0 } else if second > 59 { 59 } else { second }
+  { hour: h, minute: m, second: s, }
+}
+
+///|
+fn pad2(n : Int32) -> String {
+  if n < 10 {
+    "0" + n.to_string()
+  } else {
+    n.to_string()
+  }
+}
+
+///|
+/// Format a `TimeOfDay` as `"HH:MM"` or `"HH:MM:SS"` (24h) or `"HH:MM AM/PM"` (12h).
+///
+/// - **Extension**: Pure formatter matching `@effect/ui-kit/TimeField.formatTimeOfDay`.
+pub fn format_time_of_day(
+  time : TimeOfDay,
+  hour12~ : Bool = false,
+  show_seconds~ : Bool = false,
+) -> String {
+  let sec_part = if show_seconds { ":" + pad2(time.second) } else { "" }
+  if hour12 {
+    let suffix = if time.hour >= 12 { " PM" } else { " AM" }
+    let h12 = match time.hour % 12 {
+      0 => 12
+      v => v
+    }
+    pad2(h12) + ":" + pad2(time.minute) + sec_part + suffix
+  } else {
+    pad2(time.hour) + ":" + pad2(time.minute) + sec_part
+  }
+}
+
+///|
+/// Cardinal swipe gesture direction (`@effect/ui-kit/Swipe.Direction`).
+#derive(Eq, Debug)
+pub(all) enum SwipeDirection {
+  Left
+  Right
+  Up
+  Down
+}
+
+///|
+/// Detect whether a pointer drag `(dx, dy)` exceeds `threshold` along a cardinal `SwipeDirection`.
+///
+/// - **Extension**: Pure swipe direction helper complementing `@effect/ui-kit/Swipe`.
+pub fn detect_swipe(
+  dx : Double,
+  dy : Double,
+  threshold~ : Double = 40.0,
+) -> SwipeDirection? {
+  let ax = if dx < 0.0 { -dx } else { dx }
+  let ay = if dy < 0.0 { -dy } else { dy }
+  if ax >= ay && ax >= threshold {
+    Some(if dx > 0.0 { Right } else { Left })
+  } else if ay > ax && ay >= threshold {
+    Some(if dy > 0.0 { Down } else { Up })
+  } else {
+    None
+  }
+}
+
+///|
+/// File metadata checked by `validate_file_drop` (`@effect/ui-kit/FileDrop` `maxSize`).
+#derive(Eq, Debug)
+pub(all) struct FileDropEntry {
+  name : String
+  size_bytes : Int64
+  mime : String
+}
+
+///|
+/// Partition dropped files into `(accepted, rejected)` enforcing optional `max_size_bytes`.
+///
+/// - **Extension**: Pure file-size validator matching `@effect/ui-kit/FileDrop` `maxSize`.
+pub fn validate_file_drop(
+  files : ArrayView[FileDropEntry],
+  max_size_bytes? : Int64,
+) -> (Array[FileDropEntry], Array[FileDropEntry]) {
+  let accepted : Array[FileDropEntry] = []
+  let rejected : Array[FileDropEntry] = []
+  for f in files {
+    let ok = match max_size_bytes {
+      Some(limit) => f.size_bytes <= limit
+      None => true
+    }
+    if ok {
+      accepted.push(f)
+    } else {
+      rejected.push(f)
+    }
+  }
+  (accepted, rejected)
+}
+
+///|
+/// Return the first invalid field name in `field_order` from a `FormReport` (`FormFocusInvalid`).
+///
+/// - **Extension**: Pure helper matching `@effect/ui-kit/Form.FormFocusInvalid`.
+pub fn first_invalid_field(
+  report : @Ui.FormReport,
+  field_order : ArrayView[String],
+) -> String? {
+  for name in field_order {
+    match report.field_view(name) {
+      @Ui.Invalid(_, _) => return Some(name)
+      _ => ()
+    }
+  }
+  None
+}
+
+///|
+/// A toast notification entry managed by `ToasterState` (`@effect/ui-kit/Toaster`).
+#derive(Eq, Debug)
+pub(all) struct ToastItem {
+  id : String
+  title : String
+  description : String
+  urgent : Bool
+}
+
+///|
+/// Immutable headless toast notification queue (`ToasterState`).
+#derive(Eq, Debug)
+pub struct ToasterState {
+  priv next_seq : Int32
+  priv entries : Array[ToastItem]
+}
+
+///|
+/// Create an empty `ToasterState`.
+///
+/// - **Extension**: Pure toast queue constructor matching `opraying/ui/UiKit`.
+pub fn ToasterState::empty() -> ToasterState {
+  { next_seq: 1, entries: [], }
+}
+
+///|
+/// Push a new toast into `ToasterState`, returning `(next_state, toast_id)`.
+///
+/// - **Extension**: Immutable toast enqueue helper.
+pub fn ToasterState::push(
+  self : ToasterState,
+  title : String,
+  description~ : String = "",
+  urgent~ : Bool = false,
+) -> (ToasterState, String) {
+  let id = "toast-" + self.next_seq.to_string()
+  let next_entries = self.entries.copy()
+  next_entries.push({ id, title, description, urgent, })
+  ({ next_seq: self.next_seq + 1, entries: next_entries, }, id)
+}
+
+///|
+/// Dismiss a toast by `id`.
+///
+/// - **Extension**: Immutable toast dismissal helper.
+pub fn ToasterState::dismiss(self : ToasterState, id : String) -> ToasterState {
+  let next_entries = self.entries.filter(fn(t) { t.id != id })
+  { next_seq: self.next_seq, entries: next_entries, }
+}
+
+///|
+/// Clear all active toasts.
+///
+/// - **Extension**: Immutable toast clear helper.
+pub fn ToasterState::clear(self : ToasterState) -> ToasterState {
+  { next_seq: self.next_seq, entries: [], }
+}
+
+///|
+/// Return a snapshot of active `ToastItem`s in insertion order.
+///
+/// - **Extension**: Toast queue snapshot accessor.
+pub fn ToasterState::items(self : ToasterState) -> Array[ToastItem] {
+  self.entries.copy()
+}
+
+///|
+/// Decorate a toast item container with ARIA `role` (`"alert"` when urgent, `"status"` otherwise) and `aria-live`.
+///
+/// - **Extension**: ARIA live-region decorator matching `opraying/ui/UiKit.toast_item`.
+pub fn[Msg, R] toast_item(
+  el : @Ui.ViewBuilder[Msg, R],
+  item : ToastItem,
+) -> @Ui.ViewBuilder[Msg, R] {
+  el
+  .attr("role", if item.urgent { "alert" } else { "status" })
+  .attr("aria-live", if item.urgent { "assertive" } else { "polite" })
+  .attr("data-toast-id", item.id)
+}

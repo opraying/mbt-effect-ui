@@ -29,10 +29,22 @@ async test "Inspector diff compares JSON models and DevToolsServer constructs lo
   )
   let url = @Async.wait(url_eff)
   assert_eq(url, "http://127.0.0.1:4999")
-  let headless : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = @UiDevTools.dev_tools_headless_layer(
+  let headless : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = @UiDevTools.headless_layer(
     server=url,
     host="terminal",
     size=50,
+    max_entry_bytes=4096,
   )
   ignore(headless)
+  let headless_ws : @Effect.Layer[
+    @Effect.NoEnv,
+    Error,
+    @Effect.Provided[@Socket.WebSocketConstructor],
+  ] = @UiDevTools.headless_layer_websocket(
+    server=url,
+    host="native",
+    size=64,
+    max_entry_bytes=8192,
+  )
+  ignore(headless_ws)
 }

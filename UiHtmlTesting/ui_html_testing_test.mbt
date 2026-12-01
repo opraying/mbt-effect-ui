@@ -21,7 +21,7 @@ impl @UiTesting.HasTestHost for SsrEnv with fn test_host_cap(self) {
 
 ///|
 async test "HappyDomWindow renders SSR HTML and hydrates live container, plus Ssr.ssr verification" {
-  let comp : @Ui.UiComp[Unit, Int32, HydrateMsg, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Unit, Int32, HydrateMsg, @Effect.NoEnv] = @UiHtml.component(
     "HydratedCounter",
     model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
     init=fn(ctx) { ctx.set(5) },
@@ -31,10 +31,10 @@ async test "HappyDomWindow renders SSR HTML and hydrates live container, plus Ss
       }
     },
     view=fn(h, count) {
-      @UiHtml.html_div(h)
+      @UiHtml.div(h)
       .id("ssr-root")
       .children([
-        @UiHtml.html_button(h)
+        @UiHtml.button(h)
         .on("click", Bump)
         .text_child("Val:" + count.to_string()),
       ])
@@ -121,7 +121,7 @@ enum SsrAdtMsg {
 
 ///|
 async test "ssr_verify_typed adopts MoonBit ADT model and mount_by_id returns UiHtmlMountError" {
-  let adt_comp : @Ui.UiComp[Unit, SsrAdtModel, SsrAdtMsg, @Effect.NoEnv] = @UiHtml.html_component(
+  let adt_comp : @Ui.UiComp[Unit, SsrAdtModel, SsrAdtMsg, @Effect.NoEnv] = @UiHtml.component(
     "SsrAdtComp",
     init=fn(ctx) { ctx.set(Counted(12)) },
     update=fn(ctx, msg) {
@@ -138,7 +138,7 @@ async test "ssr_verify_typed adopts MoonBit ADT model and mount_by_id returns Ui
         Empty => "empty"
         Counted(n) => "adt:" + n.to_string()
       }
-      @UiHtml.html_button(h).on("click", AdtBump).text_child(txt)
+      @UiHtml.button(h).on("click", AdtBump).text_child(txt)
     },
     model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
   )
@@ -206,7 +206,7 @@ async test "Declarative CompQuery + provide_query hydrates SSR query without cli
     args_schema=@Ui.AnySchema::from(@Schema.string()),
     value_schema=@Ui.AnySchema::from(@Schema.string()),
   )
-  let base_comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+  let base_comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @UiHtml.component(
     "QuerySsrProfile",
     model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
     init=fn(ctx) { ctx.set(1) },
@@ -223,7 +223,7 @@ async test "Declarative CompQuery + provide_query hydrates SSR query without cli
         @Atom.Failure(_) => "Error"
         @Atom.Success(name) => name
       }
-      @UiHtml.html_p(h).id("profile-name").text_child(label)
+      @UiHtml.p(h).id("profile-name").text_child(label)
     },
   )
   let comp = base_comp.provide_query(profile_q)
@@ -305,15 +305,15 @@ impl @UiHtmlTesting.HasTestFiles for FilesScopeEnv with fn test_files_cap(self) 
 }
 
 ///|
-async test "TestFiles choose and test_files_dismiss settle pending html_pick commands" {
-  let comp : @Ui.UiComp[Unit, String, FilesMsg, @Effect.NoEnv] = @UiHtml.html_component(
+async test "TestFiles choose and test_files_dismiss settle pending pick commands" {
+  let comp : @Ui.UiComp[Unit, String, FilesMsg, @Effect.NoEnv] = @UiHtml.component(
     "FilePicker",
     init=fn(ctx) { ctx.set("idle") },
     update=fn(ctx, msg) {
       match msg {
         OpenPicker =>
           ctx.run_one(
-            @UiHtml.html_pick(fn(picked) { GotFiles(picked) }, accept=[".txt"]),
+            @UiHtml.pick(fn(picked) { GotFiles(picked) }, accept=[".txt"]),
           )
         GotFiles(picked) => {
           let names = picked.files().map(fn(f) { f.name() }).join(",")
@@ -329,9 +329,9 @@ async test "TestFiles choose and test_files_dismiss settle pending html_pick com
       }
     },
     view=fn(h, status) {
-      @UiHtml.html_div(h).children([
-        @UiHtml.html_button(h).on("click", OpenPicker).text_child("Attach"),
-        @UiHtml.html_span(h).text_child(status),
+      @UiHtml.div(h).children([
+        @UiHtml.button(h).on("click", OpenPicker).text_child("Attach"),
+        @UiHtml.span(h).text_child(status),
       ])
     },
   )
@@ -431,14 +431,14 @@ async fn[A] query_default_schema_roundtrip(
     },
     args_schema=@Ui.AnySchema::from(@Schema.string()),
   )
-  let comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @UiHtml.component(
     name,
     init=fn(ctx) { ctx.set(1) },
     update=fn(ctx, _msg : Unit) { ctx.set(ctx.model()) },
     queries=[q.comp_query("q", fn(p : String, _m : Int32) { Some(p) })],
     view=fn(h, _m) {
       let res : @Atom.AsyncResult[A, @Effect.NoError] = h.query_result("q")
-      @UiHtml.html_p(h).text_child(
+      @UiHtml.p(h).text_child(
         match res.view() {
           @Atom.Success(v) => label(v)
           _ => "..."
@@ -543,7 +543,7 @@ impl @UiHtmlTesting.HasTestGlobalEvents for GlobalSubEnv with fn test_global_eve
 
 ///|
 async test "DOM on_document_event and on_custom_event_typed subscriptions dispatch messages into update" {
-  let comp : @Ui.UiComp[Unit, Array[String], GlobalSubMsg, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Unit, Array[String], GlobalSubMsg, @Effect.NoEnv] = @UiHtml.component(
     "GlobalSubComp",
     init=fn(ctx) { ctx.set([]) },
     update=fn(ctx, msg) {
@@ -562,7 +562,7 @@ async test "DOM on_document_event and on_custom_event_typed subscriptions dispat
         @UiHtml.on_custom_event_typed("ping", fn(_) { Some(GotCustom) }),
       ]
     },
-    view=fn(h, log) { @UiHtml.html_div(h).text_child(log.join(",")) },
+    view=fn(h, log) { @UiHtml.div(h).text_child(log.join(",")) },
   )
   let prog : @Effect.Effect[Array[String], Error, GlobalSubEnv] = @Effect.gen(g => {
     let root = @UiTesting.mount_test_root(comp, ()).bind(g)
@@ -607,4 +607,37 @@ async test "DOM on_document_event and on_custom_event_typed subscriptions dispat
   )
   assert_true(events_log.iter().any(fn(s) { s.has_prefix("key:") }))
   assert_true(events_log.contains("custom:ping"))
+}
+
+///|
+test "UiHtmlTesting: HtmlLocator::role(expanded?), HtmlSceneCursor, and BrowserCase" {
+  let toggle : @Ui.UiComp[Unit, Bool, Unit, @Effect.NoEnv] = @UiHtml.component(
+    "ExpandToggle",
+    init=fn(ctx) { ctx.set(false) },
+    update=fn(ctx, _m) { ctx.set(!ctx.model()) },
+    view=fn(h, open) {
+      @UiHtml.button(h)
+      .attr("aria-expanded", if open { "true" } else { "false" })
+      .on("click", ())
+      .text_child(if open { "Close" } else { "Open" })
+    },
+  )
+  let loc_closed = @UiHtmlTesting.HtmlLocator::role(
+    "button",
+    name="Open",
+    expanded=false,
+  )
+  let loc_open = @UiHtmlTesting.HtmlLocator::role(
+    "button",
+    name="Close",
+    expanded=true,
+  )
+  let s = @UiHtmlTesting.HtmlSceneCursor::start(toggle, ())
+  let _ = s
+    .expect_exists(loc_closed)
+    .click(loc_closed)
+    .expect_exists(loc_open)
+    .expect_text(loc_open, "Close")
+  let c = @UiTesting.UiCase::make(name="opened", toggle, (), model=true)
+  assert_eq(c.name(), "ExpandToggle/opened")
 }

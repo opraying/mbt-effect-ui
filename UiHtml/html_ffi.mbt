@@ -1,15 +1,15 @@
 /// - **Overlay**: builder-values — JS FFI declarations for UiHtml overlay helpers.
 
 ///|
-#module("@effect/ui/html/Html")
+#module("effect/ui/html/Html")
 extern "js" fn ffi_html_class_names_0() -> String = "classNames"
 
 ///|
-#module("@effect/ui/html/Html")
+#module("effect/ui/html/Html")
 extern "js" fn ffi_html_class_names_1(t0 : @ffi.Js) -> String = "classNames"
 
 ///|
-#module("@effect/ui/html/Html")
+#module("effect/ui/html/Html")
 extern "js" fn ffi_html_class_names_2(t0 : @ffi.Js, t1 : @ffi.Js) -> String = "classNames"
 
 ///|

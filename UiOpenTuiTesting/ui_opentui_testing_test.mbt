@@ -20,6 +20,23 @@ async test "TestOpenTuiEvents simulates keypress and integrates with TestOpenTui
     @UiOpenTuiTesting.OpenTuiTestProvided,
     Error,
     @Effect.NoEnv,
-  ] = @UiOpenTuiTesting.opentui_test_layer(width=80, height=24)
+  ] = @UiOpenTuiTesting.layer(width=80, height=24)
   ignore(ot_layer)
+}
+
+///|
+async test "OpenTuiPlayCursor drives an OpenTUI component on TestHost" {
+  let comp : @Ui.UiComp[Unit, Int32, Unit, @Effect.NoEnv] = @UiOpenTui.component(
+    "PlayTuiComp",
+    init=fn(ctx) { ctx.set(0) },
+    update=fn(ctx, _m) { ctx.set(ctx.model() + 1) },
+    view=fn(h, n) {
+      @UiOpenTui.box(h).children([@UiOpenTui.text(h).text_child("Count:\{n}")])
+    },
+  )
+  let prog : @Effect.Effect[Unit, Error, @UiTesting.TestHostEnv] = @Effect.gen(g => {
+    let play = @UiOpenTuiTesting.OpenTuiPlayCursor::make(comp, ()).bind(g)
+    play.expect_text(@UiTesting.Locator::tag("text"), "Count:0").bind(g)
+  })
+  @Async.wait(@UiTesting.run_in_test_host(prog))
 }

@@ -5,7 +5,7 @@ enum HtmlMsg {
 
 ///|
 async test "Html component renders SSR HTML, safe serialized state, and formatted document" {
-  let page_comp : @Ui.UiComp[Unit, Int32, HtmlMsg, @Effect.NoEnv] = @UiHtml.html_component(
+  let page_comp : @Ui.UiComp[Unit, Int32, HtmlMsg, @Effect.NoEnv] = @UiHtml.component(
     "CounterPage",
     model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
     init=fn(ctx) { ctx.set(42) },
@@ -15,12 +15,12 @@ async test "Html component renders SSR HTML, safe serialized state, and formatte
       }
     },
     view=fn(h, count) {
-      @UiHtml.html_div(h)
+      @UiHtml.div(h)
       .id("counter-box")
       .class_name(@UiHtml.join_class_names(["panel", "", "active"]))
       .children([
-        @UiHtml.html_h1(h).text_child("Count"),
-        @UiHtml.html_button(h).on("click", Tick).text_child(count.to_string()),
+        @UiHtml.h1(h).text_child("Count"),
+        @UiHtml.button(h).on("click", Tick).text_child(count.to_string()),
       ])
     },
   )
@@ -76,13 +76,12 @@ enum AdtPageMsg {
 ///|
 async test "UiHtml ElemRef and ADT model with schema_from_json render cleanly to HTML" {
   let input_ref : @Ui.ElemRef[String] = @Ui.elem_ref("name-input")
-  let comp : @Ui.UiComp[Unit, AdtPageModel, AdtPageMsg, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Unit, AdtPageModel, AdtPageMsg, @Effect.NoEnv] = @UiHtml.component(
     "AdtModelPage",
     init=fn(ctx) { ctx.set(Active(7, "ada")) },
     update=fn(ctx, msg) {
       match msg {
-        FocusInput =>
-          ctx.run_one(@UiHtml.html_focus(input_ref, fn(_ok) { Focused }))
+        FocusInput => ctx.run_one(@UiHtml.focus(input_ref, fn(_ok) { Focused }))
         Focused => ctx.set(Idle)
       }
     },
@@ -91,9 +90,9 @@ async test "UiHtml ElemRef and ADT model with schema_from_json render cleanly to
         Idle => "idle"
         Active(n, s) => s + ":" + n.to_string()
       }
-      @UiHtml.html_div(h).children([
-        @UiHtml.html_input(h).ref_(input_ref).attr("value", label).children([]),
-        @UiHtml.html_button(h).on("click", FocusInput).text_child("Focus"),
+      @UiHtml.div(h).children([
+        @UiHtml.input(h).ref_(input_ref).attr("value", label).children([]),
+        @UiHtml.button(h).on("click", FocusInput).text_child("Focus"),
       ])
     },
     model_schema=@Ui.AnySchema::from(@Ui.schema_from_json()),
@@ -109,27 +108,27 @@ async test "UiHtml ElemRef and ADT model with schema_from_json render cleanly to
 }
 
 ///|
-test "html_class_names delegates to @effect/ui/html/Html.classNames across optional and multi-token inputs" {
-  assert_eq(@UiHtml.html_class_names([]), "")
-  assert_eq(@UiHtml.html_class_names([None, Some("")]), "")
-  assert_eq(@UiHtml.html_class_names([Some("btn")]), "btn")
+test "class_names delegates to @effect/ui/html/Html.classNames across optional and multi-token inputs" {
+  assert_eq(@UiHtml.class_names([]), "")
+  assert_eq(@UiHtml.class_names([None, Some("")]), "")
+  assert_eq(@UiHtml.class_names([Some("btn")]), "btn")
   assert_eq(
-    @UiHtml.html_class_names([Some("btn"), None, Some(""), Some("btn-primary")]),
+    @UiHtml.class_names([Some("btn"), None, Some(""), Some("btn-primary")]),
     "btn btn-primary",
   )
   assert_eq(
-    @UiHtml.html_class_names([Some("card"), Some("p-4"), None, Some("active")]),
+    @UiHtml.class_names([Some("card"), Some("p-4"), None, Some("active")]),
     "card p-4 active",
   )
 }
 
 ///|
-async test "html_server_serialize_state escapes script-breaking characters on SsrResult::state" {
-  let comp : @Ui.UiComp[Unit, String, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+async test "serialize_state escapes script-breaking characters on SsrResult::state" {
+  let comp : @Ui.UiComp[Unit, String, Unit, @Effect.NoEnv] = @UiHtml.component(
     "XssStatePage",
     init=fn(ctx) { ctx.set("<b></script>") },
     update=fn(ctx, _msg : Unit) { ctx.set(ctx.model()) },
-    view=fn(h, text) { @UiHtml.html_p(h).text_child(text) },
+    view=fn(h, text) { @UiHtml.p(h).text_child(text) },
     model_schema=@Ui.AnySchema::from(@Schema.string()),
   )
   let ssr_eff : @Effect.Effect[
@@ -138,7 +137,7 @@ async test "html_server_serialize_state escapes script-breaking characters on Ss
     @Effect.NoEnv,
   ] = @UiHtml.render_to_html(comp, ())
   let ssr = @Async.wait(ssr_eff)
-  let serialized = @UiHtml.html_server_serialize_state(ssr.state())
+  let serialized = @UiHtml.serialize_state(ssr.state())
   assert_eq(serialized, ssr.serialize_state())
   assert_false(serialized.contains("</script>"))
   assert_true(serialized.contains("\\u003c/script>"))
@@ -146,14 +145,14 @@ async test "html_server_serialize_state escapes script-breaking characters on Ss
 
 ///|
 async test "bool_attr renders a present boolean attribute and omits an absent one" {
-  let comp : @Ui.UiComp[Unit, Unit, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Unit, Unit, Unit, @Effect.NoEnv] = @UiHtml.component(
     "BoolAttrs",
     init=fn(ctx) { ctx.set(()) },
     update=fn(ctx, _) { ctx.set(()) },
     view=fn(h, _) {
-      @UiHtml.html_div(h).children([
-        @UiHtml.html_button(h).bool_attr("disabled", true).text_child("on"),
-        @UiHtml.html_button(h).bool_attr("disabled", false).text_child("off"),
+      @UiHtml.div(h).children([
+        @UiHtml.button(h).bool_attr("disabled", true).text_child("on"),
+        @UiHtml.button(h).bool_attr("disabled", false).text_child("off"),
       ])
     },
   )
@@ -179,12 +178,12 @@ enum Mode {
 
 ///|
 async test "a Model without model_schema is not shipped (client re-runs init) instead of corrupted" {
-  let comp : @Ui.UiComp[Unit, Mode, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Unit, Mode, Unit, @Effect.NoEnv] = @UiHtml.component(
     "EnumModel",
     init=fn(ctx) { ctx.set(Busy(3)) },
     update=fn(ctx, _) { ctx.set(Idle) },
     view=fn(h, m) {
-      @UiHtml.html_p(h).text_child(
+      @UiHtml.p(h).text_child(
         match m {
           Idle => "idle"
           Busy(n) => "busy \{n}"
@@ -213,11 +212,11 @@ struct Pos {
 
 ///|
 async test "a struct Model survives JSON, so it ships without model_schema" {
-  let comp : @Ui.UiComp[Pos, Pos, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Pos, Pos, Unit, @Effect.NoEnv] = @UiHtml.component(
     "StructModel",
     init=fn(ctx) { ctx.set({ x: ctx.props().x + 1, y: ctx.props().y, }) },
     update=fn(ctx, _) { ctx.set(ctx.model()) },
-    view=fn(h, m) { @UiHtml.html_p(h).text_child("\{m.x},\{m.y}") },
+    view=fn(h, m) { @UiHtml.p(h).text_child("\{m.x},\{m.y}") },
   )
   let ssr = @Async.wait(
     (
@@ -226,6 +225,8 @@ async test "a struct Model survives JSON, so it ships without model_schema" {
   )
   let state = ssr.serialize_state()
   assert_true(ssr.html().contains("2,2"))
+  assert_false(ssr.has_failures())
+  assert_eq(ssr.failures().length(), 0)
   assert_true(state.contains("\"/StructModel\":{\"x\":2,\"y\":2}"))
   assert_true(state.contains("\"~deferred\":[]"))
 }
@@ -297,9 +298,44 @@ test "UiHtml: DomWindow location helpers and DomElement attribute accessors" {
   assert_eq(empty_win.pathname(), "/")
   assert_eq(empty_win.search(), "")
   assert_eq(empty_win.hash(), "")
-
   let el = ffi_test_mock_element()
   assert_eq(el.get_attribute("data-hydrated"), None)
   el.set_attribute("data-hydrated", "true")
   assert_eq(el.get_attribute("data-hydrated"), Some("true"))
+}
+
+///|
+extern "js" fn ffi_mock_paste_payload() -> @Ui.DomEventPayload =
+  #| () => ({ value: "hello", selectionStart: 1, selectionEnd: 4, text: "clip", files: [new File(["abc"], "note.txt")] })
+
+///|
+extern "js" fn ffi_mock_file(name : String) -> @UiHtml.WebFile =
+  #| (name) => new File(["hello"], name)
+
+///|
+test "UiHtml: define_element, select_range, HtmlFiles::download, and selection/clipboard payload" {
+  let picker = @UiHtml.define_element("hex-color-picker")
+  assert_eq(picker.tag(), "hex-color-picker")
+  let h : @Ui.ViewCtx[Unit] = @Ui.ViewCtx::make(())
+  let node : @Ui.ViewNode[Unit, @Effect.NoEnv] = picker
+    .render(h)
+    .attr("data-test", "1")
+    .text_child("swatch")
+  assert_eq(node.text_of(), "swatch")
+  let inp_ref : @Ui.ElemRef[@UiHtml.DomElement] = @Ui.elem_ref("amount")
+  let _sel_cmd : @Ui.IssuedCmd[Bool, @Effect.NoEnv] = @UiHtml.select_range(
+    inp_ref,
+    fn(found) { found },
+    start=0,
+    end=5,
+  )
+  let _dl : @Effect.Effect[Unit, @Effect.NoError, @Effect.NoEnv] = @UiHtml.HtmlFiles::download(
+    ffi_mock_file("export.txt"),
+  )
+  let p = ffi_mock_paste_payload()
+  assert_eq(p.selection_start(), Some(1))
+  assert_eq(p.selection_end(), Some(4))
+  assert_eq(p.clipboard_text(), "clip")
+  assert_eq(p.file_count(), 1)
+  assert_eq(@UiHtml.payload_files(p).length(), 1)
 }

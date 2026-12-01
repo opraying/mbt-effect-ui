@@ -168,14 +168,14 @@ async test "bypass-VDOM Mount DOM bindings patch text/style/attr/class in O(1) w
   let base_slots = g.topology().slots().0
   let view_renders = Ref(0)
 
-  let comp : @Ui.UiComp[Unit, Int32, Unit, @Effect.NoEnv] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[Unit, Int32, Unit, @Effect.NoEnv] = @UiHtml.component(
     "HudMeter",
     init=fn(ctx) { ctx.set(0) },
     update=fn(ctx, _msg) { ctx.set(ctx.model() + 1) },
     view=fn(h, _m) {
       view_renders.val += 1
       @UiReactive.bind_elem(
-        @UiHtml.html_div(h).id("hud-box"),
+        @UiHtml.div(h).id("hud-box"),
         "hud-box",
         fn(el, gr) {
           ignore(
@@ -200,27 +200,27 @@ async test "bypass-VDOM Mount DOM bindings patch text/style/attr/class in O(1) w
         graph=g,
       ).children([
         @UiReactive.bind_text(
-          @UiHtml.html_span(h).id("hud-fps"),
+          @UiHtml.span(h).id("hud-fps"),
           "hud-fps",
           fps_sig.read_only(),
           graph=g,
         ).text_child("ssr-init"),
         @UiReactive.bind_style(
-          @UiHtml.html_span(h).id("hud-style"),
+          @UiHtml.span(h).id("hud-style"),
           "hud-style",
           "opacity",
           drag_sig.read_only().map(fn(on) { if on { "1" } else { "0.5" } }),
           graph=g,
         ).text_child(""),
         @UiReactive.bind_attr(
-          @UiHtml.html_span(h).id("hud-attr"),
+          @UiHtml.span(h).id("hud-attr"),
           "hud-attr",
           "data-badge",
           badge_sig.read_only(),
           graph=g,
         ).text_child(""),
         @UiReactive.bind_class(
-          @UiHtml.html_span(h).id("hud-cls"),
+          @UiHtml.span(h).id("hud-cls"),
           "hud-cls",
           "active",
           drag_sig.read_only(),

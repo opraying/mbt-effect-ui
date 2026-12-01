@@ -37,7 +37,7 @@ if [[ -z "${MOON_HOME:-}" ]]; then
 fi
 unset MOON_REGISTRY_API MOONCAKES_REGISTRY
 
-if [[ ! -d "${ROOT}/node_modules/@effect/ui" || ! -d "${ROOT}/node_modules/effect" || ! -x "${ROOT}/node_modules/.bin/rolldown" ]]; then
+if [[ ! -d "${ROOT}/node_modules/effect/dist/ui" || ! -x "${ROOT}/node_modules/.bin/rolldown" ]]; then
   echo "error: npm dependencies missing; run ./scripts/effect-ui-build.sh setup" >&2
   exit 1
 fi
@@ -217,14 +217,14 @@ pub fn make_e2e_app() -> @Ui.UiComp[Unit, E2EModel, E2EMsg, @Effect.NoEnv] {
     init=fn(ctx) { ctx.set(0) },
     update=fn(ctx, _msg : Unit) { ctx.set(ctx.model() + 1).emit(()) },
     view=fn(h, c) {
-      @UiHtml.html_button(h)
+      @UiHtml.button(h)
       .id("unit-btn")
       .on("click", ())
       .text_child("UnitBtn:" + c.to_string())
     },
   )
   let input_ref : @Ui.ElemRef[String] = @Ui.elem_ref("target-input")
-  let base : @Ui.UiComp[Unit, E2EModel, E2EMsg, @Effect.NoEnv] = @UiHtml.html_component(
+  let base : @Ui.UiComp[Unit, E2EModel, E2EMsg, @Effect.NoEnv] = @UiHtml.component(
     "BrowserE2EApp",
     init=fn(ctx) {
       ctx.set({ checked: false, unit_clicks: 0, focused: false, dialog_open: false, })
@@ -237,7 +237,7 @@ pub fn make_e2e_app() -> @Ui.UiComp[Unit, E2EModel, E2EMsg, @Effect.NoEnv] {
         FocusInput =>
           ctx
           .set(st)
-          .run_one(@UiHtml.html_focus(input_ref, fn(ok) { FocusDone(ok) }))
+          .run_one(@UiHtml.focus(input_ref, fn(ok) { FocusDone(ok) }))
         FocusDone(ok) => ctx.set({ ..st, focused: ok, })
         SetDialog(o) => ctx.set({ ..st, dialog_open: o, })
       }
@@ -255,67 +255,67 @@ pub fn make_e2e_app() -> @Ui.UiComp[Unit, E2EModel, E2EMsg, @Effect.NoEnv] {
         @Atom.Failure(_) => "Error"
         @Atom.Success(v) => v
       }
-      @UiHtml.html_div(h)
+      @UiHtml.div(h)
       .id("e2e-root")
       .children([
-        @UiHtml.html_p(h).id("banner-text").text_child(banner_txt),
-        @UiKit.kit_checkbox(
+        @UiHtml.p(h).id("banner-text").text_child(banner_txt),
+        @UiKit.checkbox(
           h,
           checked=st.checked,
           on_toggle=fn(c) { ToggleCb(c) },
           view=fn(parts) {
             parts
-            .root(@UiHtml.html_button(h).id("cb-btn"))
+            .root(@UiHtml.button(h).id("cb-btn"))
             .children([
-              parts.indicator(@UiHtml.html_span(h)).text_child("*"),
+              parts.indicator(@UiHtml.span(h)).text_child("*"),
               h.text("ToggleCB"),
             ])
           },
         ),
-        @UiHtml.html_span(h)
+        @UiHtml.span(h)
         .id("unit-count")
         .text_child(st.unit_clicks.to_string()),
         h.child_on(unit_child, (), on_emit=fn(_u : Unit) { Some(BumpUnit) }),
-        @UiHtml.html_input(h).id("target-input").ref_(input_ref).children([]),
-        @UiHtml.html_button(h)
+        @UiHtml.input(h).id("target-input").ref_(input_ref).children([]),
+        @UiHtml.button(h)
         .id("focus-btn")
         .on("click", FocusInput)
         .text_child("FocusInput"),
-        @UiHtml.html_span(h)
+        @UiHtml.span(h)
         .id("focus-ok")
         .text_child(if st.focused { "true" } else { "false" }),
-        @UiKit.kit_dialog(
+        @UiKit.dialog(
           h,
           open=st.dialog_open,
           modal=true,
           top_layer=true,
           on_open_change=fn(o) { SetDialog(o) },
           view=fn(parts) {
-            let portal = match parts.portal(@UiHtml.html_dialog(h)) {
+            let portal = match parts.portal(@UiHtml.div(h)) {
               Some(p) =>
                 p
                 .attr("data-testid", "demo-dialog")
                 .children([
                   parts
                   .popup(
-                    @UiHtml.html_div(h).attr(
+                    @UiHtml.div(h).attr(
                       "style",
                       "position: fixed; inset: 24px; background: white; padding: 16px;",
                     ),
                   )
                   .attr("data-testid", "demo-popup")
                   .children([
-                    parts.title(@UiHtml.html_h2(h)).text_child("DialogReady"),
+                    parts.title(@UiHtml.h2(h)).text_child("DialogReady"),
                     parts
-                    .close(@UiHtml.html_button(h).id("close-dialog"))
+                    .close(@UiHtml.button(h).id("close-dialog"))
                     .text_child("CloseDlg"),
                   ]),
                 ])
               None => @Ui.ViewNode::empty()
             }
-            @UiHtml.html_div(h).children([
+            @UiHtml.div(h).children([
               parts
-              .trigger(@UiHtml.html_button(h).id("open-dialog"))
+              .trigger(@UiHtml.button(h).id("open-dialog"))
               .text_child("OpenDlg"),
               portal,
             ])
@@ -460,7 +460,7 @@ fn main {
       }
     },
   )
-  let comp : @Ui.UiComp[BRRoute, BRRoute, BRMsg, @Ui.RouterProvided] = @UiHtml.html_component(
+  let comp : @Ui.UiComp[BRRoute, BRRoute, BRMsg, @Ui.RouterProvided] = @UiHtml.component(
     "BrowserRouterE2E",
     init=fn(ctx) { ctx.set(ctx.props()) },
     update=fn(ctx, msg) {
@@ -481,20 +481,20 @@ fn main {
         Home => "Home"
         Item(id) => "Item:" + id
       }
-      @UiHtml.html_div(h)
+      @UiHtml.div(h)
       .id("router-root")
       .children([
-        @UiHtml.html_p(h).id("route-label").text_child(label),
+        @UiHtml.p(h).id("route-label").text_child(label),
         h
         .el("a")
         .id("link-item-7")
         .attr("href", routes.print(Item("7")))
         .text_child("Link 7"),
-        @UiHtml.html_button(h)
+        @UiHtml.button(h)
         .id("push-item-99")
         .on("click", PushItem("99"))
         .text_child("Push 99"),
-        @UiHtml.html_button(h)
+        @UiHtml.button(h)
         .id("back-btn")
         .on("click", GoBack)
         .text_child("Back"),
@@ -693,7 +693,7 @@ async fn main {
     page.locator("#unit-btn").click().bind(g)
     page.locator("#unit-count").expect_text("1").bind(g)
 
-    // 4. ElemRef + html_focus real DOM activeElement
+    // 4. ElemRef + focus real DOM activeElement
     page.locator("#focus-btn").click().bind(g)
     page.locator("#focus-ok").expect_text("true").bind(g)
     let active_id = page

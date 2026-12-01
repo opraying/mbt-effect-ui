@@ -34,7 +34,7 @@ pub fn[N] elem_ref(name : String) -> ElemRef[N] {
 }
 
 ///|
-#module("@effect/ui/Renderer")
+#module("effect/ui/Renderer")
 extern "js" fn ffi_renderer_ref_make(name : String) -> @ffi.Js = "ref"
 
 ///|
@@ -81,7 +81,7 @@ pub fn[Msg, R] ViewNode::text(content : String) -> ViewNode[Msg, R] {
 }
 
 ///|
-#module("@effect/ui/View")
+#module("effect/ui/View")
 extern "js" fn ffi_view_text_raw(content : String) -> @ffi.Js = "text"
 
 ///|
@@ -110,7 +110,7 @@ pub fn[Msg, R] ViewNode::text_of(self : ViewNode[Msg, R]) -> String {
 }
 
 ///|
-#module("@effect/ui/View")
+#module("effect/ui/View")
 extern "js" fn ffi_view_text_of(node : @ffi.Js) -> String = "textOf"
 
 ///|
@@ -122,7 +122,7 @@ pub fn[Props] ViewCtx::make(props : Props) -> ViewCtx[Props] {
 }
 
 ///|
-#module("@effect/ui/View")
+#module("effect/ui/View")
 extern "js" fn ffi_view_make_helper(props : @ffi.Js) -> @ffi.Js = "makeHelper"
 
 ///|
@@ -272,7 +272,7 @@ pub fn[Msg, R] ViewBuilder::to_node(
 }
 
 ///|
-#module("@effect/ui/View")
+#module("effect/ui/View")
 extern "js" fn ffi_view_to_node(builder : @ffi.Js) -> @ffi.Js = "toNode"
 
 ///|
@@ -360,6 +360,56 @@ extern "js" fn ffi_builder_prop(
   value : @ffi.Js,
 ) -> @ffi.Js =
   #| (b, name, value) => b.prop(name, value)
+
+///|
+/// Set multiple string properties on the rendered element in a single call (`ElementBuilder.props`).
+///
+/// - **Extension**: Fluent batch property setter wrapping `@effect/ui/View.ElementBuilder.props`.
+pub fn[Msg, R] ViewBuilder::props_str(
+  self : ViewBuilder[Msg, R],
+  props : ArrayView[(String, String)],
+) -> ViewBuilder[Msg, R] {
+  let keys = FixedArray::makei(props.length(), fn(i) { props[i].0 })
+  let vals = FixedArray::makei(props.length(), fn(i) { props[i].1 })
+  ffi_builder_props_str(@ffi.js(self), keys, vals).cast()
+}
+
+///|
+extern "js" fn ffi_builder_props_str(
+  b : @ffi.Js,
+  keys : FixedArray[String],
+  vals : FixedArray[String],
+) -> @ffi.Js =
+  #| (b, keys, vals) => {
+  #|   const o = Object.create(null);
+  #|   for (let i = 0; i < keys.length; i++) o[keys[i]] = vals[i];
+  #|   return b.props(o);
+  #| }
+
+///|
+/// Set multiple string attributes on the rendered element in a single call (`ElementBuilder.attrs`).
+///
+/// - **Extension**: Fluent batch attribute setter wrapping `@effect/ui/View.ElementBuilder.attrs`.
+pub fn[Msg, R] ViewBuilder::attrs(
+  self : ViewBuilder[Msg, R],
+  attrs : ArrayView[(String, String)],
+) -> ViewBuilder[Msg, R] {
+  let keys = FixedArray::makei(attrs.length(), fn(i) { attrs[i].0 })
+  let vals = FixedArray::makei(attrs.length(), fn(i) { attrs[i].1 })
+  ffi_builder_attrs(@ffi.js(self), keys, vals).cast()
+}
+
+///|
+extern "js" fn ffi_builder_attrs(
+  b : @ffi.Js,
+  keys : FixedArray[String],
+  vals : FixedArray[String],
+) -> @ffi.Js =
+  #| (b, keys, vals) => {
+  #|   const o = Object.create(null);
+  #|   for (let i = 0; i < keys.length; i++) o[keys[i]] = vals[i];
+  #|   return b.attrs(o);
+  #| }
 
 ///|
 /// Set the `id` attribute on the element.
@@ -665,6 +715,61 @@ pub fn DomEventPayload::key(self : DomEventPayload) -> String {
 pub fn DomEventPayload::checked(self : DomEventPayload) -> Bool {
   ffi_payload_bool(@ffi.js(self), "checked")
 }
+
+///|
+/// Read the UTF-16 `selectionStart` offset from an input/textarea/selectionchange event payload.
+///
+/// - **Upstream**: `effect/ui/html/Html.SelectionPayload.selectionStart`
+pub fn DomEventPayload::selection_start(self : DomEventPayload) -> Int32? {
+  let raw = ffi_payload_raw(@ffi.js(self), "selectionStart")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(ffi_payload_int(raw))
+  }
+}
+
+///|
+/// Read the UTF-16 `selectionEnd` offset from an input/textarea/selectionchange event payload.
+///
+/// - **Upstream**: `effect/ui/html/Html.SelectionPayload.selectionEnd`
+pub fn DomEventPayload::selection_end(self : DomEventPayload) -> Int32? {
+  let raw = ffi_payload_raw(@ffi.js(self), "selectionEnd")
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(ffi_payload_int(raw))
+  }
+}
+
+///|
+/// Read the plain clipboard `text` from a `paste` event payload (`""` if absent).
+///
+/// - **Upstream**: `effect/ui/html/Html.PastePayload.text`
+pub fn DomEventPayload::clipboard_text(self : DomEventPayload) -> String {
+  ffi_payload_str(@ffi.js(self), "text")
+}
+
+///|
+/// Return the number of `File` entries attached to a file input `change`, clipboard `paste`, or `drop` event payload.
+///
+/// - **Upstream**: `effect/ui/html/Html.PastePayload.files`
+pub fn DomEventPayload::file_count(self : DomEventPayload) -> Int32 {
+  @ffi.ffi_to_int32(ffi_payload_file_count_raw(@ffi.js(self)))
+}
+
+///|
+extern "js" fn ffi_payload_raw(p : @ffi.Js, field : String) -> @ffi.Js =
+  #| (p, k) => (p ? p[k] : undefined)
+
+///|
+fn ffi_payload_int(v : @ffi.Js) -> Int32 {
+  @ffi.ffi_to_int32(v)
+}
+
+///|
+extern "js" fn ffi_payload_file_count_raw(p : @ffi.Js) -> @ffi.Js =
+  #| (p) => (p && Array.isArray(p.files) ? p.files.length : 0)
 
 ///|
 extern "js" fn ffi_payload_str(p : @ffi.Js, field : String) -> String =

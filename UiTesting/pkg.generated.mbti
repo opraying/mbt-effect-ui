@@ -2,6 +2,7 @@
 package "opraying/effect-ui/UiTesting"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "opraying/effect-ui/Ui",
   "opraying/effect/Effect",
@@ -11,11 +12,11 @@ import {
 // Values
 pub fn[A] case_is_case(A) -> Bool
 
-pub fn[C, T] case_make(C, T) -> CaseMakeOut
-
 pub fn locator_all(tag? : String, attrs? : @json.Json, text? : String, Locator) -> Array[@Schema.Unknown]
 
 pub fn locator_attr(String, value? : String) -> Locator
+
+pub fn locator_class_name(String) -> Locator
 
 pub fn locator_elements(tag? : String, attrs? : @json.Json, text? : String) -> Array[@Schema.Unknown]
 
@@ -24,6 +25,8 @@ pub fn[V] locator_fire(fire~ : (String, @Schema.Unknown) -> Unit, tag? : String,
 pub fn locator_get(tag? : String, attrs? : @json.Json, text? : String, Locator) -> @Schema.Unknown
 
 pub fn locator_inside(Locator, Locator) -> Locator
+
+pub fn locator_not_(Locator) -> Locator
 
 pub fn locator_query(tag? : String, attrs? : @json.Json, text? : String, Locator) -> @Schema.Unknown?
 
@@ -37,23 +40,15 @@ pub fn locator_text_of(tag? : String, attrs? : @json.Json, text? : String) -> St
 
 pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] mount_test_root(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props) -> @Effect.Effect[TestRoot[Model, Msg], E, R]
 
-pub fn[R : @Effect.HasScope + HasTestHost] play_from_case(Case) -> @Effect.Effect[Play, Error, R]
-
 pub fn[A] run_in_test_host(@Effect.Effect[A, Error, TestHostEnv]) -> @Effect.Effect[A, Error, @Effect.NoEnv]
 
 pub fn scene_children(Node, component? : SceneComponent) -> Array[Child]
 
-pub fn scene_fallback(Node, UiTestingAny, UiTestingFailure) -> Node?
-
-pub fn[C, E, R : @Effect.HasScope] scene_make(C, Props) -> @Effect.Effect[Steps, E, R]
-
-pub fn[C] scene_start(C, Props) -> Steps
+pub fn scene_fallback(Node, ChildTarget, UiTestingFailure) -> Node?
 
 pub fn[C, E, R] story_check(C, Props, runs? : Int32, concurrency? : Int32, size? : Int32, max_discards? : Int32, max_shrinks? : Int32, replay? : String) -> @Effect.Effect[Unit, E, R]
 
-pub fn[C] story_explore(C, Props, ExploreOptions) -> Explored
-
-pub fn[C] story_from_log(C, ArrayView[StoryEntriesItem], path? : String) -> Replay
+pub fn story_from_log(Headless, ArrayView[StoryEntriesItem], path? : String) -> Replay
 
 pub fn[C, E, R : @Effect.HasScope] story_make(C, Props) -> @Effect.Effect[Steps, E, R]
 
@@ -61,9 +56,9 @@ pub fn[Props, Model, Msg, RIn, E, R : @Effect.HasScope] story_open(@Ui.UiComp[Pr
 
 pub fn story_parts(Headless, StoryRecord) -> @Schema.Unknown
 
-pub fn[C] story_start(C, Props) -> Steps
-
 pub fn[E, R : HasTestHost] test_host() -> @Effect.Effect[TestHost, E, R]
+
+pub fn[E, R : HasTestHost] test_host_expect_failure(String) -> @Effect.Effect[Array[ChildFailure], E, R]
 
 pub fn[E, R : HasTestHost] test_host_expect_problem(String) -> @Effect.Effect[Array[TestHostExpectProblemResultItem], E, R]
 
@@ -75,7 +70,7 @@ pub fn[E, RIn] test_host_layer(budget? : Int32, log_size? : Int32) -> @Effect.La
 
 pub fn test_host_make_host() -> TestHostMakeHostOut
 
-pub fn[E, R : @Effect.HasScope + HasTestHost] test_host_mount(Members, TestHostProps, query? : @json.Json) -> @Effect.Effect[UiTestingTestRoot, E, R]
+pub fn[E, R : @Effect.HasScope + HasTestHost] test_host_mount(Members, PropsInput, query? : @json.Json) -> @Effect.Effect[UiTestingTestRoot, E, R]
 
 pub fn[E, R : HasTestHost] test_host_set_online(Bool) -> @Effect.Effect[Unit, E, R]
 
@@ -98,6 +93,12 @@ pub fn[E, R : HasTestQuery] test_query_set_online(Bool) -> @Effect.Effect[Unit, 
 pub fn[E, R : HasTestQuery] test_query_set_visible(Bool) -> @Effect.Effect[Unit, E, R]
 
 // Errors
+pub(all) suberror ChildFailed {
+  ChildFailed(message~ : String, raw~ : @Effect.RawError)
+}
+pub fn ChildFailed::from_raw(@Effect.RawError) -> Self
+pub impl Show for ChildFailed
+
 pub(all) suberror ProblemsError {
   ProblemsError(message~ : String, raw~ : @Effect.RawError)
 }
@@ -121,27 +122,22 @@ pub impl Show for SettleError
 pub type Args
 
 #external
-pub type Case
-
-#external
-pub type CaseMakeOut
-
-#external
 pub type Child
+
+#external
+pub type ChildFailure
+pub fn ChildFailure::cause(Self) -> @Effect.CauseRaw
+pub fn ChildFailure::in_(Self) -> String
+pub fn ChildFailure::path(Self) -> String
+
+#external
+pub type ChildTarget
 
 #external
 pub type Clock
 
 #external
 pub type Entry
-
-#external
-pub type ExploreOptions
-
-#external
-pub type Explored
-pub fn Explored::closed(Self) -> Bool
-pub fn Explored::states(Self) -> Double
 
 #external
 pub type Fetch
@@ -157,6 +153,18 @@ pub type Headless
 
 #external
 pub type Locator
+pub fn Locator::and_(Self, Self) -> Self
+pub fn Locator::attr(String, value? : String) -> Self
+pub fn Locator::class_name(String) -> Self
+pub fn Locator::inside(Self, Self) -> Self
+pub fn Locator::make(String, ArrayView[LocatorAllItem]) -> Self
+pub fn Locator::not_(Self) -> Self
+pub fn Locator::tag(String) -> Self
+pub fn Locator::test_id(String) -> Self
+pub fn Locator::text(String, exact? : Bool) -> Self
+
+#external
+pub type LocatorAllItem
 
 #external
 pub type Members
@@ -169,16 +177,18 @@ pub type Pending
 
 #external
 pub type Play
-pub fn[R : @Effect.HasScope + HasTestHost] Play::make(Members, PlayProps) -> @Effect.Effect[Self, Error, R]
+pub fn[R : @Effect.HasScope + HasTestHost] Play::make(Members, PropsInput) -> @Effect.Effect[Self, Error, R]
 
 #external
 pub type PlayCursor
-
-#external
-pub type PlayProps
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] PlayCursor::custom(@Ui.UiComp[Props, Model, Msg, @Effect.NoEnv], Props, bubbles? : (String) -> Bool) -> @Effect.Effect[Self, E, R]
+pub fn[Props, Model, Msg, E, R : @Effect.HasScope + HasTestHost] PlayCursor::from_case(UiCase[Props, Model, Msg]) -> @Effect.Effect[Self, E, R]
 
 #external
 pub type Props
+
+#external
+pub type PropsInput
 
 #external
 pub type ReadonlySet
@@ -190,6 +200,23 @@ pub type Replay
 pub type SceneComponent
 
 #external
+pub type SceneCursor[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::click(Self[Props, Model, Msg], Locator) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::click_text(Self[Props, Model, Msg], String) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::expect_count(Self[Props, Model, Msg], Locator, Int32) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::expect_exists(Self[Props, Model, Msg], Locator) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::expect_ignored(Self[Props, Model, Msg]) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::expect_none(Self[Props, Model, Msg]) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::expect_text(Self[Props, Model, Msg], Locator, String) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::fire(Self[Props, Model, Msg], Locator, String, payload? : @json.Json) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] SceneCursor::given(Self[Props, Model, Msg], Model) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg, RComp, E, R : @Effect.HasScope] SceneCursor::make(@Ui.UiComp[Props, Model, Msg, RComp], Props) -> @Effect.Effect[Self[Props, Model, Msg], E, R]
+pub fn[Props, Model, Msg] SceneCursor::props(Self[Props, Model, Msg], Props) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg, Args, R] SceneCursor::resolve_cmd(Self[Props, Model, Msg], @Ui.CmdDef[Args, Msg, R], Msg) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg, Args, A, E, R] SceneCursor::resolve_service(Self[Props, Model, Msg], @Ui.CmdService[Args, A, E, R], A) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg, R] SceneCursor::start(@Ui.UiComp[Props, Model, Msg, R], Props) -> Self[Props, Model, Msg]
+
+#external
 pub type Service
 
 #external
@@ -197,21 +224,39 @@ pub type Steps
 
 #external
 pub type StoryCursor[Model, Msg]
+pub fn[Model, Msg] StoryCursor::check(Self[Model, Msg], (Model) -> Bool, label? : String) -> Self[Model, Msg]
+pub fn[Model, Msg, Args, A, R] StoryCursor::expect_has_cmd(Self[Model, Msg], @Ui.CmdDef[Args, A, R]) -> Self[Model, Msg]
 pub fn[Model, Msg] StoryCursor::expect_none(Self[Model, Msg]) -> Self[Model, Msg]
+pub fn[Props, Model, Msg, R] StoryCursor::explore(@Ui.UiComp[Props, Model, Msg, R], Props, ArrayView[Msg], depth~ : Int32, states? : Int32, transition? : (StoryTransition[Model, Msg]) -> Bool, invariant? : (Model) -> Bool) -> StoryExplored
 pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::fail_service(Self[Model, Msg], @Ui.CmdService[Args, A, E, RCmd], E) -> Self[Model, Msg]
+pub fn[Model, Msg] StoryCursor::given(Self[Model, Msg], Model) -> Self[Model, Msg]
 pub fn[Props, Model, Msg, A, E] StoryCursor::keep_pending(Self[Model, Msg], @Ui.QuerySlot[Props, Model, A, E]) -> Self[Model, Msg]
 pub fn[Props, Model, Msg, A, E] StoryCursor::load_failed(Self[Model, Msg], @Ui.QuerySlot[Props, Model, A, E], E) -> Self[Model, Msg]
 pub fn[Props, Model, Msg, A, E] StoryCursor::loaded(Self[Model, Msg], @Ui.QuerySlot[Props, Model, A, E], A) -> Self[Model, Msg]
 pub fn[Model, Msg] StoryCursor::model(Self[Model, Msg]) -> Model
+pub fn[Props, Model, Msg] StoryCursor::props(Self[Model, Msg], Props) -> Self[Model, Msg]
 pub fn[Args, A, RCmd, Model, Msg] StoryCursor::resolve_cmd(Self[Model, Msg], @Ui.CmdDef[Args, A, RCmd], A) -> Self[Model, Msg]
 pub fn[Args, A, E, RCmd, Model, Msg] StoryCursor::resolve_service(Self[Model, Msg], @Ui.CmdService[Args, A, E, RCmd], A) -> Self[Model, Msg]
 pub fn[Model, Msg] StoryCursor::send(Self[Model, Msg], Msg) -> Self[Model, Msg]
+pub fn[Props, Model, Msg, RIn] StoryCursor::start(@Ui.UiComp[Props, Model, Msg, RIn], Props) -> Self[Model, Msg]
 
 #external
 pub type StoryEntriesItem
 
+#derive(Eq, @debug.Debug)
+pub(all) struct StoryExplored {
+  states : Int32
+  closed : Bool
+}
+
 #external
 pub type StoryRecord
+
+pub(all) struct StoryTransition[Model, Msg] {
+  before : Model
+  message : Msg
+  after : Model
+}
 
 #external
 pub type Stub
@@ -221,7 +266,9 @@ pub type TestHost
 pub fn TestHost::busy(Self) -> Bool
 pub fn TestHost::drain(Self, Double) -> Bool
 pub fn TestHost::draining_clock(Self, current_time_millis_unsafe~ : () -> Double, current_time_millis~ : @Effect.Effect[Double, @Effect.NoError, @Effect.NoEnv], current_time_nanos_unsafe~ : () -> Int64, current_time_nanos~ : @Effect.Effect[Int64, @Effect.NoError, @Effect.NoEnv], monotonic_time_nanos_unsafe~ : () -> Int64, monotonic_time_nanos~ : @Effect.Effect[Int64, @Effect.NoError, @Effect.NoEnv], sleep~ : (@Effect.Duration) -> @Effect.Effect[Unit, @Effect.NoError, @Effect.NoEnv], @Effect.Context) -> Clock
+pub fn TestHost::expect_failure(Self, String) -> Array[ChildFailure]
 pub fn TestHost::expect_problem(Self, String) -> Array[UiTestingAny]
+pub fn TestHost::failures(Self) -> Array[ChildFailure]
 pub fn TestHost::pending(Self) -> Array[Pending]
 pub fn TestHost::problems(Self) -> Array[UiTestingAny]
 pub fn TestHost::ran(Self) -> Double
@@ -242,9 +289,6 @@ pub type TestHostExpectProblemResultItem
 
 #external
 pub type TestHostMakeHostOut
-
-#external
-pub type TestHostProps
 
 pub struct TestHostProvided {
   renderer : @Effect.Provided[@Ui.Renderer]
@@ -291,6 +335,11 @@ pub fn[Model, Msg] TestRoot::log_count(Self[Model, Msg]) -> Int32
 pub fn[Model, Msg] TestRoot::model(Self[Model, Msg]) -> Model
 pub fn[Model, Msg] TestRoot::send(Self[Model, Msg], Msg) -> Unit
 pub fn[Model, Msg] TestRoot::text(Self[Model, Msg]) -> String
+
+#external
+pub type UiCase[Props, Model, Msg]
+pub fn[Props, Model, Msg, R] UiCase::make(name~ : String, @Ui.UiComp[Props, Model, Msg, R], Props, model? : Model, messages? : ArrayView[Msg], layer? : @Effect.Layer[R, Error, @Effect.NoEnv]) -> Self[Props, Model, Msg]
+pub fn[Props, Model, Msg] UiCase::name(Self[Props, Model, Msg]) -> String
 
 #external
 pub type UiTestingAny

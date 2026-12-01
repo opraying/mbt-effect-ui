@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 — 2026-12-01
+
+- **Breaking**:
+  - Upgraded upstream Effect UI snapshot uniformly to `Effect-TS/effect@4641c9c7` (`effect@4641c9c7`, `@effect/ui-devtools@4641c9c7`, `@effect/ui-opentui@4641c9c7`, `@effect/ui-native@4641c9c7`, `@effect/platform-browser@4641c9c7`, `@effect/platform-node@4641c9c7`) and upgraded `opraying/effect` dependency to `0.8.0`.
+  - Replaced uncallable raw opaque `*OptionsHandle` generated functions in `UiKit`, `UiTesting`, `UiHtml`, `UiOpenTui`, and `Ui` with ergonomic strongly-typed MoonBit builders and `*Parts` wrappers.
+- **Added**:
+  - **Un-skipped `effect/ui/UiAtom`** (`Ui`): typed `SharedAtom`, `WritableSharedAtom`, `AtomFamilyKey`, `WritableAtomFamilyKey` (`set`, `refresh`), `CompRead` declarative `reads` entries, and `ViewCtx`/`UpdateCtx`/`EmitUpdateCtx::read_shared`.
+  - **New `@effect/ui-native` packages**: `UiNative` (`component`, `emit_component`, `view`, `text`, `scroll`, `input`, `clear_input`, `set_input_selection`), `UiNativeKit` (all 35 kit modules + typed `pressable`, `pan`, `Animation`, `virtual_list`, `stack`, `modal`, `safe_area`, `drawer`, `image`, `refresh_control`, and device APIs), and `UiNativeTesting` (`TestDevice`, `NativePlatform`, `android_layer`, `ios_layer`, `layer_for`).
+  - **`Ui` overlays**: `Feature` (`make`, `is_service`, `to_layer`, `to_layer_comp`, `render`), `QueryPersistence::layer_kvs`, `StreamQueryKey`/`BoundStreamQuery` + `persist`/`reactivity_keys` on `QueryKey`/`BoundQuery`, `Virtualizer` (`ScrollTarget`, `ScrollAlign`, `ScrollBehavior`, `ScrollTo`, `VirtualProps`, `VirtualPlan`, `VirtualEvents`), `#11188` `ViewCtx::keep_alive`/`keep_alive_while` + `KeepAliveScope`, `Root::{set_props, send, model, path, session, adopted}`, and `Renderer::slow_phases` (`SlowPhase`).
+  - **`UiHtml` & `UiHtmlTesting` overlays**: `define_element` (`CustomElement`), `select_range` (`HtmlCommand.select`), `HtmlFiles::download`, `DomEventPayload::{selection_start, selection_end, clipboard_text, file_count}`, `payload_files`, `img`/`fieldset`/`legend` builders, `HtmlLocator::role(expanded?)`, `BrowserCase::mount`, and `HtmlSceneCursor`.
+  - **`UiKit` overlay expansion**: ergonomic typed builders & `*Parts` for 30 additional upstream kit modules (`alert_dialog`, `menu`, `menubar`, `context_menu`, `combobox`, `autocomplete`, `calendar`, `range_calendar`, `date_field`, `date_picker`, `drawer`, `DismissalReason`, `navigation_menu`, `number_field`, `otp_field`, `sortable_list`, `scroll_area`, `toolbar`, `toggle`, `toggle_group`, `toast_provider`, `time_field`, `avatar`, `meter`, `separator`, `field`, `fieldset`, `form`, `virtual_list`, `virtual_grid`).
+  - **`UiTesting`, `UiOpenTui`, `UiOpenTuiTesting`, `UiDevTools` overlays**: `StoryCursor::{start, explore, check, props, given, expect_has_cmd}`, `SceneCursor`, `UiCase`, `PlayCursor::{from_case, custom}`, `OpenTuiCommand` clipboard helpers (`write_clipboard_text`, `read_clipboard_text`, `clear_clipboard`, `quit_cmd`), `OpenTuiPlayCursor`, and `DevToolsHeadless` (`headless_layer`, `headless_layer_websocket` with `max_entry_bytes`).
+
 ## 0.7.3 — 2026-11-30
 
 - **Added**:

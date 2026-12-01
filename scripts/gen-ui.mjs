@@ -265,6 +265,9 @@ const PKG_LAYER = {
   UiOpenTui: 12,
   UiOpenTuiTesting: 13,
   UiDevTools: 13,
+  UiNative: 12,
+  UiNativeKit: 13,
+  UiNativeTesting: 13,
 }
 const canDependOn = (fromPkg, toPkg) =>
   fromPkg !== toPkg && (PKG_LAYER[toPkg] ?? 0) < (PKG_LAYER[fromPkg] ?? 9)
@@ -3611,7 +3614,8 @@ export function generatePackageCode({ pkgName, moduleSpecs, ir, handOverlay, isA
     const fam = cands.find(
       (c) =>
         (pkgName.startsWith("UiOpenTui") && c.pkg === "UiOpenTui") ||
-        (pkgName.startsWith("UiHtml") && c.pkg === "UiHtml"),
+        (pkgName.startsWith("UiHtml") && c.pkg === "UiHtml") ||
+        (pkgName.startsWith("UiNative") && c.pkg === "UiNative"),
     )
     const c = fam ?? (() => {
       const low = Math.min(...cands.map((x) => PKG_LAYER[x.pkg] ?? 9))

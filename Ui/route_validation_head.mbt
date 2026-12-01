@@ -163,11 +163,11 @@ pub fn UiRoute::make(
 }
 
 ///|
-#module("@effect/ui/Route")
+#module("effect/ui/Route")
 extern "js" fn ffi_route_make_plain(path : String) -> @ffi.Js = "make"
 
 ///|
-#module("@effect/ui/Route")
+#module("effect/ui/Route")
 extern "js" fn ffi_route_make_opts(path : String, opts : @ffi.Js) -> @ffi.Js = "make"
 
 ///|
@@ -217,7 +217,7 @@ pub fn UiRoutes::union(routes : ArrayView[(String, UiRoute)]) -> UiRoutes {
 }
 
 ///|
-#module("@effect/ui/Route")
+#module("effect/ui/Route")
 extern "js" fn ffi_route_union(rec : @ffi.Js) -> @ffi.Js = "union"
 
 ///|
@@ -321,6 +321,14 @@ pub fn[R] TypedRoutes::parse(self : TypedRoutes[R], href : String) -> R? {
 /// - **Extension**: Canonical ADT route printer on `TypedRoutes`.
 pub fn[R] TypedRoutes::print(self : TypedRoutes[R], route : R) -> String {
   self.raw.print((self.encode)(route))
+}
+
+///|
+/// Print a typed route `R` to its URL path string (alias for `TypedRoutes::print`, matching upstream `Route.href`).
+///
+/// - **Extension**: Typed route href formatter over `TypedRoutes::print`.
+pub fn[R] TypedRoutes::href(self : TypedRoutes[R], route : R) -> String {
+  self.print(route)
 }
 
 ///|
@@ -466,7 +474,7 @@ pub fn[E, RIn] router_memory_layer(
 }
 
 ///|
-#module("@effect/ui/Router")
+#module("effect/ui/Router")
 extern "js" fn ffi_router_memory(opts : @ffi.Js) -> @ffi.Js = "memory"
 
 ///|
@@ -500,7 +508,7 @@ pub fn[Env : HasPush] router_push_route(
 }
 
 ///|
-#module("@effect/ui/Router")
+#module("effect/ui/Router")
 extern "js" fn ffi_router_push_exec(
   routes : @ffi.Js,
   route : @ffi.Js,
@@ -573,7 +581,7 @@ pub fn[E, R : HasRouter] router_current(
 }
 
 ///|
-#module("@effect/ui/Router")
+#module("effect/ui/Router")
 extern "js" fn ffi_router_current_route(routes : @ffi.Js) -> @ffi.Js = "currentRoute"
 
 ///|
@@ -589,8 +597,236 @@ pub fn[Msg, Env : HasRouter] router_blocked_sub(
 }
 
 ///|
-#module("@effect/ui/Router")
+#module("effect/ui/Router")
 extern "js" fn ffi_router_blocked_exec(key : String) -> @ffi.Js = "blocked"
+
+///|
+/// Information about a navigation attempt intercepted by `router_blocked_on_sub`.
+#derive(Eq, Debug)
+pub(all) struct BlockedAttempt {
+  kind : String
+  url : String
+}
+
+///|
+/// Build a navigation-blocking Subscription (`Router.blocked(key, f)`) that reports each blocked attempt.
+///
+/// - **Extension**: Navigation-blocking subscription helper with attempt callback over `@effect/ui/Router.blocked`.
+pub fn[Msg, Env : HasRouter] router_blocked_on_sub(
+  key : String,
+  on_blocked : (BlockedAttempt) -> Msg,
+) -> SubItem[Msg, Env] {
+  let _cap : (Env) -> @Effect.Provided[Router] = HasRouter::router_cap
+  ignore(_cap)
+  ffi_router_blocked_with_cb(key, fn(attempt : @ffi.Js) -> @ffi.Js {
+    let kind = ffi_attempt_kind(attempt)
+    let url = ffi_attempt_url(attempt)
+    @ffi.box_value(on_blocked({ kind, url, }))
+  }).cast()
+}
+
+///|
+#module("effect/ui/Router")
+extern "js" fn ffi_router_blocked_with_cb(
+  key : String,
+  cb : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js = "blocked"
+
+///|
+extern "js" fn ffi_attempt_kind(a : @ffi.Js) -> String =
+  #| (a) => String(a?._tag ?? a?.kind ?? "")
+
+///|
+extern "js" fn ffi_attempt_url(a : @ffi.Js) -> String =
+  #| (a) => String(a?.url ?? "")
+
+///|
+/// A settled navigation event emitted by `router_settled_sub` (`Router.Settled`).
+#derive(Eq, Debug)
+pub(all) struct SettledNav {
+  url : String
+  from : String
+  index : Int32
+  quiet : Bool
+  scroll : Bool
+}
+
+///|
+/// Subscribe to `router.settled` events (replaying the latest settled navigation, then emitting subsequent settles).
+///
+/// - **Extension**: Typed subscription over `Router.settled` stream.
+pub fn[Msg, Env : HasRouter] router_settled_sub(
+  on_settled : (SettledNav) -> Msg,
+) -> SubItem[Msg, Env] {
+  let _cap : (Env) -> @Effect.Provided[Router] = HasRouter::router_cap
+  ignore(_cap)
+  SubItem::make("@opraying/effect-ui/Router/settled", fn() {
+    let r_eff : @Effect.Effect[Router, @Effect.NoError, Env] = router()
+    let stream_eff = @ffi.js(
+      r_eff.map(fn(r) { ffi_router_get_settled(@ffi.js(r)) }),
+    )
+    let raw_stream = ffi_stream_unwrap_raw(stream_eff)
+    let mapped : @Stream.Stream[Msg, @Effect.NoError, Env] = ffi_stream_map_raw(
+      raw_stream,
+      fn(s : @ffi.Js) -> @ffi.Js {
+        @ffi.js(
+          on_settled({
+            url: ffi_settled_url(s),
+            from: ffi_settled_from(s),
+            index: @ffi.ffi_to_int32(ffi_settled_index_raw(s)),
+            quiet: ffi_settled_quiet(s),
+            scroll: ffi_settled_scroll(s),
+          }),
+        )
+      },
+    ).cast()
+    mapped
+  })
+}
+
+///|
+#module("effect/Stream")
+extern "js" fn ffi_stream_map_raw(
+  stream : @ffi.Js,
+  f : (@ffi.Js) -> @ffi.Js,
+) -> @ffi.Js = "map"
+
+///|
+#module("effect/Stream")
+extern "js" fn ffi_stream_unwrap_raw(eff : @ffi.Js) -> @ffi.Js = "unwrap"
+
+///|
+extern "js" fn ffi_router_get_settled(r : @ffi.Js) -> @ffi.Js =
+  #| (r) => r.settled
+
+///|
+extern "js" fn ffi_settled_url(s : @ffi.Js) -> String =
+  #| (s) => String(s?.location?.url ?? "")
+
+///|
+extern "js" fn ffi_settled_from(s : @ffi.Js) -> String =
+  #| (s) => String(s?.from ?? "")
+
+///|
+extern "js" fn ffi_settled_index_raw(s : @ffi.Js) -> @ffi.Js =
+  #| (s) => (s?.index ?? 0) | 0
+
+///|
+extern "js" fn ffi_settled_quiet(s : @ffi.Js) -> Bool =
+  #| (s) => Boolean(s?.quiet)
+
+///|
+extern "js" fn ffi_settled_scroll(s : @ffi.Js) -> Bool =
+  #| (s) => Boolean(s?.scroll)
+
+///|
+/// A single entry on a `RouterStack[R]` (`@effect/ui/RouterStack.Entry`).
+#derive(Eq, Debug)
+pub(all) struct StackEntry[R] {
+  key : String
+  route : R
+}
+
+///|
+/// Immutable screen stack over typed routes `R` (`@effect/ui/RouterStack.Stack`).
+#derive(Eq, Debug)
+pub struct RouterStack[R] {
+  priv next_seq : Int32
+  priv stack : Array[StackEntry[R]]
+}
+
+///|
+/// Create a `RouterStack[R]` seeded with `initial` as the root screen.
+///
+/// - **Extension**: Pure-MoonBit screen stack constructor mirroring `@effect/ui/RouterStack`.
+pub fn[R] RouterStack::make(initial : R) -> RouterStack[R] {
+  { next_seq: 2, stack: [{ key: "screen-1", route: initial, }], }
+}
+
+///|
+/// Return the currently active top `StackEntry[R]`.
+///
+/// - **Extension**: Top-entry reader on `RouterStack`.
+pub fn[R] RouterStack::current(self : RouterStack[R]) -> StackEntry[R] {
+  self.stack[self.stack.length() - 1]
+}
+
+///|
+/// Return the number of screens currently in the stack.
+///
+/// - **Extension**: Depth reader on `RouterStack`.
+pub fn[R] RouterStack::depth(self : RouterStack[R]) -> Int32 {
+  self.stack.length()
+}
+
+///|
+/// Return `true` when there is a previous screen to pop back to (`depth > 1`).
+///
+/// - **Extension**: Back-navigation predicate on `RouterStack`.
+pub fn[R] RouterStack::can_go_back(self : RouterStack[R]) -> Bool {
+  self.stack.length() > 1
+}
+
+///|
+/// Return a snapshot copy of all entries from root to top.
+///
+/// - **Extension**: Entry-list accessor on `RouterStack`.
+pub fn[R] RouterStack::entries(self : RouterStack[R]) -> Array[StackEntry[R]] {
+  self.stack.copy()
+}
+
+///|
+/// Push a new screen onto the stack.
+///
+/// - **Extension**: Immutable push transition on `RouterStack`.
+pub fn[R] RouterStack::push(self : RouterStack[R], route : R) -> RouterStack[R] {
+  let next = self.stack.copy()
+  next.push({ key: "screen-" + self.next_seq.to_string(), route, })
+  { next_seq: self.next_seq + 1, stack: next, }
+}
+
+///|
+/// Replace the top screen on the stack with `route`.
+///
+/// - **Extension**: Immutable replace transition on `RouterStack`.
+pub fn[R] RouterStack::replace(
+  self : RouterStack[R],
+  route : R,
+) -> RouterStack[R] {
+  let next = self.stack.copy()
+  next[next.length() - 1] = {
+    key: "screen-" + self.next_seq.to_string(),
+    route,
+  }
+  { next_seq: self.next_seq + 1, stack: next, }
+}
+
+///|
+/// Pop the top screen if `can_go_back()` is true; otherwise return unchanged.
+///
+/// - **Extension**: Immutable pop transition on `RouterStack`.
+pub fn[R] RouterStack::pop(self : RouterStack[R]) -> RouterStack[R] {
+  if self.stack.length() <= 1 {
+    return self
+  }
+  let next = self.stack.copy()
+  ignore(next.pop())
+  { next_seq: self.next_seq, stack: next, }
+}
+
+///|
+/// Reset the stack to a single root screen `route`.
+///
+/// - **Extension**: Immutable reset transition on `RouterStack`.
+pub fn[R] RouterStack::reset(
+  self : RouterStack[R],
+  route : R,
+) -> RouterStack[R] {
+  {
+    next_seq: self.next_seq + 1,
+    stack: [{ key: "screen-" + self.next_seq.to_string(), route, }],
+  }
+}
 
 ///|
 /// Return the title string stored in a `Head` record, if set.
@@ -839,7 +1075,7 @@ pub fn FormValidator::field_view(
 extern "js" fn ffi_schema_decode_option(schema : @ffi.Js) -> @ffi.Js = "decodeOption"
 
 ///|
-#module("@effect/ui/Validation")
+#module("effect/ui/Validation")
 extern "js" fn ffi_validation_make_raw(
   spec : @ffi.Js,
   opts : @ffi.Js,
