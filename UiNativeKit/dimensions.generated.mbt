@@ -1,0 +1,1 @@
+../generated/UiNativeKit/dimensions.generated.mbt

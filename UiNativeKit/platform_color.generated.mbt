@@ -1,0 +1,1 @@
+../generated/UiNativeKit/platform_color.generated.mbt

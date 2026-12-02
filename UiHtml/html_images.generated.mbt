@@ -1,0 +1,1 @@
+../generated/UiHtml/html_images.generated.mbt

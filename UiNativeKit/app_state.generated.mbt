@@ -1,0 +1,1 @@
+../generated/UiNativeKit/app_state.generated.mbt

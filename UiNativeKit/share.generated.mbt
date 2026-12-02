@@ -1,0 +1,1 @@
+../generated/UiNativeKit/share.generated.mbt

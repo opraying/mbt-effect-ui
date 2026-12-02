@@ -1,0 +1,1 @@
+../generated/UiHtml/html_scheduler.generated.mbt

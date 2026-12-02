@@ -1,0 +1,1 @@
+../generated/UiNativeKit/permissions_android.generated.mbt

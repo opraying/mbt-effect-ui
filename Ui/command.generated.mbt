@@ -1,0 +1,1 @@
+../generated/Ui/command.generated.mbt

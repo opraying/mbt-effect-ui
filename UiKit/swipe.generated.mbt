@@ -1,0 +1,1 @@
+../generated/UiKit/swipe.generated.mbt

@@ -1,0 +1,1 @@
+../generated/UiKit/navigation_links.generated.mbt

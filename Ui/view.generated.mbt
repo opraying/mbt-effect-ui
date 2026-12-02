@@ -1,0 +1,1 @@
+../generated/Ui/view.generated.mbt

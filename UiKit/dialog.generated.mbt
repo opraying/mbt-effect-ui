@@ -1,0 +1,1 @@
+../generated/UiKit/dialog.generated.mbt

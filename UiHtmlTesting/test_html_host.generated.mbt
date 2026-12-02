@@ -1,0 +1,1 @@
+../generated/UiHtmlTesting/test_html_host.generated.mbt

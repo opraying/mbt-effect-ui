@@ -1,0 +1,1 @@
+../generated/UiHtmlTesting/test_animation_frames.generated.mbt

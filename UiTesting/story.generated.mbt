@@ -1,0 +1,1 @@
+../generated/UiTesting/story.generated.mbt

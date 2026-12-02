@@ -1,0 +1,1 @@
+../generated/UiNativeKit/input_accessory.generated.mbt

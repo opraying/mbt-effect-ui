@@ -1,0 +1,1 @@
+../generated/Ui/subscription.generated.mbt

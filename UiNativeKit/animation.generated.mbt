@@ -1,0 +1,1 @@
+../generated/UiNativeKit/animation.generated.mbt

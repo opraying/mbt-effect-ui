@@ -1,0 +1,1 @@
+../generated/Ui/query.generated.mbt

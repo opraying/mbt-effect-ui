@@ -1,0 +1,1 @@
+../generated/UiNativeKit/keyboard.generated.mbt

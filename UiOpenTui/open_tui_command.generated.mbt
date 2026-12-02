@@ -1,0 +1,1 @@
+../generated/UiOpenTui/open_tui_command.generated.mbt

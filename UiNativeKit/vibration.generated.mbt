@@ -1,0 +1,1 @@
+../generated/UiNativeKit/vibration.generated.mbt

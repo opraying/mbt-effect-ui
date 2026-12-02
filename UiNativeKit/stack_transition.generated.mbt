@@ -1,0 +1,1 @@
+../generated/UiNativeKit/stack_transition.generated.mbt

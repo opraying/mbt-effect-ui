@@ -1,0 +1,1 @@
+../generated/Ui/message_log.generated.mbt

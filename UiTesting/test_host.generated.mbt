@@ -1,0 +1,1 @@
+../generated/UiTesting/test_host.generated.mbt

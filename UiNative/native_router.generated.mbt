@@ -1,0 +1,1 @@
+../generated/UiNative/native_router.generated.mbt

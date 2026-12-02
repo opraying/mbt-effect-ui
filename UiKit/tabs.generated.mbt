@@ -1,0 +1,1 @@
+../generated/UiKit/tabs.generated.mbt

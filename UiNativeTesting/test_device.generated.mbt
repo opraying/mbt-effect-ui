@@ -1,0 +1,1 @@
+../generated/UiNativeTesting/test_device.generated.mbt

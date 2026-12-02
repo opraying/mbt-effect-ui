@@ -1,0 +1,1 @@
+../generated/UiHtml/browser_router.generated.mbt

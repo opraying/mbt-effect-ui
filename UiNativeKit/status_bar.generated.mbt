@@ -1,0 +1,1 @@
+../generated/UiNativeKit/status_bar.generated.mbt

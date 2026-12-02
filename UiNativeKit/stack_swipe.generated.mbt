@@ -1,0 +1,1 @@
+../generated/UiNativeKit/stack_swipe.generated.mbt

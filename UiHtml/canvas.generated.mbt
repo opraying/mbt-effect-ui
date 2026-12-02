@@ -1,0 +1,1 @@
+../generated/UiHtml/canvas.generated.mbt

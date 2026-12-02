@@ -1,0 +1,1 @@
+../generated/UiOpenTui/open_tui_subscription.generated.mbt

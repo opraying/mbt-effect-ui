@@ -1,0 +1,1 @@
+../generated/UiNative/native_http_client.generated.mbt

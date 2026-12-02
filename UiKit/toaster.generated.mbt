@@ -1,0 +1,1 @@
+../generated/UiKit/toaster.generated.mbt

@@ -1,0 +1,1 @@
+../generated/UiNativeKit/virtual_view.generated.mbt

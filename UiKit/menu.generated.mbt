@@ -1,0 +1,1 @@
+../generated/UiKit/menu.generated.mbt

@@ -1,0 +1,1 @@
+../generated/UiKit/preview_card.generated.mbt

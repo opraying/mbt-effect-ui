@@ -1,0 +1,1 @@
+../generated/UiKit/drawer.generated.mbt

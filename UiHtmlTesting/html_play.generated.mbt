@@ -1,0 +1,1 @@
+../generated/UiHtmlTesting/html_play.generated.mbt

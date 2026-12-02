@@ -1,0 +1,1 @@
+../generated/UiTesting/locator.generated.mbt

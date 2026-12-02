@@ -1,0 +1,1 @@
+../generated/UiTesting/case.generated.mbt

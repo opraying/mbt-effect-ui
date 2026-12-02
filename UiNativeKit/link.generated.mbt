@@ -1,0 +1,1 @@
+../generated/UiNativeKit/link.generated.mbt

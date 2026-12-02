@@ -1,0 +1,1 @@
+../generated/UiOpenTuiTesting/test_open_tui_events.generated.mbt

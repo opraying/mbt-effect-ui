@@ -1,0 +1,1 @@
+../generated/UiKit/typeahead.generated.mbt

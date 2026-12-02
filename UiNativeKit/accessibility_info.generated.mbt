@@ -1,0 +1,1 @@
+../generated/UiNativeKit/accessibility_info.generated.mbt

@@ -1,0 +1,1 @@
+../generated/UiHtmlTesting/ffi.generated.mbt

@@ -1,0 +1,1 @@
+../generated/UiTesting/play.generated.mbt

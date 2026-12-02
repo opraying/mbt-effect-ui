@@ -24,8 +24,8 @@
 //   node scripts/gen-ui.mjs [--pkg Name]... [--check] [--dry-run] [--list-disqualified-from-json]
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs"
-import { join, resolve } from "node:path"
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs"
+import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   isAllowedExternParam,
@@ -5353,7 +5353,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
       const prev = existsSync(outPath) ? readFileSync(outPath, "utf8") : undefined
       if (prev !== content) {
-        writeFileSync(outPath, content)
+        const genPath = join("generated", outPath)
+        mkdirSync(dirname(genPath), { recursive: true })
+        writeFileSync(genPath, content)
+        const relTarget = relative(dirname(outPath), genPath)
+        let okLink = false
+        try {
+          const st = lstatSync(outPath)
+          if (st.isSymbolicLink() && readlinkSync(outPath) === relTarget) okLink = true
+          else unlinkSync(outPath)
+        } catch {}
+        if (!okLink) symlinkSync(relTarget, outPath)
         written++
       }
     }
@@ -5370,7 +5380,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
           console.error(`gen-ui: stale generated file ${stalePath}`)
           stale++
         } else if (!dryRun) {
-          unlinkSync(stalePath)
+          try { unlinkSync(stalePath) } catch {}
+          try { unlinkSync(join("generated", stalePath)) } catch {}
           written++
         }
       }

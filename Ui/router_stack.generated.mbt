@@ -1,0 +1,1 @@
+../generated/Ui/router_stack.generated.mbt

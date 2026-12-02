@@ -1,0 +1,1 @@
+../generated/UiTesting/types.generated.mbt

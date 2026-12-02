@@ -1,0 +1,1 @@
+../generated/Ui/ui_schema.generated.mbt

@@ -1,0 +1,1 @@
+../generated/UiNativeKit/i18n_manager.generated.mbt

@@ -1,0 +1,1 @@
+../generated/UiTesting/scene.generated.mbt
