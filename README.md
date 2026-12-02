@@ -33,6 +33,15 @@ let _ = router.parse("/items/42")
 
 `Ui` is the component model, router, query, and virtualizer. `UiHtml` and `UiKit` are the browser elements and the headless widgets. `UiOpenTui` is the terminal. `UiNative` and `UiNativeKit` are the React Native host. `UiDevTools` and the testing packages sit beside them.
 
+## Hand-written sources
+
+Package `*.generated.mbt` files are generated bindings linked from the [`generated/`](generated/) submodule (`opraying/mbt-generated`, branch `effect-ui`). Focus edits on the hand-written bridge, overlays, and generator:
+
+- Pure hand-written bridge: [UiReactive/](UiReactive/).
+- Primary hand-written overlays (non-`*.generated.mbt` files): [Ui/](Ui/), [UiHtml/](UiHtml/), [UiDevTools/](UiDevTools/).
+- Generator & ABI scripts: [`scripts/gen-ui.mjs`](scripts/gen-ui.mjs), [`scripts/ui-manifest.mjs`](scripts/ui-manifest.mjs), [`scripts/abi.mjs`](scripts/abi.mjs), [`scripts/tsrs-ir.mjs`](scripts/tsrs-ir.mjs), [`scripts/gen-dts.mjs`](scripts/gen-dts.mjs), [`scripts/TRANSLATOR.md`](scripts/TRANSLATOR.md).
+- Build/CI scripts: [`scripts/effect-ui-build.sh`](scripts/effect-ui-build.sh), [`scripts/ci.sh`](scripts/ci.sh), [`package.json`](package.json).
+
 ## License
 
 Apache-2.0. Copyright the opraying contributors.
