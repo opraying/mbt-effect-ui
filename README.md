@@ -17,12 +17,32 @@ The surface is `effect/ui`, `effect/ui/html`, and `effect/ui/kit` inside [Effect
 `examples/app` parses a typed route without mounting a document:
 
 ```moonbit
+enum AppRoute {
+  Home
+  Item(String)
+}
+
 let home = @Ui.UiRoute::make("/")
 let item = @Ui.UiRoute::make("/items/:id", param_names=["id"])
 let router = @Ui.TypedRoutes::make(
   [("Home", home), ("Item", item)],
-  decode=fn(m) { /* tag and params to AppRoute */ None },
-  encode=fn(r) { @Ui.MatchedRoute::make("Home") },
+  decode=fn(m) {
+    match m.tag() {
+      "Home" => Some(Home)
+      "Item" =>
+        match m.param("id") {
+          Some(id) => Some(Item(id))
+          None => None
+        }
+      _ => None
+    }
+  },
+  encode=fn(r) {
+    match r {
+      Home => @Ui.MatchedRoute::make("Home")
+      Item(id) => @Ui.MatchedRoute::make("Item", params=[("id", id)])
+    }
+  },
 )
 let _ = router.parse("/items/42")
 ```
