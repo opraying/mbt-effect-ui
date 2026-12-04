@@ -12,11 +12,11 @@ import {
 // Values
 pub fn clear_input(Host, NativeNode) -> Unit
 
-pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], reads? : ArrayView[@Ui.CompRead[Props, Model]], children? : ArrayView[@Ui.CompChild[Props, Model, Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
 
 pub fn[E, R] device_override() -> @Effect.Effect[Device?, E, R]
 
-pub fn[Props, Model, Msg, Ev, R] emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R] emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], reads? : ArrayView[@Ui.CompRead[Props, Model]], children? : ArrayView[@Ui.CompChild[Props, Model, Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
 
 pub fn[E, R : HasHost] host() -> @Effect.Effect[Host, E, R]
 

@@ -48,7 +48,7 @@ pub fn scene_fallback(Node, ChildTarget, UiTestingFailure) -> Node?
 
 pub fn[C, E, R] story_check(C, Props, runs? : Int32, concurrency? : Int32, size? : Int32, max_discards? : Int32, max_shrinks? : Int32, replay? : String) -> @Effect.Effect[Unit, E, R]
 
-pub fn story_from_log(Headless, ArrayView[StoryEntriesItem], path? : String) -> Replay
+pub fn[C] story_from_log(C, ArrayView[StoryEntriesItem], path? : String) -> Replay
 
 pub fn[C, E, R : @Effect.HasScope] story_make(C, Props) -> @Effect.Effect[Steps, E, R]
 

@@ -620,21 +620,55 @@ test "Virtualizer ScrollTarget, ScrollTo, VirtualProps, VirtualPlan and VirtualE
 }
 
 ///|
-test "ViewCtx::keep_alive, KeepAliveScope and Renderer::slow_phases" {
+test "BoundChildSlot, SettableSignal, StreamQueryKey persist, Router restore, and Renderer::slow_phases" {
   let child : @Ui.UiComp[String, Int32, Unit, @Effect.NoEnv] = @Ui.UiComp::make(
     "TabChild",
-    keep_alive=true,
     init=fn(ctx) { ctx.set(ctx.props().length()) },
     update=fn(ctx, _m) { ctx.set(ctx.model()) },
     view=fn(h, m) { h.text("tab:\{m}") },
   )
-  let h : @Ui.ViewCtx[Unit] = @Ui.ViewCtx::make(())
-  let _n1 : @Ui.ViewNode[Unit, @Effect.NoEnv] = h.keep_alive(fn(s) {
-    s.el("section").children([s.child(child, "draft", key="tab-a")])
-  })
-  let _n2 : @Ui.ViewNode[Unit, @Effect.NoEnv] = h.keep_alive_while(
-    fn(key, _m : Int32) { key == "tab-a" },
-    fn(s) { s.child(child, "draft", key="tab-a") },
+  let slot : @Ui.BoundChildSlot[Unit, String, Unit, @Effect.NoEnv] = child.bind_child(
+    "tab",
+    props=fn(m, _p) { m },
+    key=fn(_m, _p) { "tab-a" },
+  )
+  assert_eq(slot.name(), "tab")
+  let opt_slot : @Ui.BoundChildSlot[Unit, String, Unit, @Effect.NoEnv] = child.bind_child_opt(
+    "opt",
+    props=fn(m, _p) { if m.length() > 0 { Some(m) } else { None } },
+  )
+  assert_eq(opt_slot.name(), "opt")
+  let many_slot : @Ui.BoundChildManySlot[Unit, String, Unit, @Effect.NoEnv] = child.bind_child_many(
+    "tabs",
+    keys=fn(_m, _p) { ["a", "b"] },
+    props=fn(m, _p, k) { "\{k}:\{m}" },
+  )
+  assert_eq(many_slot.name(), "tabs")
+  let _parent : @Ui.UiComp[Unit, String, Unit, @Effect.NoEnv] = @Ui.UiComp::make(
+    "BoundHost",
+    children=[slot.decl(), opt_slot.decl(), many_slot.decl()],
+    init=fn(ctx) { ctx.set("draft") },
+    update=fn(ctx, _m) { ctx.set(ctx.model()) },
+    view=fn(h, _m) {
+      h
+      .el("section")
+      .children([slot.place(h), opt_slot.place(h), many_slot.place(h, "a")])
+    },
+  )
+  let sig = @Ui.query_make_signal(initial=true)
+  assert_true(sig.get())
+  sig.set(false)
+  assert_false(sig.get())
+  let stream_q : @Ui.StreamQueryKey[String, Int32, String] = @Ui.StreamQueryKey::make(
+    "test/stream-persist",
+    persist=true,
+  )
+  ignore(stream_q)
+  let routes = @Ui.UiRoutes::union([("Home", @Ui.UiRoute::make("/"))])
+  let _mem : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = @Ui.router_memory_layer(
+    routes,
+    initial_url="/",
+    restore=false,
   )
   let seen : Array[@Ui.SlowPhase] = []
   let _slow_layer : @Effect.Layer[@Effect.NoEnv, Error, @Effect.NoEnv] = @Ui.Renderer::slow_phases(

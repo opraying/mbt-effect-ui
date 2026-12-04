@@ -13,7 +13,7 @@ pub fn[Props, Msg, R] box(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Msg, R] clear_clipboard((String) -> Msg, target? : String) -> @Ui.IssuedCmd[Msg, R]
 
-pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], reads? : ArrayView[@Ui.CompRead[Props, Model]], children? : ArrayView[@Ui.CompChild[Props, Model, Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
 
 pub fn[E, R] global_events_override() -> @Effect.Effect[GlobalEvents?, E, R]
 

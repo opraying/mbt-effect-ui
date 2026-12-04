@@ -1016,3 +1016,307 @@ async test "UiTesting: StoryCursor::explore, check, SceneCursor, UiCase, and Pla
   })
   @Async.wait(@UiTesting.run_in_test_host(prog))
 }
+
+///|
+priv enum BoundChildMsg {
+  BoundBump
+  BoundEmit
+}
+
+///|
+priv struct BoundParentModel {
+  show_single : Bool
+  move_right : Bool
+  opt_bound : Bool
+  active_tab : String
+  open_tabs : Array[String]
+  events : Array[String]
+}
+
+///|
+priv enum BoundParentMsg {
+  ToggleSingle
+  ToggleMove
+  ToggleOpt
+  SwitchTab(String)
+  CloseTab(String)
+  ChildReported(String)
+}
+
+///|
+async test "Bound Children (#11276): single, optional, and bind_child_many preserve state across hide/move and dispose on unbind" {
+  let counter_child : @Ui.UiEmitComp[
+    String,
+    Int32,
+    BoundChildMsg,
+    String,
+    @Effect.NoEnv,
+  ] = @Ui.UiEmitComp::make(
+    "BoundCounterChild",
+    init=fn(ctx) { ctx.set(ctx.props().length()) },
+    update=fn(ctx, msg) {
+      match msg {
+        BoundBump => ctx.set(ctx.model() + 1)
+        BoundEmit => ctx.set(ctx.model()).emit("\{ctx.props()}:\{ctx.model()}")
+      }
+    },
+    view=fn(h, count) {
+      h
+      .el("div")
+      .children([
+        h.el("span").text_child("child:\{h.props()}=\{count}"),
+        h.el("button").on("click", BoundBump).text_child("Bump-\{h.props()}"),
+        h.el("button").on("click", BoundEmit).text_child("Emit-\{h.props()}"),
+      ])
+    },
+  )
+  let single_slot = counter_child.bind_child(
+    "single",
+    props=fn(_m : BoundParentModel, _p : Unit) { "S" },
+    on_emit=fn(ev) { Some(ChildReported("single:" + ev)) },
+    key=fn(_m, _p) { "single" },
+  )
+  let opt_slot = counter_child.bind_child_opt(
+    "opt",
+    props=fn(m : BoundParentModel, _p : Unit) {
+      if m.opt_bound {
+        Some("O")
+      } else {
+        None
+      }
+    },
+    on_emit=fn(ev) { Some(ChildReported("opt:" + ev)) },
+    key=fn(_m, _p) { "opt" },
+  )
+  let tabs_slot = counter_child.bind_child_many(
+    "tabs",
+    keys=fn(m : BoundParentModel, _p : Unit) { m.open_tabs },
+    props=fn(_m : BoundParentModel, _p : Unit, k : String) { k },
+    on_emit=fn(ev, key) { Some(ChildReported("tab:\{key}:\{ev}")) },
+  )
+  let parent : @Ui.UiComp[Unit, BoundParentModel, BoundParentMsg, @Effect.NoEnv] = @Ui.UiComp::make(
+    "BoundParent",
+    children=[single_slot.decl(), opt_slot.decl(), tabs_slot.decl()],
+    init=fn(ctx) {
+      ctx.set({
+        show_single: true,
+        move_right: false,
+        opt_bound: true,
+        active_tab: "A",
+        open_tabs: ["A", "B"],
+        events: [],
+      })
+    },
+    update=fn(ctx, msg) {
+      let m = ctx.model()
+      match msg {
+        ToggleSingle => ctx.set({ ..m, show_single: !m.show_single, })
+        ToggleMove => ctx.set({ ..m, move_right: !m.move_right, })
+        ToggleOpt => ctx.set({ ..m, opt_bound: !m.opt_bound, })
+        SwitchTab(k) => ctx.set({ ..m, active_tab: k, })
+        CloseTab(k) => {
+          let next_tabs = m.open_tabs.filter(fn(t) { t != k })
+          let next_active = if m.active_tab == k {
+            if next_tabs.length() > 0 {
+              next_tabs[0]
+            } else {
+              ""
+            }
+          } else {
+            m.active_tab
+          }
+          ctx.set({ ..m, open_tabs: next_tabs, active_tab: next_active, })
+        }
+        ChildReported(ev) => {
+          let next = m.events.copy()
+          next.push(ev)
+          ctx.set({ ..m, events: next, })
+        }
+      }
+    },
+    view=fn(h, m) {
+      let single_node = if m.show_single {
+        single_slot.place(h)
+      } else {
+        @Ui.ViewNode::empty()
+      }
+      h
+      .el("main")
+      .children([
+        h
+        .el("section")
+        .attr("data-panel", "left")
+        .children([
+          if m.move_right {
+            @Ui.ViewNode::empty()
+          } else {
+            single_node
+          },
+        ]),
+        h
+        .el("section")
+        .attr("data-panel", "right")
+        .children([
+          if m.move_right {
+            single_node
+          } else {
+            @Ui.ViewNode::empty()
+          },
+        ]),
+        h.el("aside").children([opt_slot.place(h)]),
+        h.el("article").children([tabs_slot.place(h, m.active_tab)]),
+      ])
+    },
+  )
+  let prog : @Effect.Effect[Unit, Error, @UiTesting.TestHostEnv] = @Effect.gen(g => {
+    let root : @UiTesting.TestRoot[BoundParentModel, BoundParentMsg] = @UiTesting.mount_test_root(
+      parent,
+      (),
+    ).bind(g)
+    @UiTesting.test_host_settle().bind(g)
+    // Initial: S=1, O=1, active tab A=1
+    assert_true(root.text().contains("child:S=1"))
+    assert_true(root.text().contains("child:O=1"))
+    assert_true(root.text().contains("child:A=1"))
+
+    // 1. Bump single child -> 2, hide it, show it again -> still 2!
+    root.click_text("Bump-S")
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:S=2"))
+    root.send(ToggleSingle)
+    @UiTesting.test_host_settle().bind(g)
+    assert_false(root.text().contains("child:S=2"))
+    root.send(ToggleSingle)
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:S=2"))
+
+    // 2. Re-parent single child from left panel to right panel -> preserves state (still 2) & emits!
+    root.send(ToggleMove)
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:S=2"))
+    root.click_text("Emit-S")
+    @UiTesting.test_host_settle().bind(g)
+    assert_eq(root.model().events, ["single:S:2"])
+
+    // 3. Optional bound child: bump O -> 2, unbind (None) -> disposed, rebind (Some) -> fresh 1!
+    root.click_text("Bump-O")
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:O=2"))
+    root.send(ToggleOpt)
+    @UiTesting.test_host_settle().bind(g)
+    assert_false(root.text().contains("child:O="))
+    root.send(ToggleOpt)
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:O=1"))
+
+    // 4. bind_child_many: bump A -> 2, switch to B, bump B -> 2, switch back to A -> still 2!
+    root.click_text("Bump-A")
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:A=2"))
+    root.send(SwitchTab("B"))
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:B=1"))
+    assert_false(root.text().contains("child:A="))
+    root.click_text("Bump-B")
+    root.click_text("Emit-B")
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:B=2"))
+    assert_eq(root.model().events, ["single:S:2", "tab:B:B:2"])
+    root.send(SwitchTab("A"))
+    @UiTesting.test_host_settle().bind(g)
+    assert_true(root.text().contains("child:A=2"))
+
+    // 5. Evict tab A from keys -> disposed; placing missing key returns empty safely
+    root.send(CloseTab("A"))
+    @UiTesting.test_host_settle().bind(g)
+    assert_false(root.text().contains("child:A="))
+    assert_true(root.text().contains("child:B=2"))
+  })
+  @Async.wait(@UiTesting.run_in_test_host(prog))
+}
+
+///|
+priv struct UnsettledModel {
+  holding : Bool
+  settled_urls : Array[String]
+}
+
+///|
+priv enum UnsettledMsg {
+  ReleaseHold
+  NavSettled(String)
+}
+
+///|
+async test "Router.unsettled defers navigation settlement while held and settles on release" {
+  let home = @Ui.UiRoute::make("/")
+  let routes = @Ui.TypedRoutes::make(
+    [("Home", home)],
+    decode=fn(_) { Some(Home) },
+    encode=fn(_) { @Ui.MatchedRoute::make("Home") },
+  )
+  let comp : @Ui.UiComp[Unit, UnsettledModel, UnsettledMsg, TestRouterHost] = @Ui.UiComp::make(
+    "UnsettledHoldComp",
+    init=fn(ctx) { ctx.set({ holding: true, settled_urls: [], }) },
+    update=fn(ctx, msg) {
+      let m = ctx.model()
+      match msg {
+        ReleaseHold => ctx.set({ ..m, holding: false, })
+        NavSettled(url) => {
+          let next = m.settled_urls.copy()
+          next.push(url)
+          ctx.set({ ..m, settled_urls: next, })
+        }
+      }
+    },
+    subscriptions=fn(m, _p) {
+      let subs : Array[@Ui.SubItem[UnsettledMsg, TestRouterHost]] = [
+        @Ui.router_settled_sub(fn(s) { NavSettled(s.url) }),
+      ]
+      if m.holding {
+        subs.push(@Ui.router_unsettled_sub())
+      }
+      subs
+    },
+    view=fn(h, m) { h.el("p").text_child("hold:\{m.holding}") },
+  )
+  let prog : @Effect.Effect[(Int32, Int32), Error, TestRouterHost] = @Effect.gen(g => {
+      let root : @UiTesting.TestRoot[UnsettledModel, UnsettledMsg] = ffi_mount_routed(
+        comp,
+        (),
+      ).bind(g)
+      @UiTesting.test_host_settle().bind(g)
+      let before = root.model().settled_urls.length()
+      root.send(ReleaseHold)
+      @UiTesting.test_host_settle().bind(g)
+      let after = root.model().settled_urls.length()
+      (before, after)
+    },
+  )
+  let host_layer : @Effect.Layer[
+    @UiTesting.TestHostProvided,
+    Error,
+    @Effect.NoEnv,
+  ] = @UiTesting.test_host_layer()
+  let mem : @Effect.Layer[@Ui.RouterProvided, Error, @Effect.NoEnv] = routes.memory_layer(
+    Home,
+    restore=false,
+  )
+  let combined : @Effect.Layer[
+    (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+    Error,
+    @Effect.NoEnv,
+  ] = host_layer.merge2(mem, fn(h, r) { (h, r) })
+  let (before, after) = @Async.wait(
+    prog
+    .scoped_some(fn(
+      p : (@UiTesting.TestHostProvided, @Ui.RouterProvided),
+      scope,
+    ) {
+      { scope, host: @UiTesting.HasTestHost::test_host_cap(p.0), router: p.1, }
+    })
+    .provide_layer_some(combined, fn(_, out) { out }),
+  )
+  assert_eq(before, 0)
+  assert_true(after >= 1)
+}

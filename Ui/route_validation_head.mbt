@@ -338,8 +338,9 @@ pub fn[R] TypedRoutes::href(self : TypedRoutes[R], route : R) -> String {
 pub fn[R, E, RIn] TypedRoutes::memory_layer(
   self : TypedRoutes[R],
   initial : R,
+  restore? : Bool,
 ) -> @Effect.Layer[RouterProvided, E, RIn] {
-  router_memory_layer(self.raw, initial_url=self.print(initial))
+  router_memory_layer(self.raw, initial_url=self.print(initial), restore?)
 }
 
 ///|
@@ -469,8 +470,13 @@ pub fn[R] TypedRoutes::raw(self : TypedRoutes[R]) -> UiRoutes {
 pub fn[E, RIn] router_memory_layer(
   routes : UiRoutes,
   initial_url~ : String = "/",
+  restore? : Bool,
 ) -> @Effect.Layer[RouterProvided, E, RIn] {
-  ffi_router_memory(ffi_router_memory_opts(@ffi.js(routes), initial_url)).cast()
+  let rest = match restore {
+    Some(r) => @ffi.js(r)
+    None => @ffi.ffi_undefined()
+  }
+  ffi_router_memory(ffi_router_memory_opts(@ffi.js(routes), initial_url, rest)).cast()
 }
 
 ///|
@@ -485,15 +491,22 @@ pub fn[E, RIn] router_static_layer(
   routes : UiRoutes,
   url~ : String = "/",
 ) -> @Effect.Layer[RouterProvided, E, RIn] {
-  ffi_router_static_(ffi_router_memory_opts(@ffi.js(routes), url).cast()).cast()
+  ffi_router_static_(
+    ffi_router_memory_opts(@ffi.js(routes), url, @ffi.ffi_undefined()).cast(),
+  ).cast()
 }
 
 ///|
 extern "js" fn ffi_router_memory_opts(
   routes : @ffi.Js,
   url : String,
+  restore : @ffi.Js,
 ) -> @ffi.Js =
-  #| (routes, url) => ({ routes, url })
+  #| (routes, url, restore) => {
+  #|   const o = { routes, url };
+  #|   if (restore !== undefined) o.restore = restore;
+  #|   return o;
+  #| }
 
 ///|
 /// Issue a typed Router `Push` command navigating to a `MatchedRoute`.
@@ -599,6 +612,85 @@ pub fn[Msg, Env : HasRouter] router_blocked_sub(
 ///|
 #module("effect/ui/Router")
 extern "js" fn ffi_router_blocked_exec(key : String) -> @ffi.Js = "blocked"
+
+///|
+#module("effect/Effect")
+extern "js" fn ffi_router_eff_promise(f : () -> @ffi.Js) -> @ffi.Js = "promise"
+
+///|
+extern "js" fn ffi_router_unsettled_raw(
+  make_sub : (String, @ffi.Js) -> @ffi.Js,
+  empty_stream : @ffi.Js,
+  eff_promise : (() -> @ffi.Js) -> @ffi.Js,
+) -> @ffi.Js =
+  #| (() => {
+  #|   let cached = undefined;
+  #|   let pending = undefined;
+  #|   const load = () => {
+  #|     if (cached !== undefined) return Promise.resolve(cached);
+  #|     if (pending === undefined) {
+  #|       pending = import("effect/ui/Router").then((m) => {
+  #|         cached = m.unsettled;
+  #|         return cached;
+  #|       });
+  #|     }
+  #|     return pending;
+  #|   };
+  #|   return (makeSub, emptyStream, effPromise) => {
+  #|     if (cached !== undefined) return cached;
+  #|     if (typeof require === "function") {
+  #|       cached = require("effect/ui/Router").unsettled;
+  #|       return cached;
+  #|     }
+  #|     const p = load();
+  #|     const directSym = Symbol.for("effect/ui/Subscription/direct");
+  #|     return Object.assign(makeSub("effect/ui/Router/unsettled", emptyStream), {
+  #|       [directSym]: (ctx) => {
+  #|         if (cached !== undefined && typeof cached[directSym] === "function") {
+  #|           return cached[directSym](ctx);
+  #|         }
+  #|         let closed = false;
+  #|         let release = undefined;
+  #|         const initial = effPromise(() =>
+  #|           p.then((u) => {
+  #|             if (closed || !u || typeof u[directSym] !== "function") return;
+  #|             const attached = u[directSym](ctx);
+  #|             if (attached && typeof attached.close === "function") release = attached.close;
+  #|           })
+  #|         );
+  #|         return {
+  #|           initial,
+  #|           close: () => {
+  #|             closed = true;
+  #|             if (release) {
+  #|               const r = release;
+  #|               release = undefined;
+  #|               r();
+  #|             }
+  #|           },
+  #|         };
+  #|       },
+  #|     });
+  #|   };
+  #| })()
+
+///|
+/// Defer navigation settlement (`Router.unsettled`) while this subscription is active (`#11261`).
+/// Release it from `subscriptions` once destination data finishes loading so scroll, focus,
+/// announcements, and `router_settled_sub` run after the destination commits.
+///
+/// - **Upstream**: `effect/ui/Router.unsettled`
+pub fn[Msg, Env : HasRouter] router_unsettled_sub() -> SubItem[Msg, Env] {
+  let _cap : (Env) -> @Effect.Provided[Router] = HasRouter::router_cap
+  ignore(_cap)
+  let empty_stream : @Stream.Stream[Unit, @Effect.NoError, @Effect.NoEnv] = @Stream.Stream::from_array([],
+  )
+  ffi_router_unsettled_raw(
+    fn(k, s) { ffi_sub_make(k, s, @ffi.ffi_undefined()) },
+    @ffi.js(empty_stream),
+    fn(f) { ffi_router_eff_promise(f) },
+  ).cast()
+}
 
 ///|
 /// Information about a navigation attempt intercepted by `router_blocked_on_sub`.

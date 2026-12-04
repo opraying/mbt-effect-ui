@@ -36,9 +36,9 @@ pub fn[E, R : @Effect.HasScope] browser_host_mount_effect(Members, PropsInput, E
 
 pub fn browser_host_nodes_of(Controllable, Double) -> Array[Node]
 
-pub fn[E, RIn] browser_router(@Ui.UiRoutes, base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
+pub fn[E, RIn] browser_router(@Ui.UiRoutes, base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, restore? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
 
-pub fn[E, RIn] browser_router_hash(@Ui.UiRoutes, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
+pub fn[E, RIn] browser_router_hash(@Ui.UiRoutes, scroll? : Bool, announce? : Bool, focus? : Bool, restore? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
 
 pub fn[E, RIn] browser_router_layer(BrowserRouterOptionsHandle) -> @Effect.Layer[BrowserRouterProvided, E, RIn]
 
@@ -64,7 +64,7 @@ pub fn canvas_view_(CanvasH, ViewOptions) -> CanvasElement
 
 pub fn class_names(ArrayView[String?]) -> String
 
-pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
+pub fn[Props, Model, Msg, R] component(String, init~ : (@Ui.InitCtx[Props, Model, Msg, R]) -> @Ui.UpdateStep[Model, Msg, R], update~ : (@Ui.UpdateCtx[Props, Model, Msg, R], Msg) -> @Ui.UpdateStep[Model, Msg, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], reads? : ArrayView[@Ui.CompRead[Props, Model]], children? : ArrayView[@Ui.CompChild[Props, Model, Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg]) -> @Ui.UiComp[Props, Model, Msg, R]
 
 pub fn[E, R] controllables_override() -> @Effect.Effect[Controllables?, E, R]
 
@@ -74,7 +74,7 @@ pub fn[Props, Msg, R] dialog(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[Props, Msg, R] div(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
-pub fn[Props, Model, Msg, Ev, R] emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
+pub fn[Props, Model, Msg, Ev, R] emit_component(String, init~ : (@Ui.EmitInitCtx[Props, Model, Msg, Ev, R]) -> @Ui.EmitStep[Model, Msg, Ev, R], update~ : (@Ui.EmitUpdateCtx[Props, Model, Msg, Ev, R], Msg) -> @Ui.EmitStep[Model, Msg, Ev, R], view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R], subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]], queries? : ArrayView[@Ui.CompQuery[Props, Model]], reads? : ArrayView[@Ui.CompRead[Props, Model]], children? : ArrayView[@Ui.CompChild[Props, Model, Msg, R]], props_schema? : @Ui.AnySchema[Props], model_schema? : @Ui.AnySchema[Model], msg_schema? : @Ui.AnySchema[Msg], events_schema? : @Ui.AnySchema[Ev]) -> @Ui.UiEmitComp[Props, Model, Msg, Ev, R]
 
 pub fn[Props, Msg, R] fieldset(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
@@ -218,6 +218,8 @@ pub fn markdown_islands_for(Definitions, ViewsByName) -> MarkdownIslandsForOut
 
 pub fn markdown_parser_parse_markdown(String, options? : MarkdownParserOptionsHandle) -> DomDocument
 
+pub fn markdown_parser_parse_markdown_lenient(String, options? : MarkdownParserOptionsHandle) -> LenientParsed
+
 pub fn markdown_parser_parse_markdown_with_frontmatter(String, options? : MarkdownParserOptionsHandle) -> Parsed
 
 pub fn markdown_view_(MarkdownH, DomDocument, config? : ViewConfig) -> Element
@@ -266,9 +268,9 @@ pub fn[Props, Msg, R] span(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
 pub fn[E, R] static_() -> @Effect.Effect[Static, E, R]
 
-pub fn[Route, E, RIn] typed_browser_router(@Ui.TypedRoutes[Route], base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
+pub fn[Route, E, RIn] typed_browser_router(@Ui.TypedRoutes[Route], base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, restore? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
 
-pub fn[Route, E, RIn] typed_browser_router_hash(@Ui.TypedRoutes[Route], scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
+pub fn[Route, E, RIn] typed_browser_router_hash(@Ui.TypedRoutes[Route], scroll? : Bool, announce? : Bool, focus? : Bool, restore? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> @Effect.Layer[@Ui.RouterProvided, E, RIn]
 
 pub fn[Props, Msg, R] ul(@Ui.ViewCtx[Props]) -> @Ui.ViewBuilder[Msg, R]
 
@@ -318,7 +320,7 @@ pub impl HasHost for BrowserHostProvided
 
 #external
 pub type BrowserRouterOptionsHandle
-pub fn BrowserRouterOptionsHandle::make(@Ui.UiRoutes, base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> Self
+pub fn BrowserRouterOptionsHandle::make(@Ui.UiRoutes, base? : String, scroll? : Bool, announce? : Bool, focus? : Bool, restore? : Bool, warn_on_unload? : Bool, window? : DomWindow) -> Self
 
 pub struct BrowserRouterProvided {
   router : @Effect.Provided[@Ui.Router]
@@ -553,6 +555,11 @@ pub fn Lang::code(Self) -> String
 pub fn Lang::tag(Self) -> String
 
 #external
+pub type LenientParsed
+pub fn LenientParsed::document(Self) -> DomDocument
+pub fn LenientParsed::problems(Self) -> Array[MarkdownProblem]
+
+#external
 pub type Link
 pub fn Link::key(Self) -> String?
 pub fn Link::tag(Self) -> String
@@ -568,6 +575,12 @@ pub type MarkdownIslandsForOut
 
 #external
 pub type MarkdownParserOptionsHandle
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MarkdownProblem {
+  line : Int32
+  message : String
+}
 
 #external
 pub type MediaQueries

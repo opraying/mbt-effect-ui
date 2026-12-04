@@ -774,9 +774,13 @@ async test "UiKit extended overlays render SSR ARIA semantics for all 30 new wid
             .children([p.item(@UiHtml.button(h), "left").text_child("L")])
           },
         ),
-        @UiKit.toast_provider(h, on_dismiss=fn(_) { Noop }, view=fn(p) {
-          p.viewport(@UiHtml.div(h)).text_child("Toasts")
-        }),
+        @UiKit.toast_provider(
+          h,
+          swipe_distance=48.0,
+          swipe_velocity=0.6,
+          on_dismiss=fn(_) { Noop },
+          view=fn(p) { p.viewport(@UiHtml.div(h)).text_child("Toasts") },
+        ),
         @UiKit.time_field(h, value=Some("09:30"), on_commit=fn(_) { Noop }, view=fn(
           p,
         ) {

@@ -241,6 +241,7 @@ async test "BrowserRouterOptionsHandle::make and HtmlSubscription Handlers const
     scroll=false,
     announce=false,
     focus=false,
+    restore=false,
     warn_on_unload=false,
   )
   let _layer : @Effect.Layer[
@@ -267,6 +268,18 @@ async test "BrowserRouterOptionsHandle::make and HtmlSubscription Handlers const
     },
   )
   ignore(opts)
+}
+
+///|
+test "MarkdownParser lenient parsing recovers problems and parses task lists" {
+  let lenient = @UiHtml.markdown_parser_parse_markdown_lenient(
+    "# Title\n\n- [x] Done\n- [ ] Todo\n\nHello <br> world\n",
+  )
+  let _doc = lenient.document()
+  let problems = lenient.problems()
+  assert_true(problems.length() >= 1)
+  assert_true(problems[0].line > 0)
+  assert_true(problems[0].message.length() > 0)
 }
 
 ///|

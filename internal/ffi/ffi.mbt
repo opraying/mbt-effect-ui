@@ -1673,15 +1673,15 @@ pub extern "js" fn ffi_component_def_opts(
   #| }
 
 ///|
-/// Attach optional `reads` record and `keepAlive` boolean flag to a `Component.define` options object.
+/// Attach optional `reads` record and `children` binding factory to a `Component.define` options object.
 pub extern "js" fn ffi_component_def_attach_ext(
   opts : Js,
   reads : Js,
-  keep_alive : Js,
+  children : Js,
 ) -> Js =
-  #| (o, reads, keepAlive) => {
+  #| (o, reads, children) => {
   #|   if (reads !== undefined) o.reads = reads;
-  #|   if (keepAlive !== undefined) o.keepAlive = keepAlive;
+  #|   if (children !== undefined) o.children = children;
   #|   return o;
   #| }
 

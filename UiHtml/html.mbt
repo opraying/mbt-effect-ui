@@ -15,6 +15,8 @@ pub fn[Props, Model, Msg, R] component(
   view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]],
   queries? : ArrayView[@Ui.CompQuery[Props, Model]],
+  reads? : ArrayView[@Ui.CompRead[Props, Model]],
+  children? : ArrayView[@Ui.CompChild[Props, Model, Msg, R]],
   props_schema? : @Ui.AnySchema[Props],
   model_schema? : @Ui.AnySchema[Model],
   msg_schema? : @Ui.AnySchema[Msg],
@@ -23,15 +25,27 @@ pub fn[Props, Model, Msg, R] component(
     Some(list) => @ffi.js(@Ui.CompQuery::to_record_raw(list))
     None => @ffi.ffi_undefined()
   }
+  let rds = match reads {
+    Some(list) => @ffi.js(@Ui.CompRead::to_record_raw(list))
+    None => @ffi.ffi_undefined()
+  }
+  let ch = match children {
+    Some(list) => @ffi.js(@Ui.CompChild::to_fn_raw(list))
+    None => @ffi.ffi_undefined()
+  }
   let comp_def = ffi_html_component(
-    @ffi.ffi_component_def_opts(
-      name,
-      @ffi.ffi_props_schema_or_data(props_schema),
-      @ffi.ffi_model_schema_or_unshipped(model_schema),
-      @ffi.ffi_schema_or_any(msg_schema),
-      @ffi.ffi_undefined(),
-      @ffi.ffi_undefined(),
-      qs,
+    @ffi.ffi_component_def_attach_ext(
+      @ffi.ffi_component_def_opts(
+        name,
+        @ffi.ffi_props_schema_or_data(props_schema),
+        @ffi.ffi_model_schema_or_unshipped(model_schema),
+        @ffi.ffi_schema_or_any(msg_schema),
+        @ffi.ffi_undefined(),
+        @ffi.ffi_undefined(),
+        qs,
+      ),
+      rds,
+      ch,
     ),
   )
   @ffi.ffi_component_make(
@@ -61,6 +75,8 @@ pub fn[Props, Model, Msg, Ev, R] emit_component(
   view~ : (@Ui.ViewCtx[Props], Model) -> @Ui.ViewNode[Msg, R],
   subscriptions? : (Model, Props) -> Array[@Ui.SubItem[Msg, R]],
   queries? : ArrayView[@Ui.CompQuery[Props, Model]],
+  reads? : ArrayView[@Ui.CompRead[Props, Model]],
+  children? : ArrayView[@Ui.CompChild[Props, Model, Msg, R]],
   props_schema? : @Ui.AnySchema[Props],
   model_schema? : @Ui.AnySchema[Model],
   msg_schema? : @Ui.AnySchema[Msg],
@@ -70,15 +86,27 @@ pub fn[Props, Model, Msg, Ev, R] emit_component(
     Some(list) => @ffi.js(@Ui.CompQuery::to_record_raw(list))
     None => @ffi.ffi_undefined()
   }
+  let rds = match reads {
+    Some(list) => @ffi.js(@Ui.CompRead::to_record_raw(list))
+    None => @ffi.ffi_undefined()
+  }
+  let ch = match children {
+    Some(list) => @ffi.js(@Ui.CompChild::to_fn_raw(list))
+    None => @ffi.ffi_undefined()
+  }
   let comp_def = ffi_html_component(
-    @ffi.ffi_component_def_opts(
-      name,
-      @ffi.ffi_props_schema_or_data(props_schema),
-      @ffi.ffi_model_schema_or_unshipped(model_schema),
-      @ffi.ffi_schema_or_any(msg_schema),
-      @ffi.ffi_schema_or_any(events_schema),
-      @ffi.ffi_undefined(),
-      qs,
+    @ffi.ffi_component_def_attach_ext(
+      @ffi.ffi_component_def_opts(
+        name,
+        @ffi.ffi_props_schema_or_data(props_schema),
+        @ffi.ffi_model_schema_or_unshipped(model_schema),
+        @ffi.ffi_schema_or_any(msg_schema),
+        @ffi.ffi_schema_or_any(events_schema),
+        @ffi.ffi_undefined(),
+        qs,
+      ),
+      rds,
+      ch,
     ),
   )
   @ffi.ffi_component_make(
@@ -570,4 +598,41 @@ extern "js" fn ffi_payload_files_arr(p : @ffi.Js) -> FixedArray[@ffi.Js] =
 pub fn payload_files(payload : @Ui.DomEventPayload) -> Array[WebFile] {
   let raw = ffi_payload_files_arr(@ffi.js(payload))
   Array::makei(raw.length(), fn(i) { raw[i].cast() })
+}
+
+///|
+/// One construct recovered as text by `markdown_parser_parse_markdown_lenient` (`effect/ui/html/MarkdownParser.Problem`).
+#derive(Eq, Debug)
+pub(all) struct MarkdownProblem {
+  line : Int32
+  message : String
+}
+
+///|
+extern "js" fn ffi_lenient_problems_arr(
+  parsed : @ffi.Js,
+) -> FixedArray[@ffi.Js] =
+  #| (p) => (p && Array.isArray(p.problems) ? p.problems : [])
+
+///|
+extern "js" fn ffi_problem_line(p : @ffi.Js) -> @ffi.Js =
+  #| (p) => (p && typeof p.line === "number" ? p.line : 0)
+
+///|
+extern "js" fn ffi_problem_message(p : @ffi.Js) -> String =
+  #| (p) => String(p && p.message != null ? p.message : "")
+
+///|
+/// Read the ordered `MarkdownProblem` diagnostics from a `LenientParsed` result (`LenientParsed.problems`).
+///
+/// - **Upstream**: `effect/ui/html/MarkdownParser.LenientParsed.problems`
+pub fn LenientParsed::problems(self : LenientParsed) -> Array[MarkdownProblem] {
+  let raw = ffi_lenient_problems_arr(@ffi.js(self))
+  Array::makei(raw.length(), fn(i) {
+    let item = raw[i]
+    {
+      line: @ffi.ffi_to_int32(ffi_problem_line(item)),
+      message: ffi_problem_message(item),
+    }
+  })
 }

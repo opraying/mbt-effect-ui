@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.0 — 2026-12-03
+
+- **Breaking**:
+  - Upgraded upstream Effect UI packages uniformly to `4.2.0` (`effect@4.2.0`, `@effect/ui-devtools@4.2.0`, `@effect/ui-opentui@4.2.0`, `@effect/ui-native@4.2.0`, `@effect/platform-browser@4.2.0`, `@effect/platform-node@4.2.0`) and upgraded `opraying/effect` dependency to `0.9.0`.
+  - Removed `#11188` `KeepAliveScope`, `ViewCtx::keep_alive`, `ViewCtx::keep_alive_while`, and the `keep_alive?` option on `UiComp::make` / `UiEmitComp::make`, replaced by `#11276` Bound Children (`CompChild`, `BoundChildSlot`, `BoundChildManySlot`, `UiComp::{bind_child, bind_child_opt, bind_child_many}`, `UiEmitComp::{bind_child, bind_child_opt, bind_child_many}`, and `children?` on component builders).
+  - Upstream `4.2.0` generated signature updates: `Ui.router_stack_screens` flattened options (removing `ScreensOptions::make`), `UiKit.toaster_relay` replaced `ToasterH` with `HelperBase` and added `key? : String`, and `UiTesting.story_from_log` became generic over `[C]`.
+- **Added**:
+  - **`#11276` Bound Children (`Ui/bound_children.mbt`)**: `CompChild[Props, Model, Msg, R]` (`to_fn_raw`, `relax`), `BoundChildSlot[Props, Model, Msg, R]` (`name`, `decl`, `relax`, `place`), `BoundChildManySlot[Props, Model, Msg, R]` (`name`, `decl`, `relax`, `place`), and `UiComp`/`UiEmitComp::{bind_child, bind_child_opt, bind_child_many}` wired into `UiComp::make`, `UiEmitComp::make`, `CompLogic::make`, `UiHtml::{component, emit_component}`, `UiNative::{component, emit_component}`, and `UiOpenTui::component` (alongside `reads?`), preserving `R` requirement propagation even for unplaced children.
+  - **`4.2.0` UI additions**:
+    - `Ui.router_unsettled_sub` (`effect/ui/Router.unsettled`, `#11261`) to defer navigation settlement while loading destination data.
+    - `restore? : Bool` option (`#11209`) on `Ui.router_memory_layer`, `Ui.TypedRoutes::memory_layer`, and `UiHtml.{BrowserRouterOptionsHandle::make, browser_router, browser_router_hash, typed_browser_router, typed_browser_router_hash}`.
+    - `persist? : Bool` option (`#11259`) on `Ui.StreamQueryKey::make` and `Ui.BoundStreamQuery::make`.
+    - `Ui.query_make_signal` / `SettableSignal::{get, set}` (`#11299`).
+    - `Ui.Host::{visible, fits, with_bound_hooks}` (`#11276`) and `Ui.Root::instance` / `ControlledInstance::{path, number}` (`#11302`).
+    - `UiKit.toast_provider` `swipe_distance?` / `swipe_velocity?` (`#11258`).
+    - `UiHtml.markdown_parser_parse_markdown_lenient`, `LenientParsed::{document, problems}`, and `MarkdownProblem` (`#11284`).
+- **Fixed**:
+  - `Ui.EmitUpdateCtx::emit` now boxes `Unit` events through `@ffi.box_value` consistently with `EmitStep::emit`.
+
 ## 0.8.0 — 2026-12-01
 
 - **Breaking**:

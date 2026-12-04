@@ -5,7 +5,7 @@
 
 name = "opraying/effect-ui"
 
-version = "0.8.0"
+version = "0.9.0"
 
 repository = "https://github.com/opraying/mbt-effect-ui"
 
@@ -35,6 +35,6 @@ supported_targets = "js"
 description = "Effect UI for MoonBit: typed Elm-Architecture components, HTML/SSR/hydration, headless UI kit, DevTools, OpenTUI, and React Native over opraying/effect"
 
 import {
-  "opraying/effect@0.8.0",
+  "opraying/effect@0.9.0",
   "opraying/reactive@0.1.0",
 }

@@ -7,15 +7,17 @@ extern "js" fn ffi_browser_router_opts(
   scroll : @ffi.Js,
   announce : @ffi.Js,
   focus : @ffi.Js,
+  restore : @ffi.Js,
   warn_on_unload : @ffi.Js,
   window : @ffi.Js,
 ) -> @ffi.Js =
-  #| (routes, base, scroll, announce, focus, warnOnUnload, win) => {
+  #| (routes, base, scroll, announce, focus, restore, warnOnUnload, win) => {
   #|   const opts = { routes };
   #|   if (base !== undefined) opts.base = base;
   #|   if (scroll !== undefined) opts.scroll = scroll;
   #|   if (announce !== undefined) opts.announce = announce;
   #|   if (focus !== undefined) opts.focus = focus;
+  #|   if (restore !== undefined) opts.restore = restore;
   #|   if (warnOnUnload !== undefined) opts.warnOnUnload = warnOnUnload;
   #|   if (win !== undefined) opts.window = win;
   #|   return opts;
@@ -31,6 +33,7 @@ pub fn BrowserRouterOptionsHandle::make(
   scroll? : Bool,
   announce? : Bool,
   focus? : Bool,
+  restore? : Bool,
   warn_on_unload? : Bool,
   window? : DomWindow,
 ) -> BrowserRouterOptionsHandle {
@@ -50,6 +53,10 @@ pub fn BrowserRouterOptionsHandle::make(
     },
     match focus {
       Some(f) => @ffi.js(f)
+      None => @ffi.ffi_undefined()
+    },
+    match restore {
+      Some(r) => @ffi.js(r)
       None => @ffi.ffi_undefined()
     },
     match warn_on_unload {
@@ -73,6 +80,7 @@ pub fn[E, RIn] browser_router(
   scroll? : Bool,
   announce? : Bool,
   focus? : Bool,
+  restore? : Bool,
   warn_on_unload? : Bool,
   window? : DomWindow,
 ) -> @Effect.Layer[@Ui.RouterProvided, E, RIn] {
@@ -82,6 +90,7 @@ pub fn[E, RIn] browser_router(
     scroll?,
     announce?,
     focus?,
+    restore?,
     warn_on_unload?,
     window?,
   )
@@ -97,6 +106,7 @@ pub fn[E, RIn] browser_router_hash(
   scroll? : Bool,
   announce? : Bool,
   focus? : Bool,
+  restore? : Bool,
   warn_on_unload? : Bool,
   window? : DomWindow,
 ) -> @Effect.Layer[@Ui.RouterProvided, E, RIn] {
@@ -105,6 +115,7 @@ pub fn[E, RIn] browser_router_hash(
     scroll?,
     announce?,
     focus?,
+    restore?,
     warn_on_unload?,
     window?,
   )
@@ -121,6 +132,7 @@ pub fn[Route, E, RIn] typed_browser_router(
   scroll? : Bool,
   announce? : Bool,
   focus? : Bool,
+  restore? : Bool,
   warn_on_unload? : Bool,
   window? : DomWindow,
 ) -> @Effect.Layer[@Ui.RouterProvided, E, RIn] {
@@ -130,6 +142,7 @@ pub fn[Route, E, RIn] typed_browser_router(
     scroll?,
     announce?,
     focus?,
+    restore?,
     warn_on_unload?,
     window?,
   )
@@ -144,6 +157,7 @@ pub fn[Route, E, RIn] typed_browser_router_hash(
   scroll? : Bool,
   announce? : Bool,
   focus? : Bool,
+  restore? : Bool,
   warn_on_unload? : Bool,
   window? : DomWindow,
 ) -> @Effect.Layer[@Ui.RouterProvided, E, RIn] {
@@ -152,6 +166,7 @@ pub fn[Route, E, RIn] typed_browser_router_hash(
     scroll?,
     announce?,
     focus?,
+    restore?,
     warn_on_unload?,
     window?,
   )

@@ -1937,14 +1937,21 @@ extern "js" fn ffi_ov_toggle_group_opts(
 extern "js" fn ffi_ov_toast_provider_opts(
   timeout : Int32,
   limit : Int32,
+  swipe_distance : @ffi.Js,
+  swipe_velocity : @ffi.Js,
   on_dismiss : (String) -> @ffi.Js,
   view : (@ffi.Js) -> @ffi.Js,
 ) -> @ffi.Js =
-  #| (timeout, limit, onDismiss, view) => ({
-  #|   props: { timeout, limit },
-  #|   onEmit: (ev) => ev && ev._tag === "Dismissed" ? onDismiss(String(ev.id ?? "")) : undefined,
-  #|   view,
-  #| })
+  #| (timeout, limit, swipeDistance, swipeVelocity, onDismiss, view) => {
+  #|   const props = { timeout, limit };
+  #|   if (swipeDistance !== undefined) props.swipeDistance = swipeDistance;
+  #|   if (swipeVelocity !== undefined) props.swipeVelocity = swipeVelocity;
+  #|   return {
+  #|     props,
+  #|     onEmit: (ev) => ev && ev._tag === "Dismissed" ? onDismiss(String(ev.id ?? "")) : undefined,
+  #|     view,
+  #|   };
+  #| }
 
 ///|
 /// Decorate the toolbar root container (`role="toolbar"`).
@@ -2095,12 +2102,22 @@ pub fn[Props, Msg, R] toast_provider(
   h : @Ui.ViewCtx[Props],
   timeout~ : Int32 = 5000,
   limit~ : Int32 = 3,
+  swipe_distance? : Double,
+  swipe_velocity? : Double,
   on_dismiss~ : (String) -> Msg,
   view~ : (ToastProviderParts) -> @Ui.ViewNode[Msg, R],
 ) -> @Ui.ViewNode[Msg, R] {
   let opts = ffi_ov_toast_provider_opts(
     timeout,
     limit,
+    match swipe_distance {
+      Some(d) => @ffi.js(d)
+      None => @ffi.ffi_undefined()
+    },
+    match swipe_velocity {
+      Some(v) => @ffi.js(v)
+      None => @ffi.ffi_undefined()
+    },
     fn(id) { @ffi.ffi_box_msg(@ffi.js(on_dismiss(id))) },
     fn(p) { @ffi.js(view(p.cast())) },
   )

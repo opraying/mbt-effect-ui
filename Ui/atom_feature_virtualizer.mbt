@@ -1,4 +1,4 @@
-/// - **Overlay**: higher-order — Typed UiAtom sharing, Feature services, QueryPersistence, StreamQuery, Virtualizer models, KeepAliveScope, Root, and Renderer.slowPhases over effect/ui.
+/// - **Overlay**: higher-order — Typed UiAtom sharing, Feature services, QueryPersistence, StreamQuery, SettableSignal, Virtualizer models, Host hooks, Root, and Renderer.slowPhases over effect/ui.
 
 // ============================================================================
 // 1. UiAtom — SharedAtom / WritableSharedAtom / AtomFamilyKey / CompRead
@@ -93,13 +93,16 @@ extern "js" fn ffi_ctx_read_shared(ctx : @ffi.Js, name : String) -> @ffi.Js =
   #| (ctx, name) => ctx.reads[name]
 
 ///|
-fn[Props, Model] CompRead::to_record_raw(
+/// Pack a slice of `CompRead[Props, Model]` entries into an opaque `@effect/ui` `reads` record.
+///
+/// - **Extension**: Cross-package serializer for declarative component `reads` records.
+pub fn[Props, Model] CompRead::to_record_raw(
   reads : ArrayView[CompRead[Props, Model]],
-) -> @ffi.Js {
+) -> UiAny {
   let arr : FixedArray[@ffi.Js] = FixedArray::makei(reads.length(), fn(i) {
     @ffi.js(reads[i])
   })
-  ffi_comp_reads_to_record(arr)
+  ffi_comp_reads_to_record(arr).cast()
 }
 
 ///|
@@ -543,11 +546,13 @@ extern "js" fn ffi_build_stream_query_service(
   success_schema : @ffi.Js,
   error_schema : @ffi.Js,
   idle_ttl : @ffi.Js,
+  persist : @ffi.Js,
   reactivity_keys : @ffi.Js,
 ) -> @ffi.Js =
-  #| (ServiceFn, name, args, success, error, idleTimeToLive, reactivityKeys) => {
+  #| (ServiceFn, name, args, success, error, idleTimeToLive, persist, reactivityKeys) => {
   #|   const opts = { args, success, error };
   #|   if (idleTimeToLive !== undefined) opts.idleTimeToLive = idleTimeToLive;
+  #|   if (persist !== undefined) opts.persist = persist;
   #|   if (reactivityKeys !== undefined) opts.reactivityKeys = reactivityKeys;
   #|   return ServiceFn(name, opts);
   #| }
@@ -569,10 +574,15 @@ pub fn[Args, A, E] StreamQueryKey::make(
   args_schema? : AnySchema[Args],
   value_schema? : AnySchema[A],
   error_schema? : AnySchema[E],
+  persist? : Bool,
   reactivity_keys? : (Args) -> Array[String],
 ) -> StreamQueryKey[Args, A, E] {
   let ttl = match idle_ttl {
     Some(d) => @ffi.js(d)
+    None => @ffi.ffi_undefined()
+  }
+  let persist_js = match persist {
+    Some(p) => @ffi.js(p)
     None => @ffi.ffi_undefined()
   }
   let rk = match reactivity_keys {
@@ -590,6 +600,7 @@ pub fn[Args, A, E] StreamQueryKey::make(
     resolve_query_value_schema(value_schema),
     resolve_any_schema(error_schema),
     ttl,
+    persist_js,
     rk,
   ).cast()
 }
@@ -735,6 +746,7 @@ pub fn[Args, A, E] BoundStreamQuery::make(
   args_schema? : AnySchema[Args],
   value_schema? : AnySchema[A],
   error_schema? : AnySchema[E],
+  persist? : Bool,
   reactivity_keys? : (Args) -> Array[String],
 ) -> BoundStreamQuery[Args, A, E] {
   let key : StreamQueryKey[Args, A, E] = StreamQueryKey::make(
@@ -743,6 +755,7 @@ pub fn[Args, A, E] BoundStreamQuery::make(
     args_schema?,
     value_schema?,
     error_schema?,
+    persist?,
     reactivity_keys?,
   )
   key.bind(producer)
@@ -1391,159 +1404,142 @@ pub fn[T] VirtualEvents::decode(raw : T) -> VirtualEvents? {
 }
 
 // ============================================================================
-// 6. KeepAliveScope — `#11188` Scoped `ViewCtx::keep_alive`
+// 6. Query.SettableSignal & Renderer.Host Bound-Child Hooks (`4.2.0`)
 // ============================================================================
 
 ///|
-/// Branded keep-alive view helper (`s`) passed to `ViewCtx::keep_alive` callbacks (`#11188`).
-/// Children rendered through `KeepAliveScope::child` / `child_on` are preserved while absent from the view.
-#external
-pub type KeepAliveScope[Props]
+extern "js" fn ffi_settable_signal_get(sig : @ffi.Js) -> Bool =
+  #| (s) => Boolean(s.get())
 
 ///|
-extern "js" fn ffi_helper_keep_alive(
-  h : @ffi.Js,
-  render : (@ffi.Js) -> @ffi.Js,
+extern "js" fn ffi_settable_signal_set(sig : @ffi.Js, value : Bool) -> Unit =
+  #| (s, v) => { s.set(v); }
+
+///|
+/// Read the current boolean value of a `SettableSignal` (`signal.get()`).
+///
+/// - **Upstream**: `effect/ui/Query.Signal.get`
+pub fn SettableSignal::get(self : SettableSignal) -> Bool {
+  ffi_settable_signal_get(@ffi.js(self))
+}
+
+///|
+/// Update a `SettableSignal`'s value and notify subscribers if it changed (`signal.set(value)`).
+///
+/// - **Upstream**: `effect/ui/Query.SettableSignal.set`
+pub fn SettableSignal::set(self : SettableSignal, value : Bool) -> Unit {
+  ffi_settable_signal_set(@ffi.js(self), value)
+}
+
+///|
+extern "js" fn ffi_host_visible(host : @ffi.Js, node : @ffi.Js) -> Bool =
+  #| (h, n) => typeof h.visible === "function" ? Boolean(h.visible(n)) : true
+
+///|
+extern "js" fn ffi_host_fits(
+  host : @ffi.Js,
+  parent : @ffi.Js,
+  node : @ffi.Js,
+) -> Bool =
+  #| (h, p, n) => typeof h.fits === "function" ? Boolean(h.fits(p, n)) : true
+
+///|
+extern "js" fn ffi_host_with_hooks(
+  host : @ffi.Js,
+  visible : @ffi.Js,
+  fits : @ffi.Js,
 ) -> @ffi.Js =
-  #| (h, render) => h.keepAlive((s) => render(s))
+  #| (h, visible, fits) => {
+  #|   const next = Object.assign({}, h);
+  #|   if (visible !== undefined) next.visible = visible;
+  #|   if (fits !== undefined) next.fits = fits;
+  #|   return next;
+  #| }
 
 ///|
-extern "js" fn ffi_helper_keep_alive_pred(
-  h : @ffi.Js,
-  pred : (String, @ffi.Js) -> Bool,
-  render : (@ffi.Js) -> @ffi.Js,
-) -> @ffi.Js =
-  #| (h, pred, render) => h.keepAlive(({ key, model }) => pred(String(key ?? ""), model), (s) => render(s))
-
-///|
-/// Enter a keep-alive scope (`h.keepAlive((s) => ...)`) whose children stay mounted while hidden (`#11188`).
+/// Query whether `host` currently shows `node` (`Host.visible`, defaulting to `true` when omitted).
 ///
-/// - **Upstream**: `effect/ui/View.Helper.keepAlive`
-pub fn[Props, Msg, R] ViewCtx::keep_alive(
-  self : ViewCtx[Props],
-  render : (KeepAliveScope[Props]) -> ViewNode[Msg, R],
-) -> ViewNode[Msg, R] {
-  ffi_view_to_node(
-    ffi_helper_keep_alive(@ffi.js(self), fn(s) { @ffi.js(render(s.cast())) }),
-  ).cast()
+/// - **Upstream**: `effect/ui/Renderer.Host.visible`
+pub fn[N] Host::visible(self : Host, node : N) -> Bool {
+  ffi_host_visible(@ffi.js(self), @ffi.js(node))
 }
 
 ///|
-/// Enter a predicate-gated keep-alive scope (`h.keepAlive(({ key, model }) => ..., (s) => ...)`) (`#11188`).
-/// Kept children are ended as soon as `keep(key, model)` returns `false`.
+/// Query whether `node` can be moved directly under `parent` on `host` (`Host.fits`, defaulting to `true`).
 ///
-/// - **Upstream**: `effect/ui/View.Helper.keepAlive`
-pub fn[Props, Model, Msg, R] ViewCtx::keep_alive_while(
-  self : ViewCtx[Props],
-  keep : (String, Model) -> Bool,
-  render : (KeepAliveScope[Props]) -> ViewNode[Msg, R],
-) -> ViewNode[Msg, R] {
-  ffi_view_to_node(
-    ffi_helper_keep_alive_pred(@ffi.js(self), fn(k, m) { keep(k, m.cast()) }, fn(
-      s,
-    ) {
-      @ffi.js(render(s.cast()))
-    }),
-  ).cast()
+/// - **Upstream**: `effect/ui/Renderer.Host.fits`
+pub fn[N] Host::fits(self : Host, parent : N, node : N) -> Bool {
+  ffi_host_fits(@ffi.js(self), @ffi.js(parent), @ffi.js(node))
 }
 
 ///|
-/// Read the enclosing component's props from `KeepAliveScope`.
+/// Clone `host` with optional `visible` and/or `fits` hooks for bound-child movement and visibility gating (`#11276`).
 ///
-/// - **Extension**: Typed `s.props` accessor on `KeepAliveScope`.
-pub fn[Props] KeepAliveScope::props(self : KeepAliveScope[Props]) -> Props {
-  ffi_helper_props(@ffi.js(self)).cast()
-}
-
-///|
-/// Build a text node inside a `KeepAliveScope`.
-///
-/// - **Extension**: Text helper on `KeepAliveScope`.
-pub fn[Props, Msg, R] KeepAliveScope::text(
-  self : KeepAliveScope[Props],
-  value : String,
-) -> ViewNode[Msg, R] {
-  ignore(self)
-  ViewNode::text(value)
-}
-
-///|
-/// Start building a host element inside a `KeepAliveScope` (`s.el(tag)`).
-///
-/// - **Extension**: Element builder on `KeepAliveScope`.
-pub fn[Props, Msg, R] KeepAliveScope::el(
-  self : KeepAliveScope[Props],
-  tag : String,
-) -> ViewBuilder[Msg, R] {
-  ffi_helper_el(@ffi.js(self), tag).cast()
-}
-
-///|
-/// Return a deterministic DOM id scoped to the enclosing component instance.
-///
-/// - **Extension**: Typed `s.id(name, key?)` helper on `KeepAliveScope`.
-pub fn[Props] KeepAliveScope::id(
-  self : KeepAliveScope[Props],
-  name : String,
-  key? : String,
-) -> String {
-  ffi_helper_id(
-    @ffi.js(self),
-    name,
-    match key {
-      Some(k) => @ffi.js(k)
-      None => @ffi.ffi_undefined()
-    },
-  )
-}
-
-///|
-/// Mount a kept-alive child `UiComp` inside a `KeepAliveScope` (`comp(s, { props, key })`).
-///
-/// - **Upstream**: `effect/ui/View.KeepAlive`
-pub fn[PProps, CProps, CModel, CMsg, RC, Msg] KeepAliveScope::child(
-  self : KeepAliveScope[PProps],
-  comp : UiComp[CProps, CModel, CMsg, RC],
-  props : CProps,
-  key~ : String,
-) -> ViewNode[Msg, RC] {
-  ffi_view_to_node(
-    ffi_invoke_child_comp(
-      @ffi.js(comp),
-      @ffi.js(self),
-      @ffi.js(props),
-      @ffi.js(key),
-      @ffi.ffi_undefined(),
-    ),
-  ).cast()
-}
-
-///|
-/// Mount a kept-alive event-emitting child `UiEmitComp` inside a `KeepAliveScope`.
-///
-/// - **Upstream**: `effect/ui/View.KeepAlive`
-pub fn[PProps, CProps, CModel, CMsg, Ev, RC, Msg] KeepAliveScope::child_on(
-  self : KeepAliveScope[PProps],
-  comp : UiEmitComp[CProps, CModel, CMsg, Ev, RC],
-  props : CProps,
-  on_emit~ : (Ev) -> Msg?,
-  key~ : String,
-) -> ViewNode[Msg, RC] {
-  let cb = fn(ev : @ffi.Js) -> @ffi.Js {
-    match on_emit(@ffi.ffi_unbox_msg(ev).cast()) {
-      Some(m) => @ffi.ffi_box_msg(@ffi.js(m))
-      None => @ffi.ffi_undefined()
-    }
+/// - **Upstream**: `effect/ui/Renderer.Host`
+pub fn[N] Host::with_bound_hooks(
+  self : Host,
+  visible? : (N) -> Bool,
+  fits? : (N, N) -> Bool,
+) -> Host {
+  let vis_js = match visible {
+    Some(f) => @ffi.js(fn(n : @ffi.Js) -> Bool { f(n.cast()) })
+    None => @ffi.ffi_undefined()
   }
-  ffi_view_to_node(
-    ffi_invoke_child_comp(
-      @ffi.js(comp),
-      @ffi.js(self),
-      @ffi.js(props),
-      @ffi.js(key),
-      @ffi.js(cb),
-    ),
-  ).cast()
+  let fits_js = match fits {
+    Some(f) =>
+      @ffi.js(fn(p : @ffi.Js, n : @ffi.Js) -> Bool { f(p.cast(), n.cast()) })
+    None => @ffi.ffi_undefined()
+  }
+  ffi_host_with_hooks(@ffi.js(self), vis_js, fits_js).cast()
+}
+
+///|
+/// Mounted component instance handle returned by `Root::instance` (`effect/ui/Renderer.ControlledInstance`).
+#external
+pub type ControlledInstance
+
+///|
+#module("effect/ui/Renderer")
+extern "js" fn ffi_renderer_instance_root(
+  root : @ffi.Js,
+  number : Double,
+) -> @ffi.Js = "instance"
+
+///|
+extern "js" fn ffi_ctrl_inst_str(inst : @ffi.Js, k : String) -> String =
+  #| (i, k) => String(i && i[k] != null ? i[k] : "")
+
+///|
+extern "js" fn ffi_ctrl_inst_num(inst : @ffi.Js) -> @ffi.Js =
+  #| (i) => (i && typeof i.instance === "number" ? i.instance : 0)
+
+///|
+/// Return the instance's path (`ControlledInstance.path`).
+///
+/// - **Upstream**: `effect/ui/Renderer.Instance.path`
+pub fn ControlledInstance::path(self : ControlledInstance) -> String {
+  ffi_ctrl_inst_str(@ffi.js(self), "path")
+}
+
+///|
+/// Return the instance's `MessageLog` instance number (`ControlledInstance.instance`).
+///
+/// - **Upstream**: `effect/ui/Renderer.Instance.instance`
+pub fn ControlledInstance::number(self : ControlledInstance) -> Int32 {
+  @ffi.ffi_to_int32(ffi_ctrl_inst_num(@ffi.js(self)))
+}
+
+///|
+/// Look up a mounted component instance under `root` by its `MessageLog` instance number (`Renderer.instance`).
+///
+/// - **Upstream**: `effect/ui/Renderer.instance`
+pub fn Root::instance(self : Root, number : Int32) -> ControlledInstance? {
+  let raw = ffi_renderer_instance_root(@ffi.js(self), number.to_double())
+  if @ffi.ffi_is_nullish(raw) {
+    None
+  } else {
+    Some(raw.cast())
+  }
 }
 
 // ============================================================================

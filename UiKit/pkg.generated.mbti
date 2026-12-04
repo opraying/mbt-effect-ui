@@ -160,11 +160,11 @@ pub fn time_field_time_of_day_parts(String) -> TimeFieldTimeOfDayPartsOut
 
 pub fn[Msg, R] toast_item(@Ui.ViewBuilder[Msg, R], ToastItem) -> @Ui.ViewBuilder[Msg, R]
 
-pub fn[Props, Msg, R] toast_provider(@Ui.ViewCtx[Props], timeout? : Int32, limit? : Int32, on_dismiss~ : (String) -> Msg, view~ : (ToastProviderParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
+pub fn[Props, Msg, R] toast_provider(@Ui.ViewCtx[Props], timeout? : Int32, limit? : Int32, swipe_distance? : Double, swipe_velocity? : Double, on_dismiss~ : (String) -> Msg, view~ : (ToastProviderParts) -> @Ui.ViewNode[Msg, R]) -> @Ui.ViewNode[Msg, R]
 
 pub fn[E, R : HasToaster] toaster() -> @Effect.Effect[Toaster, E, R]
 
-pub fn toaster_relay(ToasterH, slots? : Unit) -> Child
+pub fn toaster_relay(HelperBase, key? : String, slots? : Unit) -> Child
 
 pub fn[Props, Msg, R] toggle(@Ui.ViewCtx[Props], pressed~ : Bool, on_toggle~ : (Bool) -> Msg, disabled? : Bool, element? : @Ui.ViewBuilder[Msg, R]) -> @Ui.ViewBuilder[Msg, R]
 
@@ -716,9 +716,6 @@ pub fn[E, R] Toaster::close(Self, String) -> @Effect.Effect[Unit, E, R]
 pub fn Toaster::service_id() -> String
 pub fn[E, R] Toaster::update(Self, id~ : String, title? : String, description? : String, type_? : String, timeout? : Double, priority? : String) -> @Effect.Effect[Unit, E, R]
 pub impl @Effect.ServiceTag for Toaster
-
-#external
-pub type ToasterH
 
 #derive(Eq, @debug.Debug)
 pub struct ToasterState {

@@ -4,14 +4,14 @@
   "type": "module",
   "description": "npm side of opraying/effect-ui: @effect/ui, @effect/ui-kit, @effect/ui-devtools, @effect/ui-opentui, @effect/ui-native, effect, and tsrs checkers",
   "dependencies": {
-    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/effect/@effect/ui-devtools@4641c9c7",
-    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/effect/@effect/ui-native@4641c9c7",
-    "@effect/ui-opentui": "https://pkg.pr.new/Effect-TS/effect/@effect/ui-opentui@4641c9c7",
-    "effect": "https://pkg.pr.new/Effect-TS/effect/effect@4641c9c7"
+    "@effect/ui-devtools": "4.2.0",
+    "@effect/ui-native": "4.2.0",
+    "@effect/ui-opentui": "4.2.0",
+    "effect": "4.2.0"
   },
   "devDependencies": {
-    "@effect/platform-browser": "https://pkg.pr.new/Effect-TS/effect/@effect/platform-browser@4641c9c7",
-    "@effect/platform-node": "https://pkg.pr.new/Effect-TS/effect/@effect/platform-node@4641c9c7",
+    "@effect/platform-browser": "4.2.0",
+    "@effect/platform-node": "4.2.0",
     "@opentui/core": "0.9.9",
     "happy-dom": "21.0.4",
     "rolldown": "^1.2.5",
