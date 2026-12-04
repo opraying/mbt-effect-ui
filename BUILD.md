@@ -1,13 +1,13 @@
 # Build, Generate & DX Guide (`opraying/effect-ui`)
 
-How to check, test, generate bindings, verify Hermes bundles, and package consumer SDKs for `opraying/effect-ui@0.8.0`.
+How to check, test, generate bindings, verify Hermes bundles, and package consumer SDKs for `opraying/effect-ui@0.9.0`.
 Invariants live in [`AGENTS.md`](AGENTS.md). Generator rules live in [`scripts/TRANSLATOR.md`](scripts/TRANSLATOR.md).
 
 ## 1. Prerequisites
 
 - MoonBit toolchain (`moon` / `moonc` v0.10.22) and Node.js / Bun.
 - npm packages: unified `Effect-TS/effect@4641c9c7` snapshot (`effect`, `@effect/ui-devtools`, `@effect/ui-opentui`, `@effect/ui-native`, `@effect/platform-browser`, `@effect/platform-node`), `@opentui/core@0.9.9`, `happy-dom@21.0.4`, `rolldown`, `tsrs`, `typescript`.
-- MoonBit deps from `MOON_HOME` registry: `opraying/effect@0.8.0`, `opraying/reactive@0.1.0`. Async tests use the standard library's `moonbitlang/core/async` (experimental; acknowledged via `allow-experimental-packages` in each test-importing `moon.pkg`).
+- MoonBit deps from `MOON_HOME` registry: `opraying/effect@0.9.0`, `opraying/reactive@0.1.0`. Async tests use the standard library's `moonbitlang/core/async` (experimental; acknowledged via `allow-experimental-packages` in each test-importing `moon.pkg`).
 
 ```bash
 ./scripts/effect-ui-build.sh setup
@@ -49,4 +49,4 @@ Invariants live in [`AGENTS.md`](AGENTS.md). Generator rules live in [`scripts/T
 ## 3. Excluded Modules
 
 - Build plugins (`HtmlServerVite`, `MarkdownVite`, `DevToolsVite`, `NativeMetro`, `NativeVitest`) and ambient virtual modules (`MarkdownContent`, `HtmlServerViteDocument`, `@effect/ui-native/assets`) stay excluded in `scripts/ui-manifest.mjs`.
-- `effect` and `@effect/*` remain bound by `opraying/effect@0.8.0`; `scripts/effect-manifest.mjs` provides only compile-time type mapping.
+- `effect` and `@effect/*` remain bound by `opraying/effect@0.9.0`; `scripts/effect-manifest.mjs` provides only compile-time type mapping.
