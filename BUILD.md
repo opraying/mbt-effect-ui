@@ -7,7 +7,7 @@ Invariants live in [`AGENTS.md`](AGENTS.md). Generator rules live in [`scripts/T
 
 - MoonBit toolchain (`moon` / `moonc` v0.10.22) and Node.js / Bun.
 - npm packages: unified `Effect-TS/effect@4641c9c7` snapshot (`effect`, `@effect/ui-devtools`, `@effect/ui-opentui`, `@effect/ui-native`, `@effect/platform-browser`, `@effect/platform-node`), `@opentui/core@0.9.9`, `happy-dom@21.0.4`, `rolldown`, `tsrs`, `typescript`.
-- MoonBit deps from `MOON_HOME` registry: `opraying/effect@0.9.0`, `opraying/reactive@0.1.0`. Async tests use the standard library's `moonbitlang/core/async` (experimental; acknowledged via `allow-experimental-packages` in each test-importing `moon.pkg`).
+- MoonBit deps from `MOON_HOME` registry: `opraying/effect@0.9.0`, `opraying/reactive@0.1.2`. Async tests use the standard library's `moonbitlang/core/async` (experimental; acknowledged via `allow-experimental-packages` in each test-importing `moon.pkg`).
 
 ```bash
 ./scripts/effect-ui-build.sh setup
