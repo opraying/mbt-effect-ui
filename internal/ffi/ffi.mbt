@@ -1469,15 +1469,22 @@ extern "js" fn ffi_empty_rev_init() -> Js =
   #| () => ({ revivers: [] })
 
 ///|
-let cached_schema_any : Js = ffi_schema_from_repr_init(
-  ffi_any_doc_init(),
-  ffi_empty_rev_init(),
-)
+let cached_schema_any : Ref[Js?] = { val: None, }
 
 ///|
-/// Return the process-wide cached `Schema.Any` instance (zero runtime allocation per call).
+/// Return the process-wide cached `Schema.Any` instance (initialized lazily on first call).
 pub fn ffi_schema_any() -> Js {
-  cached_schema_any
+  match cached_schema_any.val {
+    Some(s) => s
+    None => {
+      let s = ffi_schema_from_repr_init(
+        ffi_any_doc_init(),
+        ffi_empty_rev_init(),
+      )
+      cached_schema_any.val = Some(s)
+      s
+    }
+  }
 }
 
 ///|
@@ -1493,7 +1500,7 @@ pub extern "js" fn ffi_parse_json_safe(s : String) -> Js =
 pub fn[S] ffi_schema_or_any(schema : S?) -> Js {
   match schema {
     Some(s) => js(s)
-    None => cached_schema_any
+    None => ffi_schema_any()
   }
 }
 
@@ -1605,10 +1612,8 @@ pub fn ffi_mbt_data_schema(message : String) -> Js {
       }
     }),
   )
-  ffi_pipe(
-    cached_schema_any,
-    ffi_schema_decode_to(cached_schema_any, transformation),
-  )
+  let any_schema = ffi_schema_any()
+  ffi_pipe(any_schema, ffi_schema_decode_to(any_schema, transformation))
 }
 
 ///|
@@ -1771,11 +1776,19 @@ extern "js" fn ffi_router_cmd_issue(definition : Js) -> Js =
 ///|
 /// One definition per key for the whole program: each `Command.Service()` call
 /// makes a new class.
-let router_cmd_defs : Map[String, Js] = Map([])
+let router_cmd_defs : Ref[Map[String, Js]?] = { val: None, }
 
 ///|
 fn router_cmd_def(key : String) -> Js {
-  match router_cmd_defs.get(key) {
+  let defs = match router_cmd_defs.val {
+    Some(m) => m
+    None => {
+      let m : Map[String, Js] = Map([])
+      router_cmd_defs.val = Some(m)
+      m
+    }
+  }
+  match defs.get(key) {
     Some(definition) => definition
     None => {
       let definition = ffi_router_cmd_define(
@@ -1783,7 +1796,7 @@ fn router_cmd_def(key : String) -> Js {
         key,
         ffi_router_outcome_literals(["navigated", "blocked"]),
       )
-      router_cmd_defs[key] = definition
+      defs[key] = definition
       definition
     }
   }
