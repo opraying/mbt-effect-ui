@@ -162,6 +162,12 @@ run_generate() {
     done
     node scripts/gen-ui.mjs "${effect_pkg_args[@]}" ${check_flag[@]+"${check_flag[@]}"}
   fi
+  if [[ ${#check_flag[@]} -eq 0 ]]; then
+    # moon is layout-sensitive: the formatter's output is the canonical form.
+    # Normalise everything the generator wrote (moon.pkg files and
+    # generated/**/*.generated.mbt) with moonfmt.
+    ./scripts/check-fmt.sh write >/dev/null
+  fi
 }
 
 cmd="${1:-}"

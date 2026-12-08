@@ -205,7 +205,8 @@ for (let round = 1; round <= 100; round++) {
 }
 if (!dryRun && allTouched.size > 0) {
   const env = { ...process.env, PATH: `${process.env.HOME ?? ""}/.moon/bin:${process.env.PATH ?? ""}` }
-  spawnSync("moonfmt", ["-w", ...allTouched], { encoding: "utf8", env })
+  // `moonfmt -w a b c` only rewrites the last file: one file per moonfmt call.
+  spawnSync("xargs", ["-0", "-n", "1", "moonfmt", "-w"], { input: [...allTouched].join("\0"), encoding: "utf8", env })
 }
 console.log(changed === 0 ? "infer-env: nothing to change" : `infer-env: ${changed} edit(s)`)
 if (unfixable.size > 0) {
