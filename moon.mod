@@ -5,7 +5,7 @@
 
 name = "opraying/effect-ui"
 
-version = "0.9.0"
+version = "0.9.1"
 
 repository = "https://github.com/opraying/mbt-effect-ui"
 
@@ -36,5 +36,5 @@ description = "Effect UI for MoonBit: typed Elm-Architecture components, HTML/SS
 
 import {
   "opraying/effect@0.9.0",
-  "opraying/reactive@0.1.2",
+  "opraying/reactive@0.1.3",
 }
