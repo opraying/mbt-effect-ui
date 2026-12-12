@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.2] - 2026-12-12
+
+_Changes since `39f06f00d313453974f87243d380d8bdc461ddf5`_
+
+### Bug Fixes
+
+- fix(package): ship only packages and standard docs (#2) (`110f67a`)
+
 ## [0.9.1] - 2026-12-12
 
 _Changes since `2eae35e0123e6536a343b88f8cb9c2263f0e7d59`_
@@ -245,3 +253,4 @@ First release of `opraying/ui`: typed MoonBit bindings for [`Effect-TS/ui`](http
   - `UiHtml` & `UiHtmlTesting`: `#external` DOM/WebFile handles (`DomDocument`, `DomElement`, `WebBlob`, `WebFile`), `html_component`, `html_*` builders, `render_to_html`, `SsrResult`, `mount_in_element`/`mount_by_id`/`hydrate_by_id`, `HappyDomWindow` via `Effect.acquireRelease`, and `ssr_verify_typed`.
   - `UiKit`, `UiOpenTui`, `UiOpenTuiTesting`, `UiDevTools`: typed helpers (`typeahead_*`, `kit_button_view`), `opentui_make_component` & `ot_*` builders, `opentui_test_mount_typed`/`opentui_test_layer`, `diff_models`, `server_url`.
 - **Verified**: `check-service-keys` (32/32 keys), `check-ref-defaults`, `check-parity` (8/8 packages >=50%), `check-mbt-idioms` (0 ratchet violations), package tests in debug & `--release`, capability inference matrix, standalone `examples/{app,counter-ssr,module}`, Hermes 4-global VM + bytecode v100 check, and SDK consumer smoke test.
+
