@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.9.1] - 2026-12-12
+
+_Changes since `2eae35e0123e6536a343b88f8cb9c2263f0e7d59`_
+
+### Features
+
+- feat: upgrade to effect 4.2.0 and add bound children (v0.9.0) (`0105075`)
+
+### Performance & Refactors
+
+- perf(ffi): lazily initialize Schema.Any and router command caches (`8f55ab9`)
+
+### Other Changes
+
+- chore(deps): lockstep pins (objc2 0.7.1, taffy 0.3.5, effect 0.9.1) (`203b3f4`)
+- ci: source the local registry env.sh when present (`4c8f5f9`)
+- build: moonfmt output is canonical for generated code (`78718c7`)
+- chore(deps): reactive 0.1.3 (v0.9.1) (`704fbbc`)
+- chore: bump opraying/reactive to latest local version (`472cbc3`)
+- docs: use the real typed-route example in the README (`b466ed0`)
+- docs: update BUILD.md versions to 0.9.0 (`146ba54`)
+- docs: unify AGENTS.md to standard mbt-* template (`5244254`)
+- docs: add Hand-written sources map to README (`3aed711`)
+- chore: manage generated bindings via mbt-generated submodule and tracked symlinks (`6ca8729`)
+- docs: rewrite the README around scripts, design, and an example (`4ed1812`)
+
 ## 0.9.0 — 2026-12-03
 
 - **Breaking**:
