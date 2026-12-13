@@ -1,69 +1,68 @@
 # opraying/effect-ui
 
-Effect UI for MoonBit. A component is the upstream component: the same update function, the same view, the same services. `Effect` comes from `opraying/effect`. There is no second UI runtime and no dependency on `opraying/js`.
+Effect UI for MoonBit (`js` target), built directly on `opraying/effect` and `opraying/reactive`. Components, views, queries, routes, and host services wrap the upstream Effect UI objects directly with zero second runtime and no `opraying/js` dependency.
 
-The pure-MoonBit UI, which also runs on `native`, is `opraying/ui`.
-
-## Scripts
-
-`./scripts/effect-ui-build.sh` is the entry point: `setup`, `generate`, `check`, and `test`. `./scripts/ci.sh` is the full gate. `./scripts/new-app.sh` scaffolds an example. Commands and invariants are in `AGENTS.md`.
-
-## Design
-
-The surface is `effect/ui`, `effect/ui/html`, and `effect/ui/kit` inside [Effect](https://github.com/Effect-TS/effect), plus devtools, OpenTUI, and native UI from the same repository. Core packages stay one-to-one with that surface. `UiReactive` is the optional bridge onto `opraying/reactive`. The upstream pin lives in the repository `package.json`.
-
-## Example
-
-`examples/app` parses a typed route without mounting a document:
-
-```moonbit
-enum AppRoute {
-  Home
-  Item(String)
-}
-
-let home = @Ui.UiRoute::make("/")
-let item = @Ui.UiRoute::make("/items/:id", param_names=["id"])
-let router = @Ui.TypedRoutes::make(
-  [("Home", home), ("Item", item)],
-  decode=fn(m) {
-    match m.tag() {
-      "Home" => Some(Home)
-      "Item" =>
-        match m.param("id") {
-          Some(id) => Some(Item(id))
-          None => None
-        }
-      _ => None
-    }
-  },
-  encode=fn(r) {
-    match r {
-      Home => @Ui.MatchedRoute::make("Home")
-      Item(id) => @Ui.MatchedRoute::make("Item", params=[("id", id)])
-    }
-  },
-)
-let _ = router.parse("/items/42")
-```
-
-`examples/tasks` is a task list with server rendering and client hydration. `examples/counter-ssr` is the smaller rendering case.
+- **Supported targets**: `js`
+- **Dependencies**: `opraying/effect`, `opraying/reactive` (plus npm `effect` and optional host/peer packages `@effect/ui-devtools`, `@effect/ui-opentui`, `@effect/ui-native`)
 
 ## Packages
 
-`Ui` is the component model, router, query, and virtualizer. `UiHtml` and `UiKit` are the browser elements and the headless widgets. `UiOpenTui` is the terminal. `UiNative` and `UiNativeKit` are the React Native host. `UiDevTools` and the testing packages sit beside them.
+| Group | Packages | Role |
+| --- | --- | --- |
+| Core & Reactivity | `opraying/effect-ui/Ui` | Elm-Architecture component model (`UiComp`, `ViewCtx`, `ViewNode`, `IssuedCmd`, `SubItem`), typed routing (`UiRoute`, `TypedRoutes`), form validation (`FormValidator`, `FormRule`), queries, virtualizer |
+| | `opraying/effect-ui/UiReactive` | Opt-in fine-grained reactive bindings (`bind_attr`, `bind_class`, `bind_style`, `bind_text`, `scoped_owner`, `stream_from_signal`, `sub_from_signal`) over `opraying/reactive` |
+| Web & Headless UI | `opraying/effect-ui/UiHtml` | Browser DOM elements (`div`, `span`, `button`, `a`), `component`, browser host mounting (`browser_host_layer`, `browser_host_mount`), SSR (`render_to_html`, `SsrResult`), browser router |
+| | `opraying/effect-ui/UiKit` | Headless accessible UI primitives (`accordion`, `alert_dialog`, `autocomplete`, `button`, `calendar`, `checkbox`, `combobox`, `dialog`, `drawer`) |
+| Terminal & Native | `opraying/effect-ui/UiOpenTui` | Terminal UI elements and host (`box`, `input`, `component`, `open_tui_host_layer`, `open_tui_host_mount`, `open_tui_host_run`, `quit_cmd`) |
+| | `opraying/effect-ui/UiNative` | React Native primitives and host (`view`, `text`, `scroll`, `input`, `component`, `native_app_mount`, `native_app_register`) |
+| | `opraying/effect-ui/UiNativeKit` | Native animations, alerts, accessibility announcements, and app-state helpers |
+| DevTools & Testing | `opraying/effect-ui/UiDevTools` | Inspector and DevTools layers (`dev_tools_layer`, `dev_tools_server_layer`, `headless_layer`, `Inspector`) |
+| | `opraying/effect-ui/UiTesting`, `UiHtmlTesting`, `UiOpenTuiTesting`, `UiNativeTesting` | Host-neutral test harness (`test_host_layer`, `mount_test_root`, `story_open`, `story_check`), SSR/DOM testing, OpenTUI cursor/events, and iOS/Android simulated test devices |
 
-## Hand-written sources
+## Usage
 
-Package `*.generated.mbt` files are generated bindings linked from the [`generated/`](generated/) submodule (`opraying/mbt-generated`, branch `effect-ui`). Focus edits on the hand-written bridge, overlays, and generator:
+Add `opraying/effect-ui` to your `moon.mod` and install npm runtime dependencies (`effect`, plus `@effect/ui-devtools`, `@effect/ui-opentui`, or `@effect/ui-native` as needed):
 
-- Pure hand-written bridge: [UiReactive/](UiReactive/).
-- Primary hand-written overlays (non-`*.generated.mbt` files): [Ui/](Ui/), [UiHtml/](UiHtml/), [UiDevTools/](UiDevTools/).
-- Generator & ABI scripts: [`scripts/gen-ui.mjs`](scripts/gen-ui.mjs), [`scripts/ui-manifest.mjs`](scripts/ui-manifest.mjs), [`scripts/abi.mjs`](scripts/abi.mjs), [`scripts/tsrs-ir.mjs`](scripts/tsrs-ir.mjs), [`scripts/gen-dts.mjs`](scripts/gen-dts.mjs), [`scripts/TRANSLATOR.md`](scripts/TRANSLATOR.md).
-- Build/CI scripts: [`scripts/effect-ui-build.sh`](scripts/effect-ui-build.sh), [`scripts/ci.sh`](scripts/ci.sh), [`package.json`](package.json).
+```json
+{
+  "opraying/effect-ui": "0.9.2"
+}
+```
 
-## License
+Define a component with `@UiHtml.component`, render HTML via `render_to_html`, or test interactions deterministically with `@UiTesting.mount_test_root`:
 
-Apache-2.0. Copyright the opraying contributors.
+```moonbit
+enum CounterMsg {
+  Inc
+}
 
-Effect is MIT, copyright the Effect authors.
+async fn main {
+  let comp : @Ui.UiComp[Int32, Int32, CounterMsg, @Effect.NoEnv] = @UiHtml.component(
+    "Counter",
+    init=fn(ctx) { ctx.set(ctx.props()) },
+    update=fn(ctx, msg) {
+      match msg {
+        Inc => ctx.set(ctx.model() + 1)
+      }
+    },
+    view=fn(h, count) {
+      @UiHtml.div(h).children([
+        @UiHtml.span(h).text_child("count=\{count} "),
+        @UiHtml.button(h).on_click(Inc).text_child("+"),
+      ])
+    },
+  )
+  let ssr = @Async.wait(@UiHtml.render_to_html(comp, 10))
+  println(ssr.html())
+}
+```
+
+### Runtime Notes
+
+- **Target restriction**: `opraying/effect-ui` compiles only for `--target js`.
+- **Optional host peers**: `UiDevTools`, `UiOpenTui`, and `UiNative` dynamically import `@effect/ui-devtools`, `@effect/ui-opentui`, and `@effect/ui-native` when used; core `Ui` and `UiHtml` require only `effect`.
+- **Pure-MoonBit UI**: For a cross-target (`native+js`) pure-MoonBit UI stack, use `opraying/ui`.
+
+## Changelog & License
+
+See [CHANGELOG.md](CHANGELOG.md) for release history and [LICENSE](LICENSE) (Apache-2.0). Copyright the opraying contributors. Effect is MIT, copyright the Effect authors.
