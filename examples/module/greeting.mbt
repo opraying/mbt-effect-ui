@@ -6,6 +6,7 @@ pub(all) struct BadgeProps {
 
 ///|
 /// Build a badge ViewNode from `BadgeProps` and return its rendered text content.
+#export_name("render_badge_text")
 pub fn render_badge_text(props : BadgeProps) -> String {
   let ctx = @Ui.ViewCtx::make(props)
   let node : @Ui.ViewNode[Unit, @Effect.NoEnv] = ctx
@@ -21,6 +22,7 @@ pub fn render_badge_text(props : BadgeProps) -> String {
 
 ///|
 /// Parse an application href against `/items/:id` and return the extracted `id` or `"none"`.
+#export_name("match_item_id")
 pub fn match_item_id(href : String) -> String {
   let item = @Ui.UiRoute::make("/items/:id", param_names=["id"])
   let routes = @Ui.UiRoutes::union([("Item", item)])
